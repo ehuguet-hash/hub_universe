@@ -1,21 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import InviteShare from "@/components/InviteShare";
 import type { Fiche, OrgType } from "@/lib/types";
 
-const TYPES: { v: OrgType; l: string }[] = [
-  { v: "entreprise", l: "Une entreprise" },
-  { v: "association", l: "Une association" },
-  { v: "particulier", l: "Un particulier" },
+const TYPES: { v: OrgType; l: string; d: string }[] = [
+  { v: "entreprise", l: "Une entreprise", d: "Recherche par nom ou SIRET dans l'annuaire officiel." },
+  { v: "association", l: "Une association", d: "Recherche par nom ou numéro RNA." },
+  { v: "particulier", l: "Moi-même", d: "Un espace personnel, sans structure." },
 ];
 
-export default function Bienvenue() {
+function Bienvenue() {
   const router = useRouter();
+  const creer = useSearchParams().get("creer") === "1";
   const supabase = supabaseBrowser();
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(creer ? 2 : 1);
   const [prenom, setPrenom] = useState("");
   const [nom, setNom] = useState("");
   const [type, setType] = useState<OrgType | "">("");
@@ -62,12 +63,27 @@ export default function Bienvenue() {
     }, 350);
   }, [q, type, fiche, manual]);
 
-  function step1(e: React.FormEvent) {
-    e.preventDefault();
+  async function saveName() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) await supabase.from("profiles").update({ prenom: prenom.trim(), nom: nom.trim() || null }).eq("id", user.id);
+  }
+
+  async function choose(next: "creer" | "rejoindre") {
     setErr("");
-    if (!prenom.trim() || !type) return setErr("Indiquez votre prénom et ce que vous inscrivez.");
-    if (type === "particulier") setEspace(`Espace de ${prenom.trim()}`);
+    if (!prenom.trim()) return setErr("Indiquez votre prénom.");
+    setBusy(true);
+    await saveName();
+    setBusy(false);
+    if (next === "rejoindre") return router.push("/rejoindre");
     setStep(2);
+  }
+
+  function pickType(t: OrgType) {
+    setType(t);
+    setFiche(null);
+    setManual(false);
+    setQ("");
+    if (t === "particulier") setEspace(prenom.trim() ? `Espace de ${prenom.trim()}` : "Mon espace");
   }
 
   async function createOrg() {
@@ -75,8 +91,7 @@ export default function Bienvenue() {
     const f: Fiche | null = type === "particulier" ? { nom: espace.trim() } : manual ? { nom: q.trim() } : fiche;
     if (!f || !f.nom) return setErr(type === "particulier" ? "Donnez un nom à votre espace." : "Choisissez votre structure dans la liste, ou créez la fiche à la main.");
     setBusy(true);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) await supabase.from("profiles").update({ prenom: prenom.trim(), nom: nom.trim() || null }).eq("id", user.id);
+    if (!creer) await saveName();
     const { data, error } = await supabase.rpc("create_organization", {
       p_type: type,
       p_nom: f.nom,
@@ -97,29 +112,51 @@ export default function Bienvenue() {
 
   return (
     <main className="wrap">
-      <div className="brand"><i />App Réunion</div>
+      <div className="top">
+        <div className="brand"><i />Hub Universe</div>
+        {creer ? <a href="/app">Annuler</a> : <a href="/deconnexion">Se déconnecter</a>}
+      </div>
       <div className="steps" aria-label={`Étape ${step} sur 3`}>{[1, 2, 3].map((i) => <span key={i} className={i <= step ? "on" : ""} />)}</div>
       {err && <div className="err" role="alert">{err}</div>}
 
       {step === 1 && (
-        <form onSubmit={step1} style={{ display: "grid", gap: 16 }}>
+        <div style={{ display: "grid", gap: 16 }}>
           <h1 style={{ fontSize: 30 }}>Faisons connaissance</h1>
           <div className="row" style={{ flexWrap: "nowrap" }}>
             <label style={{ flex: 1 }}>Prénom<input value={prenom} onChange={(e) => setPrenom(e.target.value)} autoComplete="given-name" required /></label>
             <label style={{ flex: 1 }}>Nom<input value={nom} onChange={(e) => setNom(e.target.value)} autoComplete="family-name" /></label>
           </div>
-          <label>
-            Je m'inscris pour
-            <select value={type} onChange={(e) => setType(e.target.value as OrgType)} required>
-              <option value="" disabled>Choisir…</option>
-              {TYPES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
-            </select>
-          </label>
-          <button className="btn solid">Continuer</button>
-        </form>
+          <h3 style={{ marginTop: 6 }}>Que souhaitez-vous faire ?</h3>
+          <div className="choice">
+            <button type="button" onClick={() => choose("rejoindre")} disabled={busy}>
+              <b>Rejoindre un hub</b>
+              <small>On m'a envoyé un lien d'invitation (entreprise, association, équipe…).</small>
+            </button>
+            <button type="button" onClick={() => choose("creer")} disabled={busy}>
+              <b>Créer mon hub</b>
+              <small>Pour mon entreprise, mon association ou moi-même. J'inviterai mon équipe ensuite.</small>
+            </button>
+          </div>
+        </div>
       )}
 
-      {step === 2 && type !== "particulier" && (
+      {step === 2 && !type && (
+        <div style={{ display: "grid", gap: 14 }}>
+          <h1 style={{ fontSize: 30 }}>Créer un hub</h1>
+          <p className="lead">Pour qui créez-vous ce hub ?</p>
+          <div className="choice">
+            {TYPES.map((t) => (
+              <button key={t.v} type="button" onClick={() => pickType(t.v)}>
+                <b>{t.l}</b>
+                <small>{t.d}</small>
+              </button>
+            ))}
+          </div>
+          {!creer && <button type="button" className="link" onClick={() => setStep(1)}>← Retour</button>}
+        </div>
+      )}
+
+      {step === 2 && type && type !== "particulier" && (
         <div style={{ display: "grid", gap: 14 }}>
           <h1 style={{ fontSize: 30 }}>{type === "association" ? "Votre association" : "Votre entreprise"}</h1>
           <p className="lead">Tapez le nom ou le numéro : la fiche se remplit toute seule depuis l'annuaire officiel.</p>
@@ -161,29 +198,35 @@ export default function Bienvenue() {
               <button type="button" className="link" onClick={() => setManual(false)}>Revenir à la recherche</button>
             </div>
           )}
-          <button className="btn solid" onClick={createOrg} disabled={busy || (!fiche && !(manual && q.trim()))}>{busy ? "Création…" : "Créer mon espace"}</button>
-          <button type="button" className="link" onClick={() => setStep(1)}>← Retour</button>
+          <button className="btn solid" onClick={createOrg} disabled={busy || (!fiche && !(manual && q.trim()))}>{busy ? "Création…" : "Créer mon hub"}</button>
+          <button type="button" className="link" onClick={() => setType("")}>← Changer de type</button>
         </div>
       )}
 
       {step === 2 && type === "particulier" && (
         <div style={{ display: "grid", gap: 14 }}>
-          <h1 style={{ fontSize: 30 }}>Votre espace</h1>
-          <label>Nom de l'espace<input value={espace} onChange={(e) => setEspace(e.target.value)} /></label>
-          <button className="btn solid" onClick={createOrg} disabled={busy}>{busy ? "Création…" : "Créer mon espace"}</button>
-          <button type="button" className="link" onClick={() => setStep(1)}>← Retour</button>
+          <h1 style={{ fontSize: 30 }}>Votre espace personnel</h1>
+          <label>Nom du hub<input value={espace} onChange={(e) => setEspace(e.target.value)} /></label>
+          <button className="btn solid" onClick={createOrg} disabled={busy}>{busy ? "Création…" : "Créer mon hub"}</button>
+          <button type="button" className="link" onClick={() => setType("")}>← Changer de type</button>
         </div>
       )}
 
       {step === 3 && org && (
         <div style={{ display: "grid", gap: 14 }}>
-          <div className="ok">C'est prêt : <b>{org.nom}</b> est créé, et vous en êtes l'administrateur.</div>
-          <h1 style={{ fontSize: 30 }}>Invitez vos collaborateurs</h1>
-          <p className="lead">Envoyez un lien par WhatsApp, SMS, mail ou réseaux sociaux. Ils rejoignent en un geste.</p>
-          <InviteShare orgId={org.id} orgNom={org.nom} />
-          <button className="btn" onClick={() => router.replace("/app")}>Continuer vers l'application</button>
+          <div className="ok">C'est prêt : le hub <b>{org.nom}</b> est créé, et vous en êtes l'administrateur.</div>
+          <a className="btn solid" href={`/app/hub/${org.id}?bienvenue=1`}>Entrer dans mon hub</a>
+          <div className="card">
+            <h3>Inviter mon équipe</h3>
+            <p className="sub">Envoyez un lien par WhatsApp, SMS ou mail : chaque personne crée son compte et arrive directement dans {org.nom}. Vous pourrez aussi le faire plus tard depuis le hub.</p>
+            <InviteShare orgId={org.id} orgNom={org.nom} />
+          </div>
         </div>
       )}
     </main>
   );
+}
+
+export default function Page() {
+  return <Suspense><Bienvenue /></Suspense>;
 }

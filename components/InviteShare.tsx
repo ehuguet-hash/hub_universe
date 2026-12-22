@@ -8,7 +8,7 @@ export default function InviteShare({ orgId, orgNom }: { orgId: string; orgNom: 
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const text = `Rejoignez ${orgNom} sur App Réunion :`;
+  const text = `Rejoignez le hub ${orgNom} sur Hub Universe :`;
 
   async function create() {
     setBusy(true);
@@ -21,7 +21,7 @@ export default function InviteShare({ orgId, orgNom }: { orgId: string; orgNom: 
 
   async function share() {
     if (navigator.share) {
-      try { await navigator.share({ title: "App Réunion", text, url }); } catch { /* partage annulé */ }
+      try { await navigator.share({ title: "Hub Universe", text, url }); } catch { /* partage annulé */ }
     } else copy();
   }
 
@@ -48,7 +48,7 @@ export default function InviteShare({ orgId, orgNom }: { orgId: string; orgNom: 
         <button className="btn sm" style={{ width: "100%" }} onClick={copy}>Copier</button>
       </div>
       {msg && <p className="sub">{msg}</p>}
-      <p className="sub">Valable 14 jours, jusqu'à 50 personnes. Chacune crée son compte gratuitement en rejoignant.</p>
+      <p className="sub">Lien valable 14 jours.</p>
     </div>
   );
 }

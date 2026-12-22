@@ -1,42 +1,50 @@
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import InviteShare from "@/components/InviteShare";
+import { ROLE_LABEL, TYPE_LABEL, initials } from "@/lib/types";
 
-// Accueil provisoire : l'application complète (salles, réunions, actions) arrive au lot suivant
-export default async function AppHome() {
+// Accueil : la liste de mes hubs, chacun s'ouvre d'un geste
+export default async function MesHubs() {
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/connexion");
-  const [{ data: profile }, { data: orgs }] = await Promise.all([
-    supabase.from("profiles").select("prenom, active_org_id").eq("id", user.id).maybeSingle(),
-    supabase.from("memberships").select("role, organizations(id, nom, type)").eq("user_id", user.id),
+  const [{ data: profile }, { data: rows }] = await Promise.all([
+    supabase.from("profiles").select("prenom").eq("id", user.id).maybeSingle(),
+    supabase.from("memberships").select("role, poste, organizations(id, nom, type, couleur)").eq("user_id", user.id).order("created_at"),
   ]);
-  if (!orgs || orgs.length === 0) redirect("/bienvenue");
-  type Row = { role: string; organizations: { id: string; nom: string; type: string } | null };
-  const rows = (orgs as unknown as Row[]).filter((r) => r.organizations);
-  const active = rows.find((r) => r.organizations!.id === profile?.active_org_id) || rows[0];
-  const o = active.organizations!;
+  type Row = { role: string; poste: string | null; organizations: { id: string; nom: string; type: string; couleur: string } | null };
+  const hubs = ((rows || []) as unknown as Row[]).filter((r) => r.organizations);
+  if (hubs.length === 0) redirect("/bienvenue");
+
   return (
     <main className="wrap">
-      <div className="brand"><i />{o.nom}</div>
-      <h1 style={{ fontSize: 32 }}>Bonjour{profile?.prenom ? " " + profile.prenom : ""}</h1>
-      <p className="lead">Votre compte est prêt. Les salles de réunion et l'enregistrement arrivent dans la prochaine version.</p>
-      <div className="card">
-        <h3>Mes organisations</h3>
-        {rows.map((r) => (
-          <div key={r.organizations!.id} className="row" style={{ justifyContent: "space-between" }}>
-            <span>{r.organizations!.nom}</span>
-            <span className="sub">{r.role === "admin" ? "Administrateur" : r.role === "invite" ? "Invité" : "Membre"}</span>
-          </div>
-        ))}
-        <a className="btn sm" href="/bienvenue">+ Créer une autre organisation</a>
+      <div className="top">
+        <div className="brand"><i />Hub Universe</div>
+        <a href="/deconnexion">Se déconnecter</a>
       </div>
-      {active.role === "admin" && (
-        <div className="card">
-          <h3>Inviter dans {o.nom}</h3>
-          <InviteShare orgId={o.id} orgNom={o.nom} />
-        </div>
-      )}
+      <h1 style={{ fontSize: 32 }}>Bonjour{profile?.prenom ? " " + profile.prenom : ""}</h1>
+      <p className="lead">Choisissez un hub pour y entrer.</p>
+
+      <h3>Mes hubs</h3>
+      <div style={{ display: "grid", gap: 10 }}>
+        {hubs.map((r) => {
+          const o = r.organizations!;
+          return (
+            <a key={o.id} className="hub" href={`/app/hub/${o.id}`}>
+              <span className="av" style={{ background: o.couleur }}>{initials(o.nom)}</span>
+              <span className="t">
+                <b>{o.nom}</b>
+                <small>{[TYPE_LABEL[o.type], r.poste, ROLE_LABEL[r.role]].filter(Boolean).join(" · ")}</small>
+              </span>
+              <span className="go">Entrer</span>
+            </a>
+          );
+        })}
+      </div>
+
+      <div className="row" style={{ flexWrap: "nowrap", marginTop: 6 }}>
+        <a className="btn" href="/rejoindre">Rejoindre un hub</a>
+        <a className="btn" href="/bienvenue?creer=1">+ Créer un hub</a>
+      </div>
     </main>
   );
 }

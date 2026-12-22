@@ -1,0 +1,91 @@
+import { notFound, redirect } from "next/navigation";
+import { supabaseServer } from "@/lib/supabase/server";
+import InviteShare from "@/components/InviteShare";
+import Presentation from "@/components/Presentation";
+import { ROLE_LABEL, TYPE_LABEL, initials } from "@/lib/types";
+
+// Intérieur d'un hub : qui je suis ici, les membres, les invitations, puis (bientôt) les salles
+export default async function Hub({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ bienvenue?: string }> }) {
+  const { id } = await params;
+  const { bienvenue } = await searchParams;
+  const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/connexion?next=" + encodeURIComponent(`/app/hub/${id}`));
+
+  const [{ data: hub }, { data: members }, { data: me }] = await Promise.all([
+    supabase.from("organizations").select("id, nom, type, couleur, adresse, siret, rna").eq("id", id).maybeSingle(),
+    supabase.from("memberships").select("user_id, role, poste, created_at").eq("org_id", id).order("created_at"),
+    supabase.from("profiles").select("prenom, nom").eq("id", user.id).maybeSingle(),
+  ]);
+  if (!hub) notFound();
+  await supabase.from("profiles").update({ active_org_id: id }).eq("id", user.id);
+
+  const ids = (members || []).map((m) => m.user_id);
+  const { data: people } = ids.length ? await supabase.from("profiles").select("id, prenom, nom").in("id", ids) : { data: [] };
+  const who = new Map((people || []).map((p) => [p.id, p]));
+  const mine = (members || []).find((m) => m.user_id === user.id);
+  const isAdmin = mine?.role === "admin";
+  const needIntro = !!bienvenue || !mine?.poste || !me?.prenom;
+
+  return (
+    <main className="wrap">
+      <div className="top">
+        <a href="/app">‹ Mes hubs</a>
+        <a href="/deconnexion">Se déconnecter</a>
+      </div>
+
+      <div className="hub" style={{ boxShadow: "none" }}>
+        <span className="av" style={{ background: hub.couleur, width: 56, height: 56, fontSize: 19 }}>{initials(hub.nom)}</span>
+        <span className="t">
+          <b style={{ fontSize: 22, fontFamily: "'Space Grotesk', sans-serif" }}>{hub.nom}</b>
+          <small>{[TYPE_LABEL[hub.type], hub.siret ? "SIRET " + hub.siret : hub.rna ? "RNA " + hub.rna : null].filter(Boolean).join(" · ")}</small>
+        </span>
+      </div>
+
+      {needIntro && (
+        <Presentation
+          orgId={hub.id}
+          orgNom={hub.nom}
+          prenom={me?.prenom || ""}
+          nom={me?.nom || ""}
+          poste={mine?.poste || ""}
+          accueil={!!bienvenue}
+        />
+      )}
+
+      <div className="card">
+        <h3>Salles de réunion</h3>
+        <div className="soon">
+          <b>Bientôt ici</b>
+          Les salles de réunion de {hub.nom}, avec leurs projets, l'enregistrement et la synthèse.
+        </div>
+      </div>
+
+      <div className="card">
+        <h3>Membres · {members?.length || 0}</h3>
+        {(members || []).map((m) => {
+          const p = who.get(m.user_id);
+          const name = [p?.prenom, p?.nom].filter(Boolean).join(" ") || "Nouveau membre";
+          return (
+            <div key={m.user_id} className="member">
+              <span className="av sm">{initials(name)}</span>
+              <span className="t">
+                <span>{name}{m.user_id === user.id ? " (vous)" : ""}</span>
+                {m.poste && <small>{m.poste}</small>}
+              </span>
+              <span className="badge">{ROLE_LABEL[m.role]}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      {isAdmin && (
+        <div className="card">
+          <h3>Inviter dans {hub.nom}</h3>
+          <p className="sub">Envoyez le lien par WhatsApp, SMS ou mail : la personne crée son compte et entre directement dans ce hub.</p>
+          <InviteShare orgId={hub.id} orgNom={hub.nom} />
+        </div>
+      )}
+    </main>
+  );
+}

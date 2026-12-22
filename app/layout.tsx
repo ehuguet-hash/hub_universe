@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "App Réunion",
-  description: "Enregistrez vos réunions, obtenez la synthèse et les actions.",
+  title: "Hub Universe",
+  description: "Vos hubs, vos équipes et vos réunions au même endroit.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#111111" };

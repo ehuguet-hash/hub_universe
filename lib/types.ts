@@ -2,6 +2,7 @@ export type OrgType = "entreprise" | "association" | "particulier";
 
 export type Fiche = {
   nom: string;
+  raison?: string | null;
   siren?: string | null;
   siret?: string | null;
   rna?: string | null;

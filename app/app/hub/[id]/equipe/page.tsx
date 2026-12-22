@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import InviteShare from "@/components/InviteShare";
 import Presentation from "@/components/Presentation";
+import RenameHub from "@/components/RenameHub";
 import { ROLE_LABEL, TYPE_LABEL, initials } from "@/lib/types";
 
 // Intérieur d'un hub : qui je suis ici, les membres, les invitations, puis (bientôt) les salles
@@ -31,7 +32,7 @@ export default async function Hub({ params, searchParams }: { params: Promise<{ 
     <main className="wrap">
       <div className="top">
         <a href="/app">‹ Mes hubs</a>
-        <a href="/deconnexion">Se déconnecter</a>
+        <a href={`/app/hub/${hub.id}`}>Réunions ›</a>
       </div>
 
       <div className="hub" style={{ boxShadow: "none" }}>
@@ -53,13 +54,7 @@ export default async function Hub({ params, searchParams }: { params: Promise<{ 
         />
       )}
 
-      <div className="card">
-        <h3>Salles de réunion</h3>
-        <div className="soon">
-          <b>Bientôt ici</b>
-          Les salles de réunion de {hub.nom}, avec leurs projets, l'enregistrement et la synthèse.
-        </div>
-      </div>
+      {!needIntro && <a className="btn solid" href={`/app/hub/${hub.id}`}>Ouvrir les réunions de {hub.nom}</a>}
 
       <div className="card">
         <h3>Membres · {members?.length || 0}</h3>
@@ -79,6 +74,8 @@ export default async function Hub({ params, searchParams }: { params: Promise<{ 
         })}
       </div>
 
+      {isAdmin && <RenameHub orgId={hub.id} nom={hub.nom} />}
+
       {isAdmin && (
         <div className="card">
           <h3>Inviter dans {hub.nom}</h3>
@@ -86,6 +83,7 @@ export default async function Hub({ params, searchParams }: { params: Promise<{ 
           <InviteShare orgId={hub.id} orgNom={hub.nom} />
         </div>
       )}
+      <a className="link" href="/deconnexion">Se déconnecter</a>
     </main>
   );
 }

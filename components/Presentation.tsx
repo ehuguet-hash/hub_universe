@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 // « Qui êtes-vous dans ce hub ? » : prénom, nom et fonction
 export default function Presentation(props: { orgId: string; orgNom: string; prenom: string; nom: string; poste: string; accueil: boolean }) {
-  const router = useRouter();
   const [prenom, setPrenom] = useState(props.prenom);
   const [nom, setNom] = useState(props.nom);
   const [poste, setPoste] = useState(props.poste);
@@ -24,8 +22,7 @@ export default function Presentation(props: { orgId: string; orgNom: string; pre
     const r2 = await supabase.rpc("set_my_poste", { p_org: props.orgId, p_poste: poste });
     setBusy(false);
     if (r1.error || r2.error) return setErr("L'enregistrement n'a pas abouti. Réessayez.");
-    router.replace(`/app/hub/${props.orgId}`);
-    router.refresh();
+    window.location.href = `/app/hub/${props.orgId}`;
   }
 
   return (

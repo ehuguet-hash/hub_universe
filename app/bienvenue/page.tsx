@@ -27,6 +27,7 @@ function Bienvenue() {
   const [fiche, setFiche] = useState<Fiche | null>(null);
   const [manual, setManual] = useState(false);
   const [espace, setEspace] = useState("");
+  const [hubNom, setHubNom] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [org, setOrg] = useState<{ id: string; nom: string } | null>(null);
@@ -88,7 +89,7 @@ function Bienvenue() {
 
   async function createOrg() {
     setErr("");
-    const f: Fiche | null = type === "particulier" ? { nom: espace.trim() } : manual ? { nom: q.trim() } : fiche;
+    const f: Fiche | null = type === "particulier" ? { nom: espace.trim() } : manual ? { nom: q.trim() } : fiche ? { ...fiche, nom: hubNom.trim() || fiche.nom } : null;
     if (!f || !f.nom) return setErr(type === "particulier" ? "Donnez un nom à votre espace." : "Choisissez votre structure dans la liste, ou créez la fiche à la main.");
     setBusy(true);
     if (!creer) await saveName();
@@ -168,7 +169,7 @@ function Bienvenue() {
               {results.length > 0 && (
                 <div className="sugg">
                   {results.map((r) => (
-                    <button key={(r.siret || r.siren || r.rna || "") + r.nom} type="button" onClick={() => setFiche(r)}>
+                    <button key={(r.siret || r.siren || r.rna || "") + r.nom} type="button" onClick={() => { setFiche(r); setHubNom(r.nom); }}>
                       <strong>{r.nom}</strong>
                       <small>{[r.siret ? "SIRET " + r.siret : r.siren ? "SIREN " + r.siren : null, r.rna ? "RNA " + r.rna : null, r.adresse].filter(Boolean).join(" · ")}</small>
                     </button>
@@ -183,12 +184,13 @@ function Bienvenue() {
           {fiche && (
             <div className="card">
               <div className="fiche">
-                <b>{fiche.nom}</b>
+                <b>{fiche.raison || fiche.nom}</b>
                 {fiche.siret && <span>SIRET {fiche.siret}</span>}
                 {fiche.rna && <span>RNA {fiche.rna}</span>}
                 {fiche.adresse && <span>{fiche.adresse}</span>}
                 {fiche.code_naf && <span className="sub">Code activité (NAF) {fiche.code_naf}</span>}
               </div>
+              <label>Nom du hub <small>(modifiable)</small><input value={hubNom} onChange={(e) => setHubNom(e.target.value)} /></label>
               <button type="button" className="link" onClick={() => setFiche(null)}>Ce n'est pas la bonne</button>
             </div>
           )}
@@ -215,7 +217,7 @@ function Bienvenue() {
       {step === 3 && org && (
         <div style={{ display: "grid", gap: 14 }}>
           <div className="ok">C'est prêt : le hub <b>{org.nom}</b> est créé, et vous en êtes l'administrateur.</div>
-          <a className="btn solid" href={`/app/hub/${org.id}?bienvenue=1`}>Entrer dans mon hub</a>
+          <a className="btn solid" href={`/app/hub/${org.id}/equipe?bienvenue=1`}>Entrer dans mon hub</a>
           <div className="card">
             <h3>Inviter mon équipe</h3>
             <p className="sub">Envoyez un lien par WhatsApp, SMS ou mail : chaque personne crée son compte et arrive directement dans {org.nom}. Vous pourrez aussi le faire plus tard depuis le hub.</p>

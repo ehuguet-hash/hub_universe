@@ -10,9 +10,23 @@ type Result = {
   nom_complet?: string;
   nom_raison_sociale?: string;
   activite_principale?: string;
-  siege?: { siret?: string; adresse?: string; activite_principale?: string };
+  sigle?: string | null;
+  siege?: { siret?: string; adresse?: string; activite_principale?: string; nom_commercial?: string | null; liste_enseignes?: string[] | null };
   complements?: { identifiant_association?: string | null };
 };
+
+// Nom d'usage : le nom commercial ou l'enseigne plutôt que « NOM PRÉNOM (ENSEIGNE) »
+function joli(s: string) {
+  const t = s.trim();
+  return t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s'’-])\p{L}/gu, (m) => m.toUpperCase()) : t;
+}
+function nomUsage(r: Result) {
+  const c = r.siege?.nom_commercial || r.siege?.liste_enseignes?.[0] || r.sigle;
+  if (c) return joli(c);
+  const full = r.nom_complet || r.nom_raison_sociale || "";
+  const m = full.match(/\(([^)]+)\)\s*$/);
+  return joli(m ? m[1] : full);
+}
 
 export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get("q") || "").trim();
@@ -32,7 +46,8 @@ export async function GET(req: NextRequest) {
     if (!res.ok) return NextResponse.json({ results: [], error: "annuaire_indisponible" }, { status: 502 });
     const data = (await res.json()) as { results?: Result[] };
     const results: Fiche[] = (data.results || []).map((r) => ({
-      nom: r.nom_complet || r.nom_raison_sociale || "",
+      nom: nomUsage(r),
+      raison: r.nom_complet || r.nom_raison_sociale || null,
       siren: r.siren || null,
       siret: r.siege?.siret || null,
       rna: r.complements?.identifiant_association || null,

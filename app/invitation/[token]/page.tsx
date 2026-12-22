@@ -34,7 +34,7 @@ export default function Invitation({ params }: { params: Promise<{ token: string
       setBusy(false);
       return setErr("Cette invitation n'est plus valable. Demandez un nouveau lien.");
     }
-    router.replace(`/app/hub/${data}?bienvenue=1`);
+    router.replace(`/app/hub/${data}/equipe?bienvenue=1`);
   }
 
   const here = `/invitation/${token}`;

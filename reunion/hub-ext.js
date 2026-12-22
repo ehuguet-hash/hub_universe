@@ -241,3 +241,77 @@ $('search').addEventListener('input',()=>{
   box.append(h('h3',{text:'Personnes',style:'margin:10px 0 2px'}));
   ppl.forEach(t=>box.append(memCard(t,()=>{go('acct');setTimeout(()=>openMem(t),50)})));
 });
+
+/* ===================== Mes tâches : progression ===================== */
+function progressOf(acts){const tot=acts.length,done=acts.filter(a=>a.t.done).length;return{tot,done,pct:tot?Math.round(100*done/tot):0}}
+function tasksBlock(acts,onChange){
+  const box=h('div',{class:'alist'});
+  if(!acts.length){box.append(h('p',{class:'sub',text:'Aucune tâche pour l\'instant.'}));return box}
+  acts.sort((x,y)=>(!!x.t.done)-(!!y.t.done)||new Date(y.m.date)-new Date(x.m.date)).forEach(a=>{
+    const st=stOf(a.t),cb=h('input',{type:'checkbox','aria-label':a.t.tache});cb.checked=!!a.t.done;
+    cb.addEventListener('change',()=>{const m=S.meetings.find(x=>x.id===a.m.id);if(!m)return;put('meetings',{...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:cb.checked}:t)});onChange()});
+    const meta=[a.t.responsable&&'👤 '+a.t.responsable,a.t.echeance&&'📅 '+a.t.echeance].filter(Boolean);
+    box.append(h('div',{class:'act'+(a.t.done?' done':'')},cb,h('div',{},
+      h('div',{class:'t'},h('span',{class:'tag'+(st==='valider'?' v':st==='fait'?' d':''),text:st==='valider'?'Valider':st==='fait'?'Fait':'Faire'}),a.t.tache),
+      meta.length?h('div',{class:'m'},meta.map(x=>h('span',{text:x}))):null,
+      h('button',{type:'button',class:'src',text:'↳ '+(a.m.titre||'Réunion sans titre')+' · '+fr(a.m.date,{day:'numeric',month:'short'}),onclick:()=>openMeet(S.meetings.find(x=>x.id===a.m.id)||a.m)}))));
+  });
+  return box;
+}
+const _renderActs=renderActs;
+renderActs=function(){
+  _renderActs();
+  $('actSum').textContent=$('actSum').textContent.replace(/actions?/g,m=>m==='actions'?'tâches':'tâche').replace(/affichée/g,'affichée');
+  const all=allActs(),g=progressOf(all),r=$('actRing');r.textContent='';
+  r.append(ring(g.pct,64),h('div',{class:'pinfo'},h('strong',{text:g.done+' sur '+g.tot+' tâche'+(g.tot>1?'s':'')+' faite'+(g.done>1?'s':'')}),h('small',{text:g.tot-g.done?((g.tot-g.done)+' encore à faire ou à valider'):'Tout est fait, bravo !'})));
+  const bars=$('actBars');bars.textContent='';
+  S.projects.filter(isEsp).sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(e=>{
+    const p=progressOf(all.filter(a=>inEsp(a.m,e.id)));if(!p.tot)return;
+    bars.append(h('button',{type:'button',class:'pbar',onclick:()=>{actF={...actF,salle:actF.salle===e.id?'':e.id};renderActs()},'aria-pressed':String(actF.salle===e.id)},
+      h('span',{class:'nm',text:e.nom}),h('span',{class:'tr'},h('span',{style:'width:'+p.pct+'%;background:'+deep(e.couleur)})),h('b',{text:p.pct+'%'})));
+  });
+};
+
+/* ===================== Projet : ses tâches, avec progression ===================== */
+const _renderProj=renderProj;
+renderProj=function(){
+  _renderProj();
+  const p=proj(curProj),esp=p&&!p.parentId;
+  const acts=allActs().filter(a=>!p?!proj(a.m.projetId):esp?inEsp(a.m,p.id):a.m.projetId===p.id);
+  const g=progressOf(acts),head=$('pTaskHead');head.textContent='';
+  head.append(h('h3',{text:'Tâches'}),acts.length?ring(g.pct,44):null);
+  const b=$('pTasks');b.textContent='';b.append(tasksBlock(acts,()=>renderProj()));
+};
+
+/* ===================== Mon univers : les projets en planètes ===================== */
+VIEWS.push('univ');
+const _go=go;
+go=function(v){_go(v);if(v==='univ')renderUniv()};
+function renderUniv(){
+  const sky=$('univSky');sky.textContent='';
+  const all=allActs(),salles=S.projects.filter(isEsp).sort((a,b)=>(a.created||'').localeCompare(b.created||''));
+  const core=h('button',{type:'button',class:'core','aria-label':'Mon desk',onclick:()=>go('desk')});
+  if(A.logo)core.append(h('img',{src:A.logo,alt:''}));else core.append(h('span',{text:initials2(HUB.hub||A.entreprise||'Hub')}));
+  sky.append(core);
+  const n=salles.length;
+  if(!n){sky.append(h('p',{class:'empty',text:'Créez une salle de réunion (Menu › Mon desk) : elle apparaîtra ici comme une planète.'}));}
+  salles.forEach((e,i)=>{
+    const r=n===1?30:19+i*(19/Math.max(1,n-1));
+    const dur=40+i*14,start=-(i*137%360);
+    const ms=S.meetings.filter(m=>inEsp(m,e.id)),pr=progressOf(all.filter(a=>inEsp(a.m,e.id)));
+    const W=sky.clientWidth||360,size=Math.round(Math.min(W*.15,84,(W*.09)+ms.length*5));
+    const orbit=h('div',{class:'orb',style:'--r:'+r+'%;--d:'+dur+'s;--s:'+start+'deg'});
+    const pl=h('button',{type:'button',class:'planet',style:'--c:'+e.couleur+';--z:'+size+'px','aria-label':'Salle '+e.nom+', '+ms.length+' réunion'+(ms.length>1?'s':'')+', tâches faites '+pr.pct+' %',onclick:()=>openProj(e.id)});
+    pl.append(h('span',{class:'ball'}),h('span',{class:'lbl'},h('b',{text:e.nom}),h('small',{text:ms.length+' réunion'+(ms.length>1?'s':'')+(pr.tot?' · '+pr.pct+' %':'')})));
+    const ks=kids(e.id);
+    ks.forEach((k,j)=>{const a=(j/ks.length)*6.283-1.2,R=size/2+16;
+      pl.append(h('span',{class:'moon',role:'button',tabindex:'0','aria-label':'Projet '+k.nom,title:k.nom,style:'--c:'+k.couleur+';left:calc(50% + '+(Math.cos(a)*R).toFixed(1)+'px);top:calc('+(size/2)+'px + '+(Math.sin(a)*R).toFixed(1)+'px)',
+        onclick:ev=>{ev.stopPropagation();openProj(k.id)},onkeydown:ev=>{if(ev.key==='Enter'){ev.stopPropagation();openProj(k.id)}}}))});
+    orbit.append(h('div',{class:'arm'},pl));
+    sky.append(orbit);
+  });
+  const leg=$('univLeg');leg.textContent='';
+  salles.forEach(e=>{const ks=kids(e.id);leg.append(h('button',{type:'button',class:'lg',onclick:()=>openProj(e.id)},h('span',{class:'dot',style:'background:'+e.couleur}),h('span',{text:e.nom+(ks.length?' · '+ks.length+' projet'+(ks.length>1?'s':''):'')})))});
+}
+const initials2=s=>String(s).split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+$('univPause').addEventListener('click',()=>{const on=$('v-univ').classList.toggle('paused');$('univPause').textContent=on?'▶ Animer':'❚❚ Pause'});

@@ -96,6 +96,48 @@ span.salle{cursor:default;font-size:12px;padding:3px 10px}
 input:disabled{opacity:.6;cursor:not-allowed}
 </style>""")
 
+
+# ---------- Mes tâches, projet avec tâches, Mon univers ----------
+rep('<section id="v-acts" class="wrap hide">\n  <h2>Mes actions</h2>\n  <p class="sub" id="actSum"></p>',
+    '<section id="v-acts" class="wrap hide">\n  <h2>Mes tâches</h2>\n  <div class="prow" id="actRing"></div>\n  <div class="pbars" id="actBars"></div>\n  <p class="sub" id="actSum"></p>')
+rep('<strong>Mes actions</strong>', '<strong>Mes tâches</strong>')
+rep('  <div class="mlist" id="pList"></div>', '  <div class="mlist" id="pList"></div>\n  <div class="sech2" id="pTaskHead" style="margin-top:22px"></div>\n  <div id="pTasks"></div>')
+UNIV = """<section id="v-univ" class="wrap hide">
+  <div class="row" style="justify-content:space-between;align-items:center"><h2>Mon univers</h2><button class="btn sm" type="button" id="univPause">❚❚ Pause</button></div>
+  <p class="sub">Chaque planète est une salle de réunion, ses lunes sont ses projets. Touchez-en une pour ouvrir ses réunions et ses tâches.</p>
+  <div class="univ" id="univSky"></div>
+  <div class="row" id="univLeg" style="gap:8px"></div>
+</section>
+"""
+rep('<section id="v-acts" class="wrap hide">', UNIV + '<section id="v-acts" class="wrap hide">')
+UNIV_TILE = '<button class="tile u" type="button" data-go="univ"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-25 12 12)"/><circle cx="19.5" cy="7.5" r="1.4" fill="currentColor"/></svg><strong>Mon univers</strong><span>Vos salles et projets en planètes</span></button>\n    '
+rep('<button class="tile b" type="button" data-go="desk">', UNIV_TILE + '<button class="tile b" type="button" data-go="desk">')
+rep("</style>", """.prow{display:flex;align-items:center;gap:16px;margin:4px 0 6px}.prow .pinfo{display:grid}.prow strong{font-size:18px}.prow small{color:var(--mute)}
+.pbars{display:grid;gap:8px;margin-bottom:10px}
+.pbar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;align-items:center;gap:10px;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 12px;cursor:pointer;text-align:left}
+.pbar[aria-pressed=true]{border-color:var(--ink)}.pbar .nm{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbar .tr{height:10px;border-radius:6px;background:var(--soft);overflow:hidden}.pbar .tr span{display:block;height:100%;border-radius:6px;transition:width .5s ease}.pbar b{font-size:13px;text-align:right}
+#pTaskHead{display:flex;align-items:center;justify-content:space-between}
+.tile.u{background:#0d1f18;color:#eafff3}.tile.u .ti{color:#b8f5d0}.tile.u span{color:#a9c9b9}
+.univ{position:relative;width:100%;max-width:760px;margin:10px auto;aspect-ratio:1;border-radius:28px;overflow:hidden;background:radial-gradient(circle at 50% 50%,#14382a 0,#081610 46%,#030806 100%);box-shadow:var(--shadow)}
+.univ::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.2px 1.2px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 72% 12%,#fff 50%,transparent 51%),radial-gradient(1.4px 1.4px at 85% 64%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 30% 82%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 55% 40%,#fff8 50%,transparent 51%),radial-gradient(1.2px 1.2px at 8% 58%,#fffa 50%,transparent 51%),radial-gradient(1px 1px at 92% 30%,#fff9 50%,transparent 51%),radial-gradient(1px 1px at 44% 92%,#fffa 50%,transparent 51%);opacity:.8}
+.univ .core{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:0;background:#111;color:#b8f5d0;font:700 24px "Space Grotesk",sans-serif;display:grid;place-items:center;overflow:hidden;box-shadow:0 0 0 5px #b8f5d0,0 0 50px rgba(184,245,208,.5);cursor:pointer;z-index:3}
+.univ .core img{width:100%;height:100%;object-fit:contain;background:#fff}
+.univ .orb{position:absolute;left:50%;top:50%;width:calc(var(--r)*2);aspect-ratio:1;transform:translate(-50%,-50%) rotate(var(--s));border-radius:50%;border:1px dashed rgba(184,245,208,.18);animation:uorb var(--d) linear infinite}
+.univ .arm{position:absolute;left:50%;top:0;width:0;height:0}
+.univ .planet{position:absolute;left:0;top:0;transform:translate(-50%,-50%);border:0;background:none;padding:0;cursor:pointer;display:grid;justify-items:center;gap:6px;animation:uorbp var(--d) linear infinite;z-index:2;color:#fff}
+.univ .ball{width:var(--z);height:var(--z);border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff9,var(--c) 38%,color-mix(in srgb,var(--c) 55%,#000) 100%);box-shadow:0 0 24px color-mix(in srgb,var(--c) 60%,transparent);transition:transform .2s}
+.univ .planet:hover .ball,.univ .planet:focus-visible .ball{transform:scale(1.12)}
+.univ .lbl{display:grid;justify-items:center;background:rgba(0,0,0,.55);padding:3px 10px;border-radius:10px;white-space:nowrap}.univ .lbl b{font-size:13px}.univ .lbl small{font-size:11px;color:#cfe}
+.univ .moon{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffb,var(--c) 45%,color-mix(in srgb,var(--c) 50%,#000));cursor:pointer;box-shadow:0 0 10px color-mix(in srgb,var(--c) 70%,transparent)}
+.univ .empty{position:absolute;left:10%;right:10%;bottom:12%;text-align:center;color:#cfe;font-size:15px}
+.paused .orb,.paused .planet{animation-play-state:paused}
+#univLeg .lg{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}#univLeg .dot{width:12px;height:12px;border-radius:50%}
+@keyframes uorb{to{transform:translate(-50%,-50%) rotate(calc(var(--s) + 360deg))}}
+@keyframes uorbp{from{transform:translate(-50%,-50%) rotate(calc(-1 * var(--s)))}to{transform:translate(-50%,-50%) rotate(calc(-1 * var(--s) - 360deg))}}
+@media (prefers-reduced-motion:reduce){.univ .orb,.univ .planet{animation:none}}
+</style>""")
+
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")
 ext += "\n$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';\n"

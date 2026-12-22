@@ -3,6 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import InviteShare from "@/components/InviteShare";
 import Presentation from "@/components/Presentation";
 import RenameHub from "@/components/RenameHub";
+import MemberRang from "@/components/MemberRang";
 import { ROLE_LABEL, TYPE_LABEL, initials } from "@/lib/types";
 
 // Intérieur d'un hub : qui je suis ici, les membres, les invitations, puis (bientôt) les salles
@@ -14,8 +15,8 @@ export default async function Hub({ params, searchParams }: { params: Promise<{ 
   if (!user) redirect("/connexion?next=" + encodeURIComponent(`/app/hub/${id}`));
 
   const [{ data: hub }, { data: members }, { data: me }] = await Promise.all([
-    supabase.from("organizations").select("id, nom, type, couleur, adresse, siret, rna").eq("id", id).maybeSingle(),
-    supabase.from("memberships").select("user_id, role, poste, created_at").eq("org_id", id).order("created_at"),
+    supabase.from("organizations").select("id, nom, type, couleur, adresse, siret, rna, rangs").eq("id", id).maybeSingle(),
+    supabase.from("memberships").select("user_id, role, rang, poste, created_at").eq("org_id", id).order("created_at"),
     supabase.from("profiles").select("prenom, nom").eq("id", user.id).maybeSingle(),
   ]);
   if (!hub) notFound();
@@ -58,6 +59,7 @@ export default async function Hub({ params, searchParams }: { params: Promise<{ 
 
       <div className="card">
         <h3>Membres · {members?.length || 0}</h3>
+        {isAdmin && <p className="sub">Choisissez le rang de chacun : Dirigeant et Administrateur peuvent inviter et gérer le hub. « + Ajouter un rang » crée un rang à vous (il sert aussi d'étiquette de recherche).</p>}
         {(members || []).map((m) => {
           const p = who.get(m.user_id);
           const name = [p?.prenom, p?.nom].filter(Boolean).join(" ") || "Nouveau membre";
@@ -68,7 +70,7 @@ export default async function Hub({ params, searchParams }: { params: Promise<{ 
                 <span>{name}{m.user_id === user.id ? " (vous)" : ""}</span>
                 {m.poste && <small>{m.poste}</small>}
               </span>
-              <span className="badge">{ROLE_LABEL[m.role]}</span>
+              {isAdmin ? <MemberRang orgId={hub.id} userId={m.user_id} rang={m.rang || ROLE_LABEL[m.role]} rangs={hub.rangs || []} /> : <span className="badge">{m.rang || ROLE_LABEL[m.role]}</span>}
             </div>
           );
         })}
@@ -83,7 +85,7 @@ export default async function Hub({ params, searchParams }: { params: Promise<{ 
           <InviteShare orgId={hub.id} orgNom={hub.nom} />
         </div>
       )}
-      <a className="link" href="/deconnexion">Se déconnecter</a>
+      <a className="btn" href="/deconnexion">Se déconnecter</a>
     </main>
   );
 }

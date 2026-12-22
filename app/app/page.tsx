@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import { ROLE_LABEL, TYPE_LABEL, initials } from "@/lib/types";
+import { ROLE_LABEL, initials } from "@/lib/types";
 
 // Accueil : la liste de mes hubs, chacun s'ouvre d'un geste
 export default async function MesHubs() {
@@ -9,9 +9,9 @@ export default async function MesHubs() {
   if (!user) redirect("/connexion");
   const [{ data: profile }, { data: rows }] = await Promise.all([
     supabase.from("profiles").select("prenom").eq("id", user.id).maybeSingle(),
-    supabase.from("memberships").select("role, poste, organizations(id, nom, type, couleur)").eq("user_id", user.id).order("created_at"),
+    supabase.from("memberships").select("role, rang, poste, organizations(id, nom, type, couleur)").eq("user_id", user.id).order("created_at"),
   ]);
-  type Row = { role: string; poste: string | null; organizations: { id: string; nom: string; type: string; couleur: string } | null };
+  type Row = { role: string; rang: string | null; poste: string | null; organizations: { id: string; nom: string; type: string; couleur: string } | null };
   const hubs = ((rows || []) as unknown as Row[]).filter((r) => r.organizations);
   if (hubs.length === 0) redirect("/bienvenue");
 
@@ -33,7 +33,7 @@ export default async function MesHubs() {
               <span className="av" style={{ background: o.couleur }}>{initials(o.nom)}</span>
               <span className="t">
                 <b>{o.nom}</b>
-                <small>{[TYPE_LABEL[o.type], r.poste, ROLE_LABEL[r.role]].filter(Boolean).join(" · ")}</small>
+                <small>{[r.rang || ROLE_LABEL[r.role], r.poste].filter(Boolean).join(" · ")}</small>
               </span>
               <span className="go">Entrer</span>
             </a>

@@ -12,9 +12,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!user) return NextResponse.redirect(new URL("/connexion?next=" + encodeURIComponent(`/app/hub/${id}`), req.url));
 
   const [{ data: hub }, { data: members }, { data: me }] = await Promise.all([
-    supabase.from("organizations").select("id, nom").eq("id", id).maybeSingle(),
-    supabase.from("memberships").select("user_id, poste").eq("org_id", id),
-    supabase.from("profiles").select("prenom, nom").eq("id", user.id).maybeSingle(),
+    supabase.from("organizations").select("id, nom, rangs").eq("id", id).maybeSingle(),
+    supabase.from("memberships").select("user_id, poste, rang, role").eq("org_id", id),
+    supabase.from("profiles").select("prenom, nom, email_contact, telephone, linkedin").eq("id", user.id).maybeSingle(),
   ]);
   if (!hub) return NextResponse.redirect(new URL("/app", req.url));
   const mine = (members || []).find((m) => m.user_id === user.id);
@@ -23,13 +23,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   await supabase.from("profiles").update({ active_org_id: id }).eq("id", user.id);
 
   const others = (members || []).filter((m) => m.user_id !== user.id);
-  const { data: people } = others.length ? await supabase.from("profiles").select("id, prenom, nom").in("id", others.map((m) => m.user_id)) : { data: [] };
+  const { data: people } = others.length ? await supabase.from("profiles").select("id, prenom, nom, email_contact, telephone, linkedin").in("id", others.map((m) => m.user_id)) : { data: [] };
   const team = others.map((m) => {
     const p = (people || []).find((x) => x.id === m.user_id);
-    return { id: m.user_id, prenom: p?.prenom || "", nom: p?.nom || "", poste: m.poste || "", entreprise: hub.nom, email: "", tel: "" };
+    return { id: m.user_id, hub: true, prenom: p?.prenom || "", nom: p?.nom || "", poste: m.poste || "", rang: m.rang || "", entreprise: hub.nom, email: p?.email_contact || "", tel: p?.telephone || "", linkedin: p?.linkedin || "" };
   }).filter((t) => t.prenom || t.nom);
 
-  const ctx = { org: hub.id, hub: hub.nom, uid: user.id, prenom: me?.prenom || "", nom: me?.nom || "", poste: mine?.poste || "", email: user.email || "", team };
+  const ctx = { org: hub.id, hub: hub.nom, uid: user.id, prenom: me?.prenom || "", nom: me?.nom || "", poste: mine?.poste || "", rang: mine?.rang || "", admin: mine?.role === "admin", rangs: hub.rangs || [], email: me?.email_contact || user.email || "", tel: me?.telephone || "", linkedin: me?.linkedin || "", team };
   const boot = `<script>window.HUB=${JSON.stringify(ctx).replace(/</g, "\\u003c")};</script><script src="/hub-shim.js"></script>`;
   const nav = `<nav class="hubnav"><a href="/app">Mes hubs</a><a href="/app/hub/${esc(hub.id)}/equipe">Équipe</a></nav>`;
   const html = template.replace("<!--HUB_BOOT-->", boot).replace("<!--HUB_NAV-->", nav);

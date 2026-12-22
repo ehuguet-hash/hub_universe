@@ -1,8 +1,6 @@
 -- App Réunion V1 — Lot 1 : inscription, organisations, membres, invitations
 -- À exécuter dans Supabase (SQL Editor) ou avec `supabase db push`.
 
-create extension if not exists pgcrypto;
-
 do $$ begin
   create type public.org_type as enum ('entreprise', 'association', 'particulier');
 exception when duplicate_object then null; end $$;
@@ -50,7 +48,7 @@ create table if not exists public.memberships (
 create table if not exists public.invitations (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations on delete cascade,
-  token text not null unique default encode(gen_random_bytes(18), 'hex'),
+  token text not null unique default replace(gen_random_uuid()::text, '-', '') || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8),
   role public.member_role not null default 'membre',
   created_by uuid references auth.users on delete set null default auth.uid(),
   expires_at timestamptz not null default now() + interval '14 days',

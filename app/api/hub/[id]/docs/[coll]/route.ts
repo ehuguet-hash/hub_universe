@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 
-const COLLS = ["projects", "meetings", "settings", "contacts"];
+const COLLS = ["projects", "meetings", "settings", "contacts", "calls"];
 
 // Tous les documents d'une collection (mes salles, projets ou réunions dans ce hub)
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string; coll: string }> }) {

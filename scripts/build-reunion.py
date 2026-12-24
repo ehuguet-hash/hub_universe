@@ -160,6 +160,12 @@ APPS_HTML = """<section id="v-apps" class="wrap hide">
   <div class="agbar"><button class="btn sm" type="button" id="agPrev" aria-label="Mois précédent">‹</button><strong id="agTitle" style="text-transform:capitalize;flex:1;text-align:center;font-size:18px"></strong><button class="btn sm" type="button" id="agNextM" aria-label="Mois suivant">›</button><button class="btn sm" type="button" id="agToday">Aujourd'hui</button></div>
   <div class="aglay"><div><div class="aggrid" id="agGrid"></div><button class="btn sm" type="button" id="agSync" style="margin-top:12px">＋ Connecter un agenda (Google, Outlook, iCloud…)</button></div><div><div id="agList" class="aglist"></div><div id="agNext" class="aglist" style="margin-top:18px"></div></div></div>
 </section>
+<section id="v-calls" class="wrap hide">
+  <h2>Appels pro</h2><p class="sub">Le journal de vos appels pro. Classez chaque appel dans une salle ou un projet.</p>
+  <div class="cttabs" id="clTabs"><button type="button" data-t="tri">À classer <span class="nb" id="clNb"></span></button><button type="button" data-t="ok">Classés</button><button type="button" data-t="tous">Tous</button></div>
+  <div id="clBody"></div>
+  <p class="clinfo">ℹ️ Android : l'appli lit votre journal d'appels. iPhone : Apple ne le permet à aucune appli, vos appels pro passent par votre numéro pro Hub.</p>
+</section>
 <section id="v-contacts" class="wrap hide">
   <div class="row" style="justify-content:space-between;align-items:center"><h2>Contacts</h2></div>
   <p class="sub" id="ctStats"></p>
@@ -307,6 +313,33 @@ h3.sec{font-size:19px;margin:30px 0 12px}
 .aq span{font-size:13px}
 </style>""")
 
+rep("</style>", """
+/* Appels pro */
+#clTabs .nb{background:#e5484d;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}#clTabs .nb:empty{display:none}
+#clTabs button[aria-pressed=true]{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+.cllist{padding:6px 16px}
+.clrow{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer}
+.clrow:first-child{border-top:0}.clrow .t{flex:1;display:grid;min-width:0}.clrow .t strong{font-size:16px}.clrow .t small{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cldir{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px}.cldir.big{width:48px;height:48px;font-size:22px}
+.cltags{display:flex;gap:4px;flex:none;max-width:42%;flex-wrap:wrap;justify-content:flex-end}.cltag{color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}.cltag.more{background:var(--soft);color:var(--mute)}
+.clst{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;background:#fff4d6;color:#8a5a00}.clst.miss{background:#fde2e2;color:#b42318}
+.clpick{display:grid;gap:8px}.clpl{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-top:2px}.clmeta a.btn{color:var(--ink)}
+.clinfo{font-size:13px;color:var(--mute);margin:16px 2px 0;line-height:1.45}
+.clpop{display:grid;gap:12px}.clmeta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.clmeta .t{flex:1;display:grid;min-width:160px}.clmeta small{color:var(--mute);font-size:13px}
+.clsyn{position:relative;border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px;overflow:hidden}
+.clsh{display:flex;justify-content:space-between;align-items:center}.clsh .plan{font-size:12px;font-weight:800;color:#7c3aed;background:#f1e8ff;border-radius:999px;padding:3px 9px}
+.clsyn .blur{filter:blur(5px);user-select:none;pointer-events:none;opacity:.8}.clsyn .blur p{margin:0 0 6px;font-size:14px}
+.clsyn .veil{position:absolute;inset:44px 0 0;display:grid;place-items:center;align-content:center;gap:8px;text-align:center;padding:10px;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--bg) 70%,transparent) 40%)}
+.clsyn .veil span{font-size:22px}
+.cn-f{display:block;color:var(--mute);font-size:12.5px;margin-top:8px}
+/* Bouton menu mini : grossit à l'approche du pouce / de la souris */
+#fab{width:48px!important;height:48px!important;bottom:calc(16px + env(safe-area-inset-bottom));transition:width .22s cubic-bezier(.3,1.4,.5,1),height .22s cubic-bezier(.3,1.4,.5,1),box-shadow .22s,opacity .2s;opacity:.92;box-shadow:0 0 0 3px var(--bg),0 0 0 4.5px var(--c1),0 6px 16px rgba(0,0,0,.25)}
+#fab svg{width:20px;height:20px;transition:width .22s,height .22s}
+body.fabnear #fab{width:68px!important;height:68px!important;opacity:1;box-shadow:0 0 0 5px var(--bg),0 0 0 7px var(--c1),0 12px 30px rgba(0,0,0,.3)}
+body.fabnear #fab svg{width:27px;height:27px}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#chThread{padding-bottom:20px}.chfeed{height:min(calc(100dvh - 330px),640px)}
+</style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")
 ext += "\n$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';\n"

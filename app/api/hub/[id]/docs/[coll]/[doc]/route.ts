@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 
-const COLLS = ["projects", "meetings", "settings", "contacts"];
+const COLLS = ["projects", "meetings", "settings", "contacts", "calls"];
 type P = { params: Promise<{ id: string; coll: string; doc: string }> };
 
 async function ctx(p: P["params"]) {

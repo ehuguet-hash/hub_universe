@@ -371,7 +371,8 @@ function callNotif(c){
     const m={id:uid(),titre:'Appel avec '+c.nom,lieu:'Téléphone',date:new Date(Date.now()-c.min*6e4).toISOString(),projetId:ids[0],autresProjets:ids.slice(1),
       motsCles:['appel',...ids.slice(1).map(i=>(proj(i)||{}).nom).filter(Boolean)],
       participants:[{prenom:A.prenom||'',nom:A.nom||'',role:HUB.rang||''},{prenom:c.nom.split(' ')[0],nom:c.nom.split(' ').slice(1).join(' '),role:c.role||''}],status:'brouillon',dur:c.min*60};
-    close();
+    close();if(typeof callLogSet==='function'&&c.callId)callLogSet(c.callId,ids);
+    if(synth&&!unl().includes('callsynth')){toast('Appel classé · la synthèse est Premium');setTimeout(()=>paywall(APPS.find(a=>a.id==='callsynth')),400);return}
     if(synth){curId=null;summarize(DEMO_CALL,c.min*60);setTimeout(()=>toast('Synthèse rangée dans '+ids.map(pName).join(', ')),300)}
     else{put('meetings',m);toast('Appel classé dans '+ids.map(pName).join(', '));refresh()}
   };
@@ -385,9 +386,11 @@ function callNotif(c){
   drawChips();
   card.append(
     h('div',{class:'cn-h'},h('span',{class:'cn-i',text:'📞'}),h('div',{},h('strong',{text:'Appel terminé · '+c.nom}),h('small',{text:c.min+' min · '+(c.role||'')+' · à l\'instant'})),
-      h('button',{type:'button',class:'x','aria-label':'Ignorer',text:'×',onclick:close})),
+      h('button',{type:'button',class:'x','aria-label':'Fermer : l\'appel reste à classer dans Appels pro',text:'×',onclick:()=>{close();toast('Appel gardé dans Appels pro › À classer')}})),
     h('p',{class:'cn-q',text:'Classer ce coup de fil dans… (plusieurs choix possibles)'}),chips,
-    h('div',{class:'row',style:'gap:8px'},okB,h('button',{type:'button',class:'btn sm',text:'Valider et synthétiser',onclick:()=>file(true)}),h('button',{type:'button',class:'btn sm',text:'Plus tard',onclick:close})));
+    h('div',{class:'row',style:'gap:8px'},okB,h('button',{type:'button',class:'btn sm',text:'✨ Valider et synthétiser',onclick:()=>file(true)})),
+    h('small',{class:'cn-f',text:'Non classé ? Il vous attend dans Appels pro › À classer.'}));
+  if(c.callId==null&&typeof callLogAdd==='function')c.callId=callLogAdd({nom:c.nom,role:c.role,min:c.min,dir:'out',via:'pro'});
   document.body.append(card);
 }
 if(HUB.demo){
@@ -416,7 +419,8 @@ const APPS=[
   {id:'visio',l:'Visio',plan:'starter',bg:'#2563eb',g:G('<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/>'),d:'Visio dans chaque salle, invités par lien, synthèse automatique à la fin.'},
   {id:'cloud',l:'Fichiers',plan:'starter',bg:'#0891b2',g:G('<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5z"/>'),d:'Stockage cloud des documents par salle et par projet.'},
   {id:'voix',l:'Qui parle ?',plan:'premium',bg:'#7c3aed',g:G('<circle cx="8" cy="9" r="3"/><path d="M3 19a5 5 0 0 1 10 0"/><path d="M16 8a4 4 0 0 1 0 8M19 5a8 8 0 0 1 0 14"/>'),d:'Séparation des voix : la synthèse sait qui a dit quoi.'},
-  {id:'appels',l:'Appels pro',plan:'premium',bg:'#9333ea',g:G('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),d:'Appels vers de vrais numéros depuis l\'appli, enregistrés et synthétisés.'},
+  {id:'appels',l:'Appels pro',plan:'free',bg:'#9333ea',g:G('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),go:'calls',d:'Le journal de vos appels pro : classez chaque appel dans une salle ou un projet.'},
+  {id:'callsynth',l:'Synthèse d\'appels',plan:'premium',bg:'linear-gradient(135deg,#9333ea,#ec4899)',g:G('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/><path d="M18 2l.7 1.8L20.5 4.5l-1.8.7L18 7l-.7-1.8-1.8-.7 1.8-.7z"/>'),d:'Chaque appel pro résumé par l\'IA : points clés, décisions et tâches, rangés dans la bonne salle. Appels passés avec votre numéro pro : enregistrés et synthétisés. Appels passés hors appli : vous dictez 30 secondes de résumé, l\'IA s\'occupe du reste.'},
   {id:'planning',l:'Planning',plan:'soon',bg:'#db2777',g:G('<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 13h3M13 13h3M8 17h3"/>'),d:'Planning des bénévoles et des équipes par pôle.'},
   {id:'rentab',l:'Rentabilité',plan:'soon',bg:'#ca8a04',g:G('<path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/>'),d:'Rentabilité des événements à partir de vos ventes SumUp.'},
   {id:'frais',l:'Notes de frais',plan:'soon',bg:'#475569',g:G('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),d:'Photographiez un ticket, il est classé et exporté.'},
@@ -450,7 +454,7 @@ function paywall(a){
   if(a.plan==='soon'){body.append(h('p',{class:'sub',text:'Cette application est en préparation. Vous serez prévenu dès son ouverture.'}));popup(a.l,body,()=>{toast('Vous serez prévenu')},'Me prévenir');return}
   body.append(h('div',{class:'price'},h('b',{text:'Offre '+p.l}),h('span',{text:'Prix par mois à définir (étude de marché en cours)'})),
     h('p',{class:'sub',text:(HUB.demo?'Maquette : « Essayer » débloque l\'appli pour cette démonstration. ':'')+'Le paiement arrivera en V2 (SumUp).'}));
-  popup(a.l,body,()=>{if(!HUB.demo){toast('Les offres payantes arrivent en V2');return}const u=unl();if(!u.includes(a.id))u.push(a.id);try{localStorage.setItem('hub.unlocked.'+HUB.org,JSON.stringify(u))}catch(e){}renderApps();toast(a.l+' débloqué pour la démo')},'Essayer gratuitement');
+  popup(a.l,body,()=>{if(!HUB.demo){toast('Les offres payantes arrivent en V2');return}const u=unl();if(!u.includes(a.id))u.push(a.id);try{localStorage.setItem('hub.unlocked.'+HUB.org,JSON.stringify(u))}catch(e){}renderApps();if(typeof renderCalls==='function'&&view==='calls')renderCalls();toast(a.l+' débloqué pour la démo')},'Essayer gratuitement');
 }
 
 /* bouton « applis » dans l'en-tête */
@@ -593,7 +597,7 @@ function renderThread(){
 $('chBack').addEventListener('click',()=>{chCur=null;renderChat()});
 $('chForm').addEventListener('submit',e=>{e.preventDefault();const v=$('chIn').value.trim();if(!v||!chCur)return;seedChat(proj(chCur)).push({id:uid(),a:me(),t:Date.now(),txt:v});chSave();$('chIn').value='';renderThread()});
 const proGate=(id,what)=>()=>{const a=APPS.find(x=>x.id===id);if(unl().includes(id)){toast(HUB.demo?'Maquette : '+what+' simulé':what+' : bientôt');if(id==='visio'&&HUB.demo)fakeRec('Visio de groupe')}else paywall(a)};
-$('chCall').addEventListener('click',proGate('appels','Appel'));
+$('chCall').addEventListener('click',proGate('visio','Appel de groupe'));
 $('chVisio').addEventListener('click',proGate('visio','Visio'));
 $('chFile').addEventListener('click',proGate('msgpro','Envoi de fichier'));
 
@@ -608,7 +612,7 @@ if(!location.hash)setTimeout(()=>{if(view==='rec')go('apps')},0);
    - Statuts : nouveau → trouvé (classé pro) | probable / introuvable (à trier) → pro | perso | plus tard
    ===================================================================================== */
 APPS.splice(APPS.findIndex(a=>a.id==='equipe')+1,0,{id:'contacts',l:'Contacts',plan:'free',bg:'#0f766e',g:G('<rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17.5a5 5 0 0 1 9 0"/><path d="M2 8h2M2 12h2M2 16h2"/>'),go:'contacts',d:'Importez les contacts de votre téléphone : l\'appli complète les fiches pro avec l\'annuaire officiel des entreprises, et vous triez le reste en un geste.'});
-VIEWS.push('contacts');
+VIEWS.push('contacts','calls');
 let CT={},ctCol=null,ctOpen=true,ctFilter='',ctTab='crm',ctFilOpen=true,ctFilBy='secteur';
 const FREE_MAIL=/^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|mac|orange|wanadoo|free|sfr|neuf|laposte|bbox|aol|protonmail|proton|gmx|club-internet|numericable)\./i;
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -797,7 +801,7 @@ const _go3=go;go=function(v){_go3(v);if(v==='contacts')renderContacts()};
 /* =====================================================================================
    MENU PROPRE À CHAQUE APPLI (bouton ⋮⋮⋮) : petits carrés, sans défilement, on revient où l'on était
    ===================================================================================== */
-const APP_OF={rec:'reu',busy:'reu',create:'reu',meet:'reu',menu:'reu',desk:'desk',proj:'desk',univ:'univ',acts:'taches',agenda:'agenda',chat:'msg',contacts:'contacts',acct:'equipe',apps:'apps'};
+const APP_OF={rec:'reu',busy:'reu',create:'reu',meet:'reu',menu:'reu',desk:'desk',proj:'desk',univ:'univ',acts:'taches',agenda:'agenda',chat:'msg',contacts:'contacts',calls:'appels',acct:'equipe',apps:'apps'};
 const I=(p)=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const IC={
   apps:'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/></svg>',
@@ -822,8 +826,9 @@ function menuItems(app){
     univ:[T('pause','Pause / animer',()=>{go('univ');$('univPause').click()}),T('grid','Mon desk',()=>go('desk')),T('plus','Nouvelle salle',()=>menuItems('desk')[0].fn()),T('check','Mes tâches',()=>go('acts')),T('mic','Réunions',()=>go('rec'))],
     taches:[T('check','En cours',()=>{actF={...actF,st:'ouvert'};go('acts')}),T('star','À valider',()=>{actF={...actF,st:'valider'};go('acts')}),T('list','Toutes',()=>{actF={st:'tout',salle:'',resp:''};go('acts')}),T('grid','Mon desk',()=>go('desk')),T('mic','Réunions',()=>go('rec')),T('cal','Agenda',()=>go('agenda'))],
     agenda:[T('today','Aujourd\'hui',()=>{go('agenda');$('agToday').click()}),T('plus','Nouveau rendez-vous',()=>{editingId=null;go('create')}),T('link','Connecter un agenda',()=>{go('agenda');setTimeout(agChooser,80)}),T('mic','Réunions',()=>go('rec')),T('check','Mes tâches',()=>go('acts'))],
-    msg:[T('list','Discussions',()=>{chCur=null;go('chat')}),T('video','Visio',()=>proGate('visio','Visio')()),T('phone','Appel de groupe',()=>proGate('appels','Appel')()),T('star','Messages Pro',()=>paywall(APPS.find(a=>a.id==='msgpro'))),T('team','Équipe',()=>go('acct'))],
+    msg:[T('list','Discussions',()=>{chCur=null;go('chat')}),T('video','Visio',()=>proGate('visio','Visio')()),T('phone','Appel de groupe',()=>proGate('visio','Appel de groupe')()),T('star','Messages Pro',()=>paywall(APPS.find(a=>a.id==='msgpro'))),T('team','Équipe',()=>go('acct'))],
     contacts:[T('imp','Importer des contacts',()=>{ctTab='tous';go('contacts');setTimeout(()=>{const b=[...document.querySelectorAll('#ctBody .btn')].find(x=>/Importer un fichier/.test(x.textContent));if(b)b.click()},100)}),T('list','Classés',()=>{ctTab='crm';go('contacts')}),T('swipe','À trier',()=>{ctTab='tri';go('contacts')}),T('user','Tous les contacts',()=>{ctTab='tous';go('contacts')}),T('ref','Relancer la recherche',()=>{go('contacts');enrichAll(Object.values(CT),false)}),T('team','Mes équipes',()=>{go('acct');scrollToEl('col-team')})],
+    appels:[T('star','À classer',()=>{clTab='tri';go('calls')}),T('list','Classés',()=>{clTab='ok';go('calls')}),T('phone','Tous les appels',()=>{clTab='tous';go('calls')}),T('bolt','Synthèse d\'appels',()=>paywall(APPS.find(a=>a.id==='callsynth'))),T('user','Contacts',()=>go('contacts'))],
     equipe:[T('user','Ma fiche entreprise',()=>{go('acct');window.scrollTo(0,0)}),T('team','Mes équipes',()=>{go('acct');scrollToEl('col-team')}),T('tpl','Modèle Excel',()=>{go('acct');$('tTpl').click()}),T('imp','Importer Excel',()=>{go('acct');$('tImpBtn').click()}),T('exp','Exporter l\'équipe',()=>{go('acct');$('tExp').click()}),T('hub','Membres du hub',()=>{location.href=$('mTeamLink').href})],
     apps:[T('hub','Mes hubs',()=>{location.href=document.querySelector('header .hubnav a')?.href||'/app'}),T('team','Membres du hub',()=>{location.href=$('mTeamLink').href}),T('user','Mon compte',()=>go('acct')),T('mic','Réunions',()=>go('rec'))],
   };
@@ -848,3 +853,89 @@ function openAppMenu(){
 {const f=$('fab'),n=f.cloneNode(true);f.replaceWith(n);n.addEventListener('click',openAppMenu);n.setAttribute('aria-label','Menu de l\'application')}
 /* accès pour la maquette (ouvrir un écran précis) */
 window.hubGo=v=>{document.querySelector('.amenu')?.remove();go(v)};
+
+/* =====================================================================================
+   APPELS PRO : journal des appels, classement, synthèse (Premium, floutée sinon)
+   Faisabilité : Android (appli native) peut lire le journal d'appels ; iPhone ne le permet
+   à aucune appli → appels passés avec le numéro pro du hub (journal + enregistrement).
+   ===================================================================================== */
+let CL={},clCol=null,clTab='tri';
+const clSave=c=>{CL[c.id]=c;try{clCol&&clCol.doc(c.id).set(c)}catch(e){}};
+function callLogAdd(o){const c={id:uid(),t:Date.now(),projets:[],...o};clSave(c);if(view==='calls')renderCalls();return c.id}
+function callLogSet(id,ids){const c=CL[id];if(!c)return;clSave({...c,projets:ids});if(view==='calls')renderCalls()}
+function demoCalls(){
+  const P=S.projects.filter(p=>!/^ecoute/.test(p.id)),pid=i=>(P[i%Math.max(1,P.length)]||{}).id;
+  const L=[['Marc Trichet','Trichet Loué Energies','06 12 48 77 30','in',14,2,null],['Inès Fabre','Cabinet Fabre','02 51 33 44 55','out',6,5,null],['Antoine Lemaire','Boulangerie Lemaire','06 40 50 60 70','missed',0,7,null],
+    ['Léa Martin','Espace VIP','07 81 22 19 04','in',9,26,1],['Thomas Girard','Bénévoles','06 55 10 42 88','out',3,28,2],['Sophie Renaud','Radio RCA','02 40 12 90 11','in',22,49,3],
+    ['Karim Benali','Match du 10 janvier','06 71 63 05 52','out',11,52,4],['Paul Martin','All Star festival','06 33 87 21 40','in',7,74,5],['Numéro inconnu','','09 70 21 88 12','missed',0,77,null],['Claire Dubois','Comptoir du Miam','06 98 04 11 23','out',18,98,0]];
+  L.forEach((x,i)=>{const id='cl'+i;if(CL[id])return;clSave({id,nom:x[0],role:x[1],num:x[2],dir:x[3],min:x[4],t:Date.now()-x[5]*36e5,via:i%3===1?'tel':'pro',projets:x[6]==null?[]:[pid(x[6])].filter(Boolean)})});
+}
+(async()=>{try{const db=await claude.use('db'),u=await claude.use('user');if(!db||!u)return;const me2=await u.id();clCol=db.collection('data/users/'+me2+'/lists/calls');const sn=await clCol.get();sn.docs.forEach(d=>{const c=d.data();CL[c.id]=c});if(HUB.demo&&!Object.keys(CL).length)demoCalls();if(view==='calls')renderCalls()}catch(e){}})();
+const CL_ICO={in:['↙','#1f9d63','Reçu'],out:['↗','#2563eb','Émis'],missed:['↙','#e5484d','Manqué']};
+function clWhen(t){const d=new Date(t),td=new Date();const same=d.toDateString()===td.toDateString(),y=new Date(td-864e5).toDateString()===d.toDateString();
+  const hm=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});return same?'Aujourd\'hui '+hm:y?'Hier '+hm:fr(t,{weekday:'short',day:'numeric',month:'short'})+' '+hm}
+function renderCalls(){
+  const box=$('clBody');if(!box)return;box.textContent='';
+  const all=Object.values(CL).sort((a,b)=>b.t-a.t),tri=all.filter(c=>!c.projets.length&&c.dir!=='missed'),ok=all.filter(c=>c.projets.length);
+  $('clTabs').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.t===clTab))});
+  $('clNb').textContent=tri.length||'';
+  const list=clTab==='tri'?tri:clTab==='ok'?ok:all;
+  if(!list.length){box.append(h('div',{class:'card empty'},h('strong',{text:clTab==='tri'?'Tout est classé 👌':'Aucun appel'}),h('p',{class:'sub',text:clTab==='tri'?'Les nouveaux appels arrivent ici après chaque coup de fil.':'Vos appels pro apparaîtront ici.'})));return}
+  const card=h('div',{class:'card cllist'});
+  list.forEach(c=>{const ic=CL_ICO[c.dir]||CL_ICO.in;
+    const tags=c.projets.length?h('span',{class:'cltags'},...c.projets.slice(0,2).map(i=>{const p=proj(i);return p?h('span',{class:'cltag',style:'background:'+deep(p.couleur),text:p.nom}):null}),c.projets.length>2?h('span',{class:'cltag more',text:'+'+(c.projets.length-2)}):null)
+      :c.dir==='missed'?h('span',{class:'clst miss',text:'Manqué'}):h('span',{class:'clst',text:'À classer'});
+    card.append(h('button',{type:'button',class:'clrow',onclick:()=>openCall(c.id)},
+      h('span',{class:'cldir',style:'color:'+ic[1]+';background:color-mix(in srgb,'+ic[1]+' 12%,transparent)','aria-label':ic[2],text:ic[0]}),
+      h('span',{class:'t'},h('strong',{text:c.nom}),c.role?h('small',{text:c.role}):null,h('small',{text:[c.min?c.min+' min':null,clWhen(c.t)].filter(Boolean).join(' · ')})),tags));
+  });
+  box.append(card);
+}
+function openCall(id){
+  const c=CL[id];if(!c)return;const sel=new Set(c.projets),prem=unl().includes('callsynth');
+  const P=S.projects.filter(p=>!/^ecoute/.test(p.id)&&!p.parentId),Sub=S.projects.filter(p=>p.parentId);
+  const body=h('div',{class:'clpop'});
+  const ic=CL_ICO[c.dir]||CL_ICO.in;
+  body.append(h('div',{class:'clmeta'},h('span',{class:'cldir big',style:'color:'+ic[1]+';background:color-mix(in srgb,'+ic[1]+' 12%,transparent)',text:ic[0]}),
+    h('div',{class:'t'},h('strong',{text:c.nom}),h('small',{text:[ic[2],c.min?c.min+' min':null,clWhen(c.t)].filter(Boolean).join(' · ')}),h('small',{text:(c.num||'')+(c.via==='pro'?' · via votre numéro pro':' · depuis le téléphone')})),
+    c.num?h('a',{class:'btn sm',href:'tel:'+c.num.replace(/\s/g,''),text:'📞 Rappeler'}):null));
+  const chips=h('div',{class:'clpick'});
+  const chip=(p,lab)=>{const on=sel.has(p.id),col=deep(p.couleur);return h('button',{type:'button',class:'salle'+(on?'':' off'),'aria-pressed':String(on),style:on?'background:'+col:'border-color:'+col+';color:'+col,text:(on?'✓ ':'')+lab,
+    onclick:()=>{if(on){sel.delete(p.id);if(!p.parentId)Sub.filter(x=>x.parentId===p.id).forEach(x=>sel.delete(x.id))}else sel.add(p.id);draw()}})};
+  const draw=()=>{chips.textContent='';
+    chips.append(h('small',{class:'clpl',text:'Salles'}),h('div',{class:'row',style:'gap:6px'},...P.map(p=>chip(p,p.nom))));
+    P.filter(p=>sel.has(p.id)).forEach(p=>{const ks=Sub.filter(x=>x.parentId===p.id);if(!ks.length)return;
+      chips.append(h('small',{class:'clpl',text:'Projets · '+p.nom}),h('div',{class:'row',style:'gap:6px'},...ks.map(x=>chip(x,x.nom))))});
+  };
+  // un projet déjà choisi affiche sa salle
+  [...sel].forEach(i=>{const p=proj(i);if(p&&p.parentId)sel.add(p.parentId)});
+  draw();
+  body.append(h('p',{class:'cn-q',text:'Classer dans… (choisissez une salle, puis ses projets si besoin)'}),chips);
+  // synthèse
+  const sy=h('div',{class:'clsyn'+(prem?'':' locked')});
+  sy.append(h('div',{class:'clsh'},h('strong',{text:'✨ Synthèse de l\'appel'}),h('span',{class:'plan',text:'Premium'})));
+  if(prem){
+    sy.append(h('p',{class:'sub',text:c.via==='pro'?'Appel enregistré avec votre numéro pro : l\'IA en fait la synthèse.':'Appel passé hors appli : dictez 30 secondes de résumé, l\'IA s\'occupe du reste.'}),
+      h('button',{type:'button',class:'btn solid sm',text:c.via==='pro'?'Synthétiser l\'appel':'🎙 Dicter le résumé',onclick:()=>{if(!sel.size){toast('Classez d\'abord l\'appel');return}clSave({...c,projets:[...sel]});document.querySelector('.dlg')?.remove();curId=null;summarize(DEMO_CALL,(c.min||5)*60)}}));
+  }else{
+    sy.append(h('div',{class:'blur','aria-hidden':'true'},h('p',{text:'Points clés : '+c.nom+' confirme son accord sur le principe, sous réserve du devis final.'}),h('p',{text:'Décisions : relance mardi, envoi du dossier complet avant vendredi.'}),h('p',{text:'Tâches : ☐ Envoyer le devis  ☐ Caler un rendez-vous  ☐ Prévenir l\'équipe'})),
+      h('div',{class:'veil'},h('span',{text:'🔒'}),h('strong',{text:'La synthèse de vos appels est Premium'}),h('button',{type:'button',class:'btn solid sm',text:'Passer en Premium',onclick:()=>{document.querySelector('.dlg')?.remove();paywall(APPS.find(a=>a.id==='callsynth'))}})));
+  }
+  body.append(sy);
+  popup('Appel',body,()=>{clSave({...c,projets:[...sel]});toast(sel.size?'Appel classé dans '+[...sel].map(pName).join(', '):'Appel laissé à classer');renderCalls()},'Valider');
+}
+{const tb=$('clTabs');tb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;clTab=b.dataset.t;renderCalls()})}
+const _go4=go;go=function(v){_go4(v);if(v==='calls'){if(HUB.demo&&!Object.keys(CL).length)demoCalls();renderCalls()}};
+
+/* =====================================================================================
+   BOUTON MENU « mini » : petit au repos, il grossit quand le doigt (ou la souris) approche
+   ===================================================================================== */
+{
+  let tm=null;const near=on=>{document.body.classList.toggle('fabnear',on);clearTimeout(tm);if(on)tm=setTimeout(()=>near(false),2600)};
+  const fabEl=()=>$('fab');
+  addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const f=fabEl();if(!f)return;const r=f.getBoundingClientRect(),d=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));
+    if(d<150)near(true);else if(document.body.classList.contains('fabnear')&&d>220){clearTimeout(tm);document.body.classList.remove('fabnear')}},{passive:true});
+  addEventListener('touchstart',e=>{const t=e.touches[0];if(t&&t.clientY>innerHeight-170&&Math.abs(t.clientX-innerWidth/2)<130)near(true)},{passive:true});
+  addEventListener('scroll',()=>{if(document.body.classList.contains('fabnear'))return},{passive:true});
+  document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='fab')near(true)});
+}

@@ -5382,6 +5382,53 @@ function editTaskSheet(mid,i,after){
     t.append(h('span',{class:'tpen','aria-hidden':'true',text:' ✎'}))});
   return box}}
 
+/* =====================================================================================
+   STAND-BY : pour le lancement, seuls la dictée (réunions), l'agenda et les contacts sont ouverts,
+   avec ce qui range leur résultat (univers, desk, tâches, équipe).
+   Rien n'est effacé : pour rouvrir une appli, ajoutez son identifiant dans APPS_ON.
+   ===================================================================================== */
+const APPS_ON=['reu','agenda','contacts','univ','desk','taches','equipe'];
+const appOn=id=>APPS_ON.includes(id);
+{const _io=isOpen;isOpen=a=>appOn(a.id)&&_io(a)}
+renderApps=function(){
+  const g=$('appGrid');g.textContent='';const pins=pinned().filter(appOn);
+  const sec=(t,list)=>{if(!list.length)return;const w=h('div',{class:'appw'});list.forEach(a=>w.append(appIcon(a)));g.append(h('h3',{class:'apph',text:t}),w)};
+  sec('Épinglées',pins.map(id=>APPS.find(a=>a.id===id)).filter(Boolean));
+  sec('Vos applications',orderedApps().filter(a=>!pins.includes(a.id)));
+  const pl=document.querySelector('#v-apps .plans');if(pl)pl.classList.toggle('hide',APPS.every(a=>!isOpen(a)||a.plan==='free'));
+  $('appsHub').textContent=(HUB.hub||'Mon hub')+' · vos réunions, votre agenda et vos contacts.';
+};
+/* écrans en stand-by : inaccessibles, même par un ancien raccourci ou le bouton retour */
+const VIEW_APP={mail:'mail',calls:'appels',chat:'msg',kpi:'kpi'};
+{const _g=go;go=function(v){if(VIEW_APP[v]&&!appOn(VIEW_APP[v])){toast('Cette application est en stand-by');v='apps'}_g(v)}}
+{const _mi=menuItems;menuItems=app=>_mi(app).filter(it=>!(/^Mails?$/.test(it.l)&&!appOn('mail'))&&!(/^Appel/.test(it.l)&&!appOn('appels')))}
+{const _sa=searchAll;const K={Mails:'mail',Appels:'appels',Messages:'msg'};searchAll=q=>_sa(q).filter(r=>!K[r.k]||appOn(K[r.k]))}
+{const _om=openAppMenu;openAppMenu=function(){_om();const i=document.querySelector('.amenu .msearch input');if(i&&!appOn('mail'))i.placeholder='Rechercher partout : personne, projet, réunion…'}}
+{const _cn=callNotif;callNotif=c=>{if(appOn('appels'))_cn(c)}}
+{const _ev=evs;evs=()=>_ev().filter(e=>!e.call||appOn('appels'))}
+/* boutons des salles et des réunions qui menaient aux applis en stand-by */
+{const off=[];
+  if(!appOn('msg'))off.push('#pMsg','#mGroup');
+  if(!appOn('mail'))off.push('#pMail','#mMails','.uik button');
+  if(!appOn('appels'))off.push('#hCall');
+  if(!appOn('visio'))off.push('.vopts button:has(.vico-app)');
+  if(off.length)document.head.append(h('style',{text:off.map(s=>s+'{display:none!important}').join('')+(appOn('mail')?'':'.uik{grid-template-columns:repeat(3,minmax(0,1fr))!important}')}));}
+{const _dl=window._drawLien;window._drawLien=function(){_dl();if(!appOn('appels'))document.querySelectorAll('#lienBox small').forEach(s=>{s.textContent=s.textContent.replace(' L\'appel rejoint ensuite Appels pro et l\'agenda.','')})}}
+/* connexions : agenda, contacts et mon IA */
+{const C={mail:'mail',appels:'appels',messages:'msg',drive:'cloud'};for(let i=CONN.length-1;i>=0;i--)if(C[CONN[i][0]]&&!appOn(C[CONN[i][0]]))CONN.splice(i,1)}
+{const _ob=onboardConn;onboardConn=function(force){_ob(force);const p=document.querySelector('.onb .onbx>.sub');if(p&&!appOn('mail'))p.textContent='Branchez votre agenda et vos contacts maintenant, ou plus tard dans Paramètres › Connexions.'}}
+/* après la connexion d'un agenda, les suggestions sont des exemples : maquette seulement */
+{const _ds=discoverSheet;discoverSheet=src=>{if(HUB.demo)_ds(src)}}
+/* paramètres : on retire ce qui dépend des applis en stand-by et ce qui n'est pas encore réel */
+{const _rp=renderParams;renderParams=function(){_rp();const v=$('v-params');
+  const ttl=r=>(r.querySelector('.t>span')||{}).textContent||'';
+  v.querySelectorAll('.prw').forEach(r=>{const t=ttl(r);
+    if((t==='Nouveaux messages'&&!appOn('msg'))||(t==='Mails importants'&&!appOn('mail'))||t==='Options payantes')r.remove();
+    if(t==='Notifications sur ce téléphone'&&!appOn('msg')){const s=r.querySelector('small');if(s)s.textContent='Rappels de réunions et de tâches'}
+    if(t==='Télécharger toutes mes données'&&!appOn('msg')){const s=r.querySelector('small');if(s)s.textContent='Un fichier avec réunions, tâches et contacts'}});
+  v.querySelectorAll('.pgrp').forEach(g=>{if(g.querySelector('h3').textContent==='Stockage')g.remove()});
+}}
+
 $('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';
 
 }

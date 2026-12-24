@@ -813,6 +813,21 @@ rep("""    box.append(h('div',{class:'act'+(a.t.done?' done':'')},cb,h('div',{},
       meta.length?h('div',{class:'m'},meta.map(x=>h('span',{text:x}))):null,""","""    box.append(h('div',{class:'act st-'+st+(a.t.done?' done':'')},cb,h('div',{},
       h('div',{class:'t'},a.t.tache),
       h('div',{class:'m'},h('span',{class:'stp',text:st==='valider'?'À valider':st==='fait'?'Fait':'À faire'}),...meta.map(x=>h('span',{text:x}))),""")
+rep("</style>", """
+/* Univers plus 3D et plus épuré */
+.univ .zap{stroke:#9fd8ff!important;stroke-width:.9!important;opacity:.22;stroke-dasharray:2 5!important;animation:zapd 2.2s linear infinite,zapf2 4s ease-in-out infinite!important}
+@keyframes zapf2{0%,100%{opacity:.12}50%{opacity:.32}}
+.univ .zap.far{opacity:.12!important;stroke-width:.7!important}
+.univ .orb{border-color:rgba(184,245,208,.05)!important}
+.univ .core{z-index:9!important}
+.univ .lbl{opacity:calc(var(--d,1)*1.8 - .35);transition:none}
+.univ .lbl small{display:none}
+.univ .planet.focus .lbl small,.univ .planet:hover .lbl small{display:block}
+.univ .ohub{opacity:.55!important;transform-origin:center}.univ .ohub .ost{width:4px;height:4px}
+.univ .ohub .olbl{font-size:10px!important;opacity:.85}
+.univ .ball{box-shadow:inset -10px -12px 22px rgba(0,0,0,.6),inset 6px 6px 12px rgba(255,255,255,.2),0 0 0 1px rgba(255,255,255,.06),8px 14px 30px rgba(0,0,0,.55)!important}
+.univ .moon{width:16px!important;height:16px!important;margin:-8px 0 0 -8px!important}
+</style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")
 ext += "\n$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';\n"

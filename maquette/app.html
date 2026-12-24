@@ -737,6 +737,20 @@ body.onUniv .aiBtn{display:inline-flex}body.onUniv:has(.uinfo) .aiBtn{display:no
 .aitabs button{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;font-size:14px;cursor:pointer;color:var(--ink);text-align:left}
 .aitabs button i{width:12px;height:12px;border-radius:50%;background:var(--ac);flex:none}.aitabs button[aria-pressed=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 9%,var(--bg))}
 .aisteps{display:grid;gap:10px}
+
+/* Univers plus 3D et plus épuré */
+.univ .zap{stroke:#9fd8ff!important;stroke-width:.9!important;opacity:.22;stroke-dasharray:2 5!important;animation:zapd 2.2s linear infinite,zapf2 4s ease-in-out infinite!important}
+@keyframes zapf2{0%,100%{opacity:.12}50%{opacity:.32}}
+.univ .zap.far{opacity:.12!important;stroke-width:.7!important}
+.univ .orb{border-color:rgba(184,245,208,.05)!important}
+.univ .core{z-index:9!important}
+.univ .lbl{opacity:calc(var(--d,1)*1.8 - .35);transition:none}
+.univ .lbl small{display:none}
+.univ .planet.focus .lbl small,.univ .planet:hover .lbl small{display:block}
+.univ .ohub{opacity:.55!important;transform-origin:center}.univ .ohub .ost{width:4px;height:4px}
+.univ .ohub .olbl{font-size:10px!important;opacity:.85}
+.univ .ball{box-shadow:inset -10px -12px 22px rgba(0,0,0,.6),inset 6px 6px 12px rgba(255,255,255,.2),0 0 0 1px rgba(255,255,255,.06),8px 14px 30px rgba(0,0,0,.55)!important}
+.univ .moon{width:16px!important;height:16px!important;margin:-8px 0 0 -8px!important}
 </style>
 </head>
 <body>
@@ -2725,7 +2739,7 @@ VIEWS.push('univ');
 const _go=go;
 go=function(v){_go(v);if(v==='univ')renderUniv()};
 let uMan=0,uSpin=0,uRAF=0,uT0=performance.now(),uPaused=0,uFreeze=null,UZ={z:1,x:0,y:0},uFocus=null;
-const uOri=()=>A.univOri||(innerWidth>innerHeight?'h':'v');
+const uOri=()=>A.univOri||'h';
 function renderUniv(){
   const sky=$('univSky');sky.textContent='';cancelAnimationFrame(uRAF);document.querySelector('.uinfo')?.remove();uFocus=null;UZ={z:1,x:0,y:0};
   const world=h('div',{class:'uworld'});sky.append(world);
@@ -2737,15 +2751,17 @@ function renderUniv(){
   if(!n){sky.append(h('p',{class:'empty',text:'Créez une salle de réunion (Menu › Mon desk) : elle apparaîtra ici comme une planète.'}));}
   const W=sky.clientWidth||360,H=sky.clientHeight||W,full=document.body.classList.contains('onUniv'),hor=uOri()==='h';
   let RX,RY;
-  if(hor){if(W<600&&full){RX=W*.5;RY=RX*.78}else{RX=full?W/2-90:W/2-40;RY=Math.min(full?H/2-110:H/2-40,RX*.5)}}
+  if(hor){if(W<600&&full){RX=W*.55;RY=RX*.64}else{RX=full?W/2-110:W/2-40;RY=Math.min(full?H/2-120:H/2-40,RX*.4)}}
   else{RX=full?W/2-(W<600?62:60):W/2-40;RY=full?H/2-(H>W?120:90):H/2-40}
-  if((HUB.hubs||[]).some(x=>x.id!==(HUB.key||HUB.org)&&x.projets&&x.projets.length)){RX*=.78;RY*=.8}
+  if(!hor&&(HUB.hubs||[]).some(x=>x.id!==(HUB.key||HUB.org)&&x.projets&&x.projets.length)){RX*=.78;RY*=.8}
   const mn=Math.min(W,H),bodies=[];sky._W=W;sky._H=H;const others=otherHubs(W,H,hor,RX,RY,world);
   salles.forEach((e,i)=>{
-    const k=n===1?.6:.36+i*(.64/Math.max(1,n-1));
-    const a=Math.max(70,RX*k),b=Math.max(hor?44:70,RY*k),dur=46+i*16,start=(i*137%360)*Math.PI/180;
+    const k=n===1?.6:.34+i*(.66/Math.max(1,n-1));
+    // toutes les planètes tournent ensemble, régulièrement espacées : elles ne se chevauchent jamais
+    const a=Math.max(70,RX*k),b=Math.max(hor?36:70,RY*k),dur=150,start=(i%2)*Math.PI+Math.floor(i/2)*6.283/Math.max(1,Math.ceil(n/2))*.5+.4;
     const ms=S.meetings.filter(m=>inEsp(m,e.id)),pr=progressOf(all.filter(x=>inEsp(x.m,e.id)));
-    const size=Math.round(Math.min(mn*.14,78,(mn*.085)+ms.length*4));
+    // dessinée à sa taille de premier plan puis réduite au loin : toujours nette
+    const size=Math.round(1.45*Math.min(mn*.13,70,(mn*.08)+ms.length*3));
     world.append(h('div',{class:'orb',style:'width:'+(2*a)+'px;height:'+(2*b)+'px'}));
     const pl=h('button',{type:'button',class:'planet',style:'--c:'+e.couleur+';--z:'+size+'px','aria-label':'Salle '+e.nom+', '+ms.length+' réunion'+(ms.length>1?'s':'')+', tâches faites '+pr.pct+' %'});
     const ball=h('span',{class:'ball'});if(kids(e.id).length>=3)ball.append(h('span',{class:'pring'}));
@@ -2763,8 +2779,8 @@ function renderUniv(){
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const place=now=>{const t=uFreeze!=null?uFreeze:(uPaused||now-uT0)/1000;
     bodies.forEach(o=>{const th=o.start+uSpin+(still?0:t*6.283/o.dur),x=Math.cos(th)*o.a,y=Math.sin(th)*o.b,d=(Math.sin(th)+1)/2;o.x=x;o.y=y;
-      o.pl.style.transform='translate(calc(-50% + '+x.toFixed(1)+'px),calc(-'+(o.size/2)+'px + '+y.toFixed(1)+'px)) scale('+(.84+.26*d).toFixed(3)+')';
-      o.pl.style.zIndex=String(hor?(d<.5?1:8)+Math.round(d*10):2+Math.round(d*10))});
+      const sc=hor?(.42+1.03*d)/1.45:(.62+.83*d)/1.45;o.pl.style.transform='translate(calc(-50% + '+x.toFixed(1)+'px),calc(-'+(o.size/2)+'px + '+y.toFixed(1)+'px)) scale('+sc.toFixed(3)+')';o.pl.style.setProperty('--d',d.toFixed(2));
+      o.pl.style.zIndex=String(hor?(d<.5?1:10)+Math.round(d*10):2+Math.round(d*10))});
     drawLinks(bodies,others,t);
     if(!still&&!$('v-univ').classList.contains('paused')&&view==='univ')uRAF=requestAnimationFrame(place)};
   place(performance.now());
@@ -2805,7 +2821,7 @@ function unfocus(){document.querySelector('.uinfo')?.remove();$('univSky').class
   const sky=$('univSky');if(view==='univ'&&sky._bodies){cancelAnimationFrame(uRAF);renderUnivResume()}}
 function renderUnivResume(){const sky=$('univSky'),bodies=sky._bodies||[],hor=uOri()==='h';const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const place=now=>{const t=uFreeze!=null?uFreeze:(uPaused||now-uT0)/1000;bodies.forEach(o=>{const th=o.start+uSpin+(still?0:t*6.283/o.dur),x=Math.cos(th)*o.a,y=Math.sin(th)*o.b,d=(Math.sin(th)+1)/2;o.x=x;o.y=y;
-    o.pl.style.transform='translate(calc(-50% + '+x.toFixed(1)+'px),calc(-'+(o.size/2)+'px + '+y.toFixed(1)+'px)) scale('+(.84+.26*d).toFixed(3)+')';o.pl.style.zIndex=String(hor?(d<.5?1:8)+Math.round(d*10):2+Math.round(d*10))});
+    const sc=hor?(.42+1.03*d)/1.45:(.62+.83*d)/1.45;o.pl.style.transform='translate(calc(-50% + '+x.toFixed(1)+'px),calc(-'+(o.size/2)+'px + '+y.toFixed(1)+'px)) scale('+sc.toFixed(3)+')';o.pl.style.setProperty('--d',d.toFixed(2));o.pl.style.zIndex=String(hor?(d<.5?1:10)+Math.round(d*10):2+Math.round(d*10))});
     if(!still&&!$('v-univ').classList.contains('paused')&&view==='univ'&&uFreeze==null)uRAF=requestAnimationFrame(place)};uRAF=requestAnimationFrame(place)}
 function faceCol(s){let x=0;for(const c of String(s))x=(x*31+c.charCodeAt(0))%360;return 'hsl('+x+' 55% 42%)'}
 /* Gestes dans l'univers : pincer ou molette = zoomer, glisser = faire tourner (ou se déplacer une fois zoomé),
@@ -3856,7 +3872,7 @@ const normN=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toL
 function otherHubs(W,H,hor,RX,RY,world){
   const cur=HUB.key||HUB.org,list=(HUB.hubs||[]).filter(x=>x.id!==cur&&x.projets);
   // les autres hubs tournent lentement sur une grande orbite, tout autour
-  const oa=hor?W/2-70:W/2-(W<600?32:44),ob=hor?H/2-90:H/2-112;
+  const oa=hor?(W<600?W/2-30:W/2-70):W/2-(W<600?32:44),ob=hor?(W<600?H/2-150:H/2-90):H/2-112;
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','ulinks');svg.setAttribute('viewBox',(-W/2)+' '+(-H/2)+' '+W+' '+H);svg.setAttribute('aria-hidden','true');
   svg.innerHTML='<defs><filter id="glw" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
   world.prepend(svg);
@@ -3883,12 +3899,12 @@ function otherHubs(W,H,hor,RX,RY,world){
 function drawLinks(bodies,others,t){
   if(!others||!others.length)return;
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  others.forEach(oh=>{const an=oh.a0+(still?0:t*6.283/480);oh.x=Math.cos(an)*oh.oa;oh.y=Math.sin(an)*oh.ob;
+  others.forEach(oh=>{const an=oh.a0+uSpin*.6+(still?0:t*6.283/480);oh.x=Math.cos(an)*oh.oa;oh.y=Math.sin(an)*oh.ob;
     oh.box.style.transform='translate('+oh.x.toFixed(1)+'px,'+oh.y.toFixed(1)+'px)';oh.box.classList.toggle('sr',oh.x>0);oh.box.classList.toggle('sl',oh.x<=0)});
   others.forEach(oh=>oh.paths.forEach(l=>{const b=bodies.find(x=>x.e.id===l.sid);if(!b){l.pth.setAttribute('d','');return}
     const x1=b.x,y1=b.y,x2=oh.x+l.dx,y2=oh.y+l.dy,dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
     let d='M'+x1.toFixed(1)+' '+y1.toFixed(1);const N=9;
-    for(let i=1;i<N;i++){const f=i/N,j=Math.sin(t*7+i*2.3+l.k)*(5+3*Math.sin(t*3+i))*(1-Math.abs(f-.5)*1.4);d+=' L'+(x1+dx*f+nx*j).toFixed(1)+' '+(y1+dy*f+ny*j).toFixed(1)}
+    for(let i=1;i<N;i++){const f=i/N,j=Math.sin(t*5+i*2.3+l.k)*(1.6+1*Math.sin(t*2+i))*(1-Math.abs(f-.5)*1.4);d+=' L'+(x1+dx*f+nx*j).toFixed(1)+' '+(y1+dy*f+ny*j).toFixed(1)}
     d+=' L'+x2.toFixed(1)+' '+y2.toFixed(1);l.pth.setAttribute('d',d)}));
   (others.far||[]).forEach(f=>f.l.setAttribute('d','M'+f.a.x.toFixed(1)+' '+f.a.y.toFixed(1)+' Q 0 0 '+f.b.x.toFixed(1)+' '+f.b.y.toFixed(1)));
 }

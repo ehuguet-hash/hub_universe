@@ -923,6 +923,19 @@ input.tg:checked::after{transform:translateX(20px)!important}
 .msai{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;border:1.5px solid color-mix(in srgb,#7c3aed 35%,transparent);background:linear-gradient(135deg,color-mix(in srgb,#7c3aed 8%,var(--bg)),color-mix(in srgb,#06b6d4 6%,var(--bg)));cursor:pointer;text-align:left;color:var(--ink)}
 .msai span:first-child{font-size:20px}.msai b{font-size:14px}.msai small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}.msai.done small{color:var(--ink);font-size:13.5px;line-height:1.45}
 </style>""")
+rep("</style>", """
+/* Connexions */
+.cnsheet{display:grid;gap:10px}
+.cnhub{font-size:12.5px;font-weight:700;color:#0a7a4b;background:#ecfdf3;border-radius:10px;padding:7px 10px}
+.cnnote{margin:0;padding:0 16px 8px;font-size:12.5px;color:var(--mute)}
+.disc{display:grid;gap:8px}
+.dsc{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;text-align:left;color:var(--ink)}
+.dsc.on{border-color:#1f9d63;background:color-mix(in srgb,#1f9d63 6%,var(--bg))}
+.dsc .t{flex:1;display:grid;min-width:0}.dsc small{color:var(--mute);font-size:12.5px}
+.dsc .k{flex:none;font-size:11px;font-weight:800;border-radius:999px;padding:3px 8px;background:var(--soft)}.dsc .k-salle{background:#e0f2fe;color:#075985}.dsc .k-projet{background:#f1e8ff;color:#6d28d9}.dsc .k-reunion{background:#fff4d6;color:#8a5a00}.dsc .k-hub{background:#dcfce7;color:#0a7a4b}
+.dsc .ck{width:22px;height:22px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);flex:none;display:grid;place-items:center}
+.dsc.on .ck{background:#1f9d63;border-color:#1f9d63}.dsc.on .ck::after{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2.4px 2.4px;transform:translateY(-1px) rotate(-45deg)}
+</style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = "const LEGAL=" + (root / "lib/legal.json").read_text(encoding="utf-8").replace("</","<\\/") + ";\n" + (root / "reunion/hub-ext.js").read_text(encoding="utf-8")
 ext += "\n$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';\n"

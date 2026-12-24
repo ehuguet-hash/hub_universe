@@ -848,10 +848,19 @@ function importBtns(){
   const r=h('div',{class:'row',style:'justify-content:center;gap:8px'});
   const f=h('input',{type:'file',accept:'.vcf,text/vcard,text/x-vcard',class:'hide'});
   f.addEventListener('change',async()=>{const x=f.files[0];f.value='';if(!x)return;try{addContacts(parseVcf(await x.text()))}catch(e){toast('Fichier illisible')}});
-  r.append(f,h('button',{type:'button',class:'btn solid',text:'📥 Importer un fichier vCard',onclick:()=>f.click()}));
-  if('contacts' in navigator&&'select' in navigator.contacts)r.append(h('button',{type:'button',class:'btn',text:'📱 Choisir dans le répertoire',onclick:async()=>{try{const l=await navigator.contacts.select(['name','email','tel'],{multiple:true});addContacts(l.map(x=>{const n=(x.name&&x.name[0])||'',p=n.split(' ');return{id:uid(),prenom:p[0]||'',nom:p.slice(1).join(' '),fn:n,tels:x.tel||[],emails:(x.email||[]).map(e=>e.toLowerCase()),src:'Répertoire du téléphone'}}))}catch(e){}}}));
-  if(HUB.demo)r.append(h('button',{type:'button',class:'btn',text:'Importer les contacts de démo',onclick:()=>addContacts((window.DEMO_VCARD||[]).map(c=>({...c,id:uid()})))}));
+  const pick=async()=>{
+    if('contacts' in navigator&&'select' in navigator.contacts){try{const l=await navigator.contacts.select(['name','email','tel'],{multiple:true});addContacts(l.map(x=>{const n=(x.name&&x.name[0])||'',p=n.split(' ');return{id:uid(),prenom:p[0]||'',nom:p.slice(1).join(' '),fn:n,tels:x.tel||[],emails:x.email||[],statut:'nouveau',src:'telephone'}}))}catch(e){}return}
+    if(HUB.demo){addContacts((window.DEMO_VCARD||[]).map(c=>({...c,id:uid()})));return}
+    phoneImportTuto(f);
+  };
+  r.append(f,h('button',{type:'button',class:'btn solid',text:'📱 Importer les contacts du téléphone',onclick:pick}));
   return r;
+}
+function phoneImportTuto(f){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  const body=h('div',{style:'display:grid;gap:10px'},h('p',{class:'sub',style:'margin:0',text:ios?'Sur iPhone, Apple ne laisse pas une appli lire le répertoire directement : on l\'exporte en un fichier, en 20 secondes.':'Votre téléphone exporte le répertoire en un fichier, puis l\'appli le lit.'}),
+    h('ol',{class:'tuto'},...(ios?['Ouvrez l\'appli Contacts, puis « Listes » en haut à gauche.','Restez appuyé sur « Tous les contacts », puis touchez « Exporter ».','Choisissez « Enregistrer dans Fichiers ».','Revenez ici et touchez « Choisir le fichier ».']:['Ouvrez l\'appli Contacts, menu ⋮ › « Gérer les contacts » › « Exporter ».','Enregistrez le fichier .vcf.','Revenez ici et touchez « Choisir le fichier ».']).map(t=>h('li',{text:t}))));
+  popup('Importer vos contacts',body,()=>{f.click()},'Choisir le fichier');
 }
 function srcBadge(c){return c.ent?h('span',{class:'srcb',title:c.preuve||'',text:'✓ Annuaire des entreprises'+(HUB.demo?' (démo)':'')}):null}
 function drawCrm(body,pro){
@@ -981,7 +990,7 @@ function menuItems(app){
     taches:[T('check','En cours',()=>{actF={...actF,st:'ouvert'};go('acts')}),T('star','À valider',()=>{actF={...actF,st:'valider'};go('acts')}),T('list','Toutes',()=>{actF={st:'tout',salle:'',resp:''};go('acts')}),T('grid','Mon desk',()=>go('desk')),T('mic','Réunions',()=>go('rec')),T('cal','Agenda',()=>go('agenda'))],
     agenda:[T('today','Aujourd\'hui',()=>{go('agenda');$('agToday').click()}),T('plus','Nouveau rendez-vous',()=>{editingId=null;go('create')}),T('link','Connecter un agenda',()=>{go('agenda');setTimeout(agChooser,80)}),T('mic','Réunions',()=>go('rec')),T('check','Mes tâches',()=>go('acts'))],
     msg:[T('list','Discussions',()=>{chCur=null;go('chat')}),T('video','Visio',()=>proGate('visio','Visio')()),T('phone','Appel de groupe',()=>proGate('visio','Appel de groupe')()),T('star','Messages Pro',()=>paywall(APPS.find(a=>a.id==='msgpro'))),T('team','Équipe',()=>go('acct'))],
-    contacts:[T('imp','Importer des contacts',()=>{ctTab='tous';go('contacts');setTimeout(()=>{const b=[...document.querySelectorAll('#ctBody .btn')].find(x=>/Importer un fichier/.test(x.textContent));if(b)b.click()},100)}),T('list','Classés',()=>{ctTab='crm';go('contacts')}),T('swipe','À trier',()=>{ctTab='tri';go('contacts')}),T('user','Tous les contacts',()=>{ctTab='tous';go('contacts')}),T('ref','Relancer la recherche',()=>{go('contacts');enrichAll(Object.values(CT),false)}),T('team','Mes équipes',()=>{go('acct');scrollToEl('col-team')})],
+    contacts:[T('imp','Importer des contacts',()=>{ctTab='tous';go('contacts');setTimeout(()=>{const b=[...document.querySelectorAll('#ctBody .btn')].find(x=>/contacts du téléphone/.test(x.textContent));if(b)b.click()},100)}),T('list','Classés',()=>{ctTab='crm';go('contacts')}),T('swipe','À trier',()=>{ctTab='tri';go('contacts')}),T('user','Tous les contacts',()=>{ctTab='tous';go('contacts')}),T('ref','Relancer la recherche',()=>{go('contacts');enrichAll(Object.values(CT),false)}),T('team','Mes équipes',()=>{go('acct');scrollToEl('col-team')})],
     appels:[T('star','À classer',()=>{clTab='tri';go('calls')}),T('list','Classés',()=>{clTab='ok';go('calls')}),T('phone','Tous les appels',()=>{clTab='tous';go('calls')}),T('bolt','Synthèse d\'appels',()=>paywall(APPS.find(a=>a.id==='callsynth'))),T('user','Contacts',()=>go('contacts'))],
     equipe:[T('user','Ma fiche entreprise',()=>{go('acct');window.scrollTo(0,0)}),T('team','Mes équipes',()=>{go('acct');scrollToEl('col-team')}),T('tpl','Modèle Excel',()=>{go('acct');$('tTpl').click()}),T('imp','Importer Excel',()=>{go('acct');$('tImpBtn').click()}),T('exp','Exporter l\'équipe',()=>{go('acct');$('tExp').click()}),T('hub','Membres du hub',()=>{location.href=$('mTeamLink').href})],
     apps:[T('hub','Mes hubs',()=>{location.href=document.querySelector('header .hubnav a')?.href||'/app'}),T('team','Membres du hub',()=>{location.href=$('mTeamLink').href}),T('user','Mon compte',()=>go('acct')),T('mic','Réunions',()=>go('rec'))],
@@ -2133,3 +2142,86 @@ function aiAnswer(q,R){
 /* Version */
 const HUB_VERSION='1.01';
 {const _rpv=renderParams;renderParams=function(){_rpv();$('v-params').append(h('p',{class:'sub',style:'text-align:center;margin:18px 0 8px;font-size:12.5px',text:'Hub Universe · version '+HUB_VERSION}))}}
+
+/* =====================================================================================
+   CONNEXIONS : un tutoriel pour chaque outil, une connexion par hub, et ce qu'on découvre
+   ===================================================================================== */
+const CONN_TUTO={
+  agenda:{t:'Connecter votre agenda',d:'Vos rendez-vous apparaissent dans Hub Universe et se rangent dans vos salles.',opts:[['google','Google Agenda','Connexion en un clic avec votre compte Google, en lecture seule.'],['outlook','Outlook / Microsoft 365','Connexion avec votre compte Microsoft.'],['icloud','Apple iCloud','Réglages iCloud › Calendrier › partager en lien public, puis collez le lien.'],['ical','Autre (lien iCal)','Collez le lien « iCal » ou « .ics » de votre agenda.']],
+    steps:['Choisissez votre agenda ci-dessous.','Autorisez Hub Universe à lire vos événements (lecture seule).','C\'est tout : vos prochains rendez-vous arrivent dans l\'Agenda et en haut de l\'écran Réunions.']},
+  mail:{t:'Connecter votre boîte mail',d:'Vos mails se rangent tout seuls par salle et par projet ; les pièces jointes peuvent partir dans votre Drive.',opts:[['outlook','Outlook / Microsoft 365','Lecture directe en temps réel.'],['gmail','Gmail','Par une adresse de transfert propre à ce hub (votre-hub@in.hub-universe.fr).'],['autre','IONOS, OVH, autre','Même principe : un transfert automatique vers l\'adresse de ce hub.']],
+    steps:['Choisissez votre messagerie.','Outlook : connectez-vous. Gmail et autres : ajoutez une règle de transfert vers l\'adresse affichée.','Les nouveaux mails arrivent ici et sont classés automatiquement.']},
+  ia:{t:'Connecter votre IA',d:'Utilisez votre Claude, ChatGPT ou Gemini avec vos réunions, tâches, mails et contacts.',opts:[['claude','Claude',''],['chatgpt','ChatGPT',''],['gemini','Gemini',''],['autre','Autre IA (MCP)','']],steps:['Copiez l\'adresse de votre hub.','Dans votre IA : Réglages › Connecteurs › Ajouter, collez l\'adresse.','Connectez-vous avec votre compte Hub Universe.']},
+  drive:{t:'Connecter votre Drive',d:'Les pièces jointes et documents de vos salles sont rangés dans les bons dossiers.',opts:[['gdrive','Google Drive','Accès limité aux dossiers que vous choisissez.'],['onedrive','OneDrive / SharePoint','Connexion avec votre compte Microsoft.'],['dropbox','Dropbox','Bientôt.']],steps:['Choisissez votre Drive.','Autorisez l\'accès aux dossiers de votre choix.','Créez vos règles de rangement dans Mails › Règles.']},
+  contacts:{t:'Importer vos contacts',d:'Les fiches pro se complètent toutes seules avec l\'annuaire officiel des entreprises.',opts:[['tel','Contacts du téléphone','Android : choix direct. iPhone : export en un fichier (20 secondes).'],['google','Google Contacts','Connexion avec votre compte Google.'],['outlook','Contacts Outlook','Connexion avec votre compte Microsoft.']],steps:['Choisissez la source.','Validez l\'import.','Triez les contacts : pro ou perso, en un geste.']},
+  appels:{t:'Connecter vos appels',d:'Chaque appel pro arrive dans Appels pro, prêt à être classé et synthétisé.',opts:[['android','Journal d\'appels Android','L\'appli Hub Universe pour Android lit le journal (avec votre accord).'],['pro','Numéro pro Hub Universe','Un numéro dédié (iPhone et Android) : appels enregistrés et synthétisés. Option payante à la minute.'],['transfert','Transfert d\'appel','Renvoyez votre ligne pro vers votre numéro Hub Universe.']],steps:['Choisissez une méthode.','Android : autorisez l\'accès au journal. Numéro pro : choisissez votre numéro.','Les appels arrivent dans Appels pro et dans l\'agenda.']},
+  messages:{t:'Connecter vos messageries',d:'Comme WhatsApp : vos messages pro arrivent dans les discussions de vos salles, et vous répondez depuis Hub Universe.',opts:[['wa','WhatsApp Business','Avec un numéro WhatsApp Business : messages reçus et envoyés depuis Hub Universe.'],['sms','SMS','Avec votre numéro pro Hub Universe.'],['hub','Messages Hub Universe','Déjà actif : discussions entre membres du hub, gratuites.']],steps:['Choisissez la messagerie.','WhatsApp Business : connectez votre numéro (validation par Meta). SMS : choisissez votre numéro pro.','Les conversations se rangent dans les salles et projets.']}
+};
+const CONN_STATE=k=>({agenda:()=>A.agendas&&A.agendas.length,mail:()=>!!A.mailAcct,ia:()=>!!A.aiConn,drive:()=>!!A.driveConn,contacts:()=>Object.keys(CT||{}).length>0,appels:()=>!!A.callsConn||Object.keys(CL||{}).length>0,messages:()=>!!A.msgConn}[k]||(()=>false))();
+function connectSheet(k){
+  const T=CONN_TUTO[k];if(!T)return;let cur=T.opts[0][0];
+  const body=h('div',{class:'cnsheet'});
+  const draw=()=>{body.textContent='';
+    body.append(h('p',{class:'sub',style:'margin:0',text:T.d}),h('div',{class:'cnhub',text:'🔗 Pour le hub « '+(HUB.hub||'')+' » uniquement : chaque hub a ses propres connexions.'}),
+      h('div',{class:'aitabs'},...T.opts.map(([id,l])=>h('button',{type:'button','aria-pressed':String(cur===id),style:'--ac:#1f9d63',onclick:()=>{cur=id;draw()}},h('i'),h('span',{text:l})))),
+      h('small',{class:'sub',text:(T.opts.find(o=>o[0]===cur)||[])[2]||''}),
+      h('ol',{class:'tuto'},...T.steps.map(x=>h('li',{text:x}))));
+    if(k==='ia'){const url=(HUB.demo?'https://www.hub-universe.fr':location.origin)+'/mcp';body.append(h('div',{class:'lrow'},h('input',{value:url,readOnly:true,'aria-label':'Adresse du connecteur'}),h('button',{type:'button',class:'btn sm',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(url)}catch(e){}toast('Adresse copiée')}})))}
+    if(k==='mail'&&cur!=='outlook'){const adr=slug(HUB.hub||'hub')+'@in.hub-universe.fr';body.append(h('div',{class:'lrow'},h('input',{value:adr,readOnly:true,'aria-label':'Adresse de transfert'}),h('button',{type:'button',class:'btn sm',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(adr)}catch(e){}toast('Adresse copiée')}})))}
+    if(k==='agenda'&&(cur==='icloud'||cur==='ical'))body.append(h('input',{type:'url',placeholder:'Collez le lien de votre agenda (webcal:// ou https://…ics)',id:'cnLink'}));
+  };
+  draw();
+  popup(T.t,body,()=>doConnect(k,cur),'Connecter');
+}
+function doConnect(k,opt){
+  const label=(CONN_TUTO[k].opts.find(o=>o[0]===opt)||[])[1]||'';
+  if(!HUB.demo&&!(k==='agenda'&&(opt==='ical'||opt==='icloud'))&&k!=='contacts'){toast(label+' : la connexion arrive très bientôt sur ce hub');return}
+  if(k==='contacts'){go('contacts');setTimeout(()=>{const b=[...document.querySelectorAll('#ctBody .btn')].find(x=>/contacts du téléphone/.test(x.textContent));if(b)b.click()},200);return}
+  const set={agenda:{agendas:[...(A.agendas||[]),{type:opt,url:($('cnLink')&&$('cnLink').value)||'demo'}],agendaVu:true},mail:{mailAcct:{type:opt,l:(A.emails||[])[0]||'erwan@holyshape.fr'}},ia:{aiConn:{l:label}},drive:{driveConn:{l:label}},appels:{callsConn:{l:label}},messages:{msgConn:{l:label}}}[k];
+  saveAcct({...A,...set});toast(label+' connecté à « '+(HUB.hub||'')+' »');
+  if(view==='params')renderParams();
+  if(k==='agenda'||k==='mail')setTimeout(()=>discoverSheet(k),500);
+}
+/* Ce que l'IA découvre en lisant l'agenda ou les mails : nouvelles salles, projets, réunions… voire un nouveau hub */
+function discoverSheet(src){
+  const have=new Set(S.projects.map(p=>normN(p.nom)));
+  const CAND=src==='mail'?[
+    {k:'salle',nom:'Recrutement',why:'14 mails de candidatures depuis septembre'},
+    {k:'projet',nom:'Salon des entrepreneurs 2027',parent:'Holy Shape (interne)',why:'Inscription confirmée, 6 échanges avec l\'organisateur'},
+    {k:'projet',nom:'Renouvellement assurance',parent:'Holy Shape (interne)',why:'3 devis reçus, échéance le 31 janvier'},
+    {k:'projet',nom:'Partenariat Océane Print',parent:'Partenaires',why:'Devis et bon à tirer en cours'},
+    {k:'hub',nom:'Club des entrepreneurs vendéens',why:'Une association dont vous êtes membre : 22 mails, 4 réunions'}]
+  :[{k:'salle',nom:'Comptabilité',why:'Rendez-vous mensuels avec le cabinet'},
+    {k:'projet',nom:'Assemblée générale 2027',parent:'LSVB',why:'3 réunions prévues en janvier'},
+    {k:'projet',nom:'Formation équipe',parent:'Holy Shape (interne)',why:'2 sessions programmées'},
+    {k:'reunion',nom:'Point mensuel avec le comptable',parent:'Holy Shape (interne)',why:'Récurrent chaque premier lundi'},
+    {k:'hub',nom:'Famille Huguet',why:'Un agenda partagé personnel : à garder à part dans un hub privé'}];
+  const L=CAND.filter(c=>!have.has(normN(c.nom)));if(!L.length)return;
+  const sel=new Set(L.filter(c=>c.k!=='hub').map(c=>c.nom));
+  const body=h('div',{class:'disc'});
+  const draw=()=>{body.textContent='';body.append(h('p',{class:'sub',style:'margin:0',text:'J\'ai lu '+(src==='mail'?'vos 3 derniers mois de mails':'votre agenda des 3 derniers mois et des 3 prochains')+'. Voici ce que je vous propose de créer dans « '+HUB.hub+' » :'}));
+    L.forEach(c=>{const on=sel.has(c.nom);body.append(h('button',{type:'button',class:'dsc'+(on?' on':''),'aria-pressed':String(on),onclick:()=>{on?sel.delete(c.nom):sel.add(c.nom);draw()}},
+      h('span',{class:'k k-'+c.k,text:{salle:'Salle',projet:'Projet',reunion:'Réunion',hub:'Nouveau hub'}[c.k]}),h('span',{class:'t'},h('strong',{text:c.nom}),h('small',{text:(c.parent?'dans '+c.parent+' · ':'')+c.why})),h('span',{class:'ck'})))})};
+  draw();
+  popup('✨ Ce que j\'ai trouvé',body,()=>{
+    let n=0;const now=new Date().toISOString();const cols=['#7bdff2','#f7d6e0','#b2f7ef','#eff7f6','#f2b5d4','#cdb4db'];
+    L.filter(c=>sel.has(c.nom)).forEach((c,i)=>{
+      const par=c.parent&&S.projects.find(p=>isEsp(p)&&normN(p.nom)===normN(c.parent));
+      if(c.k==='salle'){put('projects',{id:uid(),nom:c.nom,couleur:cols[i%cols.length],visibilite:'prive',created:now});n++}
+      else if(c.k==='projet'){put('projects',{id:uid(),nom:c.nom,couleur:cols[i%cols.length],visibilite:'prive',parentId:par?par.id:null,created:now});n++}
+      else if(c.k==='reunion'){const d=new Date();d.setMonth(d.getMonth()+1,1);d.setHours(9,0,0,0);put('meetings',{id:uid(),titre:c.nom,lieu:'Visio',date:d.toISOString(),projetId:par?par.id:'',motsCles:[],participants:[ownerP()],status:'brouillon',todo:[]});n++}
+      else if(c.k==='hub'){toast('Nouveau hub « '+c.nom+' » : à créer depuis Mes hubs');}
+    });
+    refresh&&refresh();if(n)toast(n+' élément'+(n>1?'s':'')+' créé'+(n>1?'s':'')+' dans « '+HUB.hub+' »');
+  },'Créer la sélection');
+}
+/* Paramètres : chaque « À connecter » ouvre directement le tutoriel ; nouvelles lignes Messageries */
+CONN.forEach(c=>{const k=c[0];c[5]=()=>connectSheet(k);c[4]=()=>CONN_STATE(k)});
+if(!CONN.some(c=>c[0]==='messages'))CONN.push(['messages','💬','Messageries','WhatsApp Business, SMS',()=>CONN_STATE('messages'),()=>connectSheet('messages')]);
+{const _rp5=renderParams;renderParams=function(){_rp5();const g=[...$('v-params').querySelectorAll('.pgrp')].find(x=>/Connexions/.test(x.querySelector('h3').textContent));if(g){g.querySelector('h3').textContent='Connexions de « '+(HUB.hub||'ce hub')+' »';g.querySelector('h3').after(h('p',{class:'cnnote',text:'Chaque hub a ses propres connexions : l\'agenda ou la boîte mail de Holy Shape ne sont pas ceux du LSVB.'}))}}}
+/* L'assistant du premier passage utilise les mêmes tutoriels */
+{const _ob2=onboardConn;onboardConn=function(force){_ob2(force);const w=document.querySelector('.onb');if(!w)return;
+  const fix=()=>w.querySelectorAll('.onc').forEach((row,i)=>{const b=row.querySelector('.btn');const c=CONN[i];if(!b||!c||b.dataset.fx)return;b.dataset.fx='1';const nb=b.cloneNode(true);b.replaceWith(nb);nb.addEventListener('click',()=>{w.remove();connectSheet(c[0])})});
+  fix();new MutationObserver(fix).observe(w,{childList:true,subtree:true})}}
+/* Agenda et Mails : leurs boutons « connecter » ouvrent aussi le tutoriel */
+mailConnect=function(){connectSheet('mail')};

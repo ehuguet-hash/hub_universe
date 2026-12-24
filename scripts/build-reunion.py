@@ -886,6 +886,19 @@ rep("</style>", """
 .mgt{display:flex;align-items:center;gap:8px;font-size:14px;padding:6px 0;border-top:1px dashed var(--line)}.mgt .tt{flex:1;min-width:0}.mgt select{width:auto;min-height:34px;font-size:13px;padding:4px 8px;max-width:46%}
 .mgt.late .tt::after{content:" · en retard";color:#c27803;font-weight:700;font-size:12px}
 </style>""")
+rep("</style>", """
+/* Univers : le nom du hub plus bas */
+body.onUniv header .hubsw{transform:translateY(62px)}
+/* Messages : glisser pour agir */
+.swr{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.swr .chg{position:relative;z-index:1;width:100%;background:var(--bg);border-bottom:0!important;transition:transform .25s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
+.swr .chg.arch{opacity:.6}
+.swa{position:absolute;left:0;top:0;bottom:0;width:210px;display:grid;grid-template-columns:repeat(3,1fr)}
+.sa{border:0;display:grid;place-items:center;align-content:center;gap:2px;color:#fff;cursor:pointer;font-size:20px}
+.sa small{font-size:11.5px;font-weight:700}
+.sa.proj{background:#2563eb}.sa.arc{background:#0f766e}.sa.del{background:#64748b}
+.chtags{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+</style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = "const LEGAL=" + (root / "lib/legal.json").read_text(encoding="utf-8").replace("</","<\\/") + ";\n" + (root / "reunion/hub-ext.js").read_text(encoding="utf-8")
 ext += "\n$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';\n"

@@ -720,7 +720,8 @@ function renderChat(){
   $('chQuota').textContent=pro?'Messages Pro : groupes illimités, fichiers dans le cloud':Math.min(S.projects.filter(p=>!/^ecoute/.test(p.id)).length+mgroups().length,CH_MAX)+' / '+CH_MAX+' groupes (gratuit)';
   gs.forEach((p,i)=>{
     const lockd=!pro&&i>=CH_MAX,last=seedChat(p).slice(-1)[0];
-    const b=h('button',{type:'button',class:'chg'+(lockd?' locked':''),onclick:()=>lockd?paywall(APPS.find(a=>a.id==='msgpro')):(chCur=p.id,renderChat())},
+    if(chHidden(p.id)&&!chShowArch)return;
+    const b=h('button',{type:'button',class:'chg'+(lockd?' locked':''),'data-gid':p.id,onclick:()=>lockd?paywall(APPS.find(a=>a.id==='msgpro')):(chCur=p.id,renderChat())},
       h('span',{class:'cav',style:'background:'+deep(p.couleur),text:initials2(p.nom)}),
       h('span',{class:'t'},h('strong',{text:p.parentId?pName(p.id):p.nom}),h('small',{text:lockd?'🔒 Au-delà de 20 groupes : Messages Pro':last?((last.sys?'📝 ':last.a===me()?'Vous : ':last.a.split(' ')[0]+' : ')+last.txt):'Aucun message'})),
       last?h('span',{class:'tm',text:new Date(last.t)>Date.now()-864e5?new Date(last.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):fr(last.t,{day:'numeric',month:'short'})}):null);
@@ -1964,3 +1965,46 @@ function personSheet(t){
 }
 function reassign(list,to){const byM={};list.forEach(a=>{(byM[a.m.id]=byM[a.m.id]||[]).push(a.i)});
   Object.entries(byM).forEach(([mid,idx])=>{const m=S.meetings.find(x=>x.id===mid);if(m)put('meetings',{...m,todo:m.todo.map((t,j)=>idx.includes(j)?{...t,responsable:to,reaffecte:new Date().toISOString()}:t)})})}
+
+/* =====================================================================================
+   Messages : glisser une discussion vers la droite → Ranger dans un projet / Archiver / Supprimer
+   ===================================================================================== */
+let chShowArch=false;
+function chHidden(id){return (A.chArch||[]).includes(id)||(A.chDel||[]).includes(id)}
+{const _rc3=renderChat;renderChat=function(){_rc3();if(chCur&&grp(chCur))return;
+  const box=$('chGroups');
+  box.querySelectorAll('.chg[data-gid]').forEach(b=>{const id=b.dataset.gid,g=grp(id);if(!g)return;
+    const links=(A.chLinks||{})[id]||[];
+    if(links.length){const t=b.querySelector('.t');t.append(h('span',{class:'chtags'},...links.slice(0,3).map(pid=>{const p=proj(pid);return p?h('span',{class:'mtag',style:'background:'+deep(p.couleur),text:p.parentId?pName(p.id):p.nom}):null})))}
+    if((A.chArch||[]).includes(id))b.classList.add('arch');
+    const wrap=h('div',{class:'swr'});b.replaceWith(wrap);
+    const acts=h('div',{class:'swa'},
+      h('button',{type:'button',class:'sa proj',onclick:()=>{closeSw();chToProjects(id)}},h('span',{text:'📁'}),h('small',{text:'Projet'})),
+      h('button',{type:'button',class:'sa arc',onclick:()=>{closeSw();const L=A.chArch||[];const on=L.includes(id);saveAcct({...A,chArch:on?L.filter(x=>x!==id):[...L,id]});renderChat();toast(on?'Discussion désarchivée':'Discussion archivée')}},h('span',{text:'🗂'}),h('small',{text:(A.chArch||[]).includes(id)?'Ressortir':'Archiver'})),
+      h('button',{type:'button',class:'sa del',onclick:()=>{closeSw();popup('Supprimer la discussion',h('p',{text:'La discussion « '+(g.parentId?pName(g.id):g.nom)+' » disparaît de votre liste. Les autres membres la gardent.'}),()=>{saveAcct({...A,chDel:[...(A.chDel||[]),id]});renderChat();toast('Discussion supprimée')},'Supprimer')}},h('span',{text:'🗑'}),h('small',{text:'Supprimer'})));
+    wrap.append(acts,b);
+    let sx=0,sy=0,dx=0,drag=false,base=0;
+    const W=210;
+    b.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;dx=0;drag=false;base=wrap.classList.contains('open')?W:0});
+    b.addEventListener('pointermove',e=>{if(e.buttons===0&&e.pointerType==='mouse')return;const mx=e.clientX-sx,my=e.clientY-sy;if(!drag&&Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.3){drag=true;try{b.setPointerCapture(e.pointerId)}catch(_){}}
+      if(drag){dx=Math.max(0,Math.min(W+30,base+mx));b.style.transition='none';b.style.transform='translateX('+dx+'px)'}});
+    const end=()=>{if(!drag)return;b.style.transition='';const open=dx>W*.45;b.style.transform=open?'translateX('+W+'px)':'';wrap.classList.toggle('open',open);if(open)document.querySelectorAll('.swr.open').forEach(w=>{if(w!==wrap){w.classList.remove('open');w.querySelector('.chg').style.transform=''}});b.dataset.sw='1';setTimeout(()=>delete b.dataset.sw,50);drag=false};
+    b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
+    b.addEventListener('click',e=>{if(b.dataset.sw||wrap.classList.contains('open')){e.stopImmediatePropagation();e.preventDefault();if(!b.dataset.sw)closeSw()}},true);
+  });
+  const nA=(A.chArch||[]).length;let ab=$('chArchBtn');if(ab)ab.remove();
+  if(nA)box.after(h('button',{type:'button',id:'chArchBtn',class:'lnk',style:'margin:12px auto;display:block',text:chShowArch?'Masquer les discussions archivées':'🗂 Discussions archivées ('+nA+')',onclick:()=>{chShowArch=!chShowArch;renderChat()}}));
+  if(!localStorage.getItem('hub.swhint')){try{localStorage.setItem('hub.swhint','1')}catch(e){}const f=box.querySelector('.swr .chg');if(f){f.style.transition='transform .5s';setTimeout(()=>{f.style.transform='translateX(60px)'},400);setTimeout(()=>{f.style.transform=''},1100)}}
+}}
+function closeSw(){document.querySelectorAll('.swr.open').forEach(w=>{w.classList.remove('open');w.querySelector('.chg').style.transform=''})}
+function chToProjects(id){
+  const sel=new Set((A.chLinks||{})[id]||[]),g=grp(id);
+  const P=S.projects.filter(p=>isEsp(p)&&!/^ecoute/.test(p.id)),Sub=S.projects.filter(p=>p.parentId);
+  const body=h('div',{class:'clpick'});
+  const chip=(p,lab)=>{const on=sel.has(p.id),col=deep(p.couleur);return h('button',{type:'button',class:'salle'+(on?'':' off'),'aria-pressed':String(on),style:on?'background:'+col:'border-color:'+col+';color:'+col,text:(on?'✓ ':'')+lab,onclick:()=>{on?sel.delete(p.id):sel.add(p.id);draw()}})};
+  const draw=()=>{body.textContent='';body.append(h('p',{class:'sub',style:'margin:0',text:'Choisissez une ou plusieurs salles, puis des projets en cours si besoin.'}),h('small',{class:'clpl',text:'Salles de réunion'}),h('div',{class:'row',style:'gap:6px'},...P.map(p=>chip(p,p.nom))));
+    P.forEach(e=>{const ks=Sub.filter(x=>x.parentId===e.id&&(sel.has(e.id)||sel.has(x.id))&&(allActs().some(a=>a.m.projetId===x.id&&!a.t.done)||sel.has(x.id)||true));if(!ks.length||!(sel.has(e.id)||ks.some(x=>sel.has(x.id))))return;
+      body.append(h('small',{class:'clpl',text:'Projets · '+e.nom}),h('div',{class:'row',style:'gap:6px'},...ks.map(x=>chip(x,x.nom))))})};
+  draw();
+  popup('Ranger « '+(g?(g.parentId?pName(g.id):g.nom):'la discussion')+' »',body,()=>{saveAcct({...A,chLinks:{...(A.chLinks||{}),[id]:[...sel]}});renderChat();toast(sel.size?'Discussion rangée dans '+[...sel].map(pName).join(', '):'Discussion retirée des projets')},'Valider');
+}

@@ -597,6 +597,78 @@ body.rec #homeBtns,body.rec #upcoming{display:none!important}
 .nrdv strong{font-size:18px;line-height:1.25}.nrs{color:var(--mute);font-size:13.5px}
 .nra{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 </style>""")
+rep("</style>", """
+/* Message toast : sobre, en bandeau */
+#toast{border-radius:14px!important;padding:11px 16px 11px 14px!important;font-size:14px!important;font-weight:600;line-height:1.35;max-width:min(420px,calc(100% - 28px))!important;width:max-content;text-align:left!important;background:#111!important;color:#fff!important;box-shadow:0 10px 30px rgba(0,0,0,.25);bottom:calc(86px + env(safe-area-inset-bottom))!important}
+/* Bouton menu : quart de rond dans l'angle en bas à droite */
+#fab{left:auto!important;right:0!important;transform:none!important;width:74px!important;height:74px!important;bottom:0!important;border-radius:74px 0 0 0!important;padding:0!important;place-items:end!important}
+#fab::before{display:none}
+#fab svg{transform:translate(-22px,-22px)!important;width:23px!important;height:23px!important}
+body.fabnear #fab{width:86px!important;height:86px!important;border-radius:86px 0 0 0!important}
+body.fabnear #fab svg{transform:translate(-26px,-26px)!important;width:25px!important;height:25px!important}
+@supports(padding:env(safe-area-inset-bottom)){#fab{height:calc(74px + env(safe-area-inset-bottom))!important}}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+/* Menu : rangement des applis */
+.jiggle .mapp:not(.more),.jiggle .appi{animation:jig .28s ease-in-out infinite alternate;touch-action:none;cursor:grab}
+.jiggle .mapp:nth-child(even),.jiggle .appi:nth-child(even){animation-delay:-.14s}
+@keyframes jig{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+.jiggle .dragging{opacity:.6;transform:scale(1.12)!important;animation:none!important;z-index:2}
+.jdone{display:block;margin:0 auto 12px;border:0;background:var(--btn);color:var(--onbtn);font-weight:700;border-radius:999px;padding:8px 20px;cursor:pointer}
+/* Univers : mode manuel + designs */
+.univ.manuel{cursor:ew-resize}
+.univ .mline{display:none;position:absolute;left:0;top:0;height:1px;transform-origin:0 50%;background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,.1));pointer-events:none}
+.uthp{position:fixed;left:0;right:0;top:calc(52px + env(safe-area-inset-top));z-index:40;padding:10px 0 12px;background:linear-gradient(180deg,rgba(3,8,6,.9),rgba(3,8,6,.6));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:hsin .25s ease;color:#fff}
+.uthh{display:flex;justify-content:space-between;align-items:center;padding:0 14px 8px}.uthh strong{font-size:15px}.uthh .x{width:34px;height:34px;min-height:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;border:0;font-size:18px}
+.uthr{display:flex;gap:10px;overflow-x:auto;padding:0 14px 4px;scrollbar-width:none}
+.uth{flex:none;width:104px;display:grid;gap:3px;justify-items:start;text-align:left;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);border-radius:16px;padding:7px;cursor:pointer;color:#fff}
+.uth.on{border-color:#b8f5d0;box-shadow:0 0 0 2px rgba(184,245,208,.35)}
+.uth strong{font-size:13px}.uth small{font-size:10.5px;color:#b9d9cb;line-height:1.2}
+.pv{position:relative;width:100%;aspect-ratio:1.3;border-radius:11px;overflow:hidden;display:block}
+.pv i{position:absolute;border-radius:50%}
+.pv-hs{background:radial-gradient(circle at 50% 50%,#10281e,#020504)}.pv-hs i:nth-child(1){left:42%;top:38%;width:16%;aspect-ratio:1;background:#111;box-shadow:0 0 0 2px #b8f5d0}.pv-hs i:nth-child(2){left:14%;top:20%;width:14%;aspect-ratio:1;background:radial-gradient(circle at 30% 30%,#fff9,#f59e0b 40%,#7a4a00)}.pv-hs i:nth-child(3){left:70%;top:58%;width:16%;aspect-ratio:1;background:radial-gradient(circle at 30% 30%,#fff9,#06d6a0 40%,#03543f)}
+.pv-reel{background:#000}.pv-reel i:nth-child(1){left:38%;top:33%;width:24%;aspect-ratio:1;background:radial-gradient(circle,#fff6c2,#ffb300 45%,#ff6a00);box-shadow:0 0 18px #ffb300}.pv-reel i:nth-child(2){left:12%;top:58%;width:12%;aspect-ratio:1;background:radial-gradient(circle at 30% 30%,#d9b38c,#7a4d2a)}.pv-reel i:nth-child(3){left:72%;top:16%;width:15%;aspect-ratio:1;background:radial-gradient(circle at 30% 30%,#9ec9ff,#1d4e89)}
+.pv-couleur{background:linear-gradient(135deg,#fdf2ff,#e0f2fe)}.pv-couleur i:nth-child(1){left:42%;top:38%;width:16%;aspect-ratio:1;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}.pv-couleur i:nth-child(2){left:14%;top:20%;width:15%;aspect-ratio:1;background:#ff7ab6}.pv-couleur i:nth-child(3){left:70%;top:56%;width:17%;aspect-ratio:1;background:#7c83ff}
+.pv-const{background:radial-gradient(circle at 50% 40%,#101a3a,#02030a)}.pv-const i{width:5px;height:5px;background:#fff;box-shadow:0 0 6px #9ec9ff}.pv-const i:nth-child(1){left:48%;top:45%}.pv-const i:nth-child(2){left:20%;top:25%}.pv-const i:nth-child(3){left:75%;top:65%}
+.pv-nuit{background:linear-gradient(180deg,#041b1a,#0a0f2c 60%,#1a0b2e)}.pv-nuit::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 70% 30% at 40% 30%,rgba(52,211,153,.5),transparent 70%),radial-gradient(ellipse 60% 25% at 70% 40%,rgba(167,139,250,.45),transparent 70%)}.pv-nuit i{width:5px;height:5px;background:#e9fff6;box-shadow:0 0 6px #6ee7b7}.pv-nuit i:nth-child(1){left:46%;top:52%}.pv-nuit i:nth-child(2){left:18%;top:70%}.pv-nuit i:nth-child(3){left:76%;top:22%}
+/* — Réel : un soleil au centre */
+.univ.th-reel{background:#000!important}
+.univ.th-reel .core{background:radial-gradient(circle at 45% 40%,#fff8d6,#ffc533 35%,#ff7a00 75%,#c43d00)!important;color:#5a2500!important;box-shadow:0 0 30px 8px rgba(255,170,0,.55),0 0 90px 30px rgba(255,120,0,.25)!important;animation:sunp 4s ease-in-out infinite alternate}
+@keyframes sunp{to{box-shadow:0 0 38px 12px rgba(255,170,0,.6),0 0 110px 40px rgba(255,120,0,.3)}}
+.univ.th-reel .ball{background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.45),transparent 26%),repeating-linear-gradient(-12deg,transparent 0 4px,rgba(0,0,0,.12) 4px 6px,transparent 6px 11px),radial-gradient(circle at 35% 35%,color-mix(in srgb,var(--c) 45%,#c8a27a),color-mix(in srgb,var(--c) 30%,#3a2a1a) 80%)!important}
+.univ.th-reel .orb{border-color:rgba(255,200,120,.1)!important}
+.univ.th-reel::after{opacity:1}
+/* — Couleur : clair et pastel */
+body.onUniv:has(.univ.th-couleur){background:#f5f0ff}
+body.onUniv:has(.univ.th-couleur) header{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,0))!important;color:#111}
+.univ.th-couleur{background:radial-gradient(ellipse 70% 50% at 20% 20%,#ffd6ec,transparent 70%),radial-gradient(ellipse 70% 60% at 85% 80%,#cfe6ff,transparent 70%),linear-gradient(135deg,#fdf2ff,#eef6ff)!important}
+.univ.th-couleur::after,.univ.th-couleur::before{display:none}
+.univ.th-couleur .core{background:#fff!important;color:#111!important;box-shadow:0 8px 24px rgba(0,0,0,.12),0 0 0 6px rgba(255,255,255,.6)!important}
+.univ.th-couleur .ball{background:var(--c)!important;box-shadow:inset -5px -6px 0 rgba(0,0,0,.08),0 8px 18px color-mix(in srgb,var(--c) 45%,transparent)!important;filter:saturate(1.3)}
+.univ.th-couleur .orb{border:1.5px dashed rgba(124,131,255,.25)!important}
+.univ.th-couleur .lbl{background:rgba(255,255,255,.85)!important;color:#111;border-color:rgba(0,0,0,.06)!important}.univ.th-couleur .lbl small{color:#555}
+.univ.th-couleur .moon{background:var(--c)!important;box-shadow:0 2px 5px rgba(0,0,0,.15)!important}
+.univ.th-couleur .pring{border-color:rgba(255,255,255,.9)!important}
+/* — Constellation : des étoiles reliées */
+.univ.th-const,.univ.th-nuit{--glow:#9ec9ff}
+.univ.th-const{background:radial-gradient(circle at 50% 40%,#101a3a,#02030a 75%)!important}
+.univ.th-nuit{--glow:#6ee7b7;background:radial-gradient(ellipse 80% 30% at 30% 25%,rgba(52,211,153,.22),transparent 70%),radial-gradient(ellipse 70% 30% at 75% 35%,rgba(167,139,250,.2),transparent 70%),linear-gradient(180deg,#041b1a,#0a0f2c 60%,#1a0b2e)!important}
+.univ.th-const .orb,.univ.th-nuit .orb{border:1px dotted rgba(255,255,255,.08)!important}
+.univ.th-const .ball,.univ.th-nuit .ball{width:calc(var(--z)*.32)!important;height:calc(var(--z)*.32)!important;margin:calc(var(--z)*.34) auto;background:radial-gradient(circle,#fff 0,#fff 35%,var(--c) 70%)!important;box-shadow:0 0 12px 3px color-mix(in srgb,var(--c) 70%,#fff),0 0 30px 8px color-mix(in srgb,var(--glow) 35%,transparent)!important;animation:twk2 2.6s ease-in-out infinite alternate}
+@keyframes twk2{to{box-shadow:0 0 18px 5px color-mix(in srgb,var(--c) 80%,#fff),0 0 40px 12px color-mix(in srgb,var(--glow) 40%,transparent)}}
+.univ.th-const .pring,.univ.th-nuit .pring{display:none}
+.univ.th-const .moon,.univ.th-nuit .moon{width:6px!important;height:6px!important;margin:-3px 0 0 -3px!important;background:#fff!important;box-shadow:0 0 8px 2px var(--glow)!important}
+.univ.th-const .mline,.univ.th-nuit .mline{display:block}
+.univ.th-const .core,.univ.th-nuit .core{background:radial-gradient(circle,#fff,#cfe3ff 30%,#0b1230 70%)!important;color:#0b1230!important;box-shadow:0 0 30px 6px var(--glow)!important}
+/* Salle : bouton message */
+#pMsg svg{width:21px;height:21px}
+#mGroup{margin-left:8px}
+/* Messages : rectangles par salle */
+.chfil{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;margin:6px 0 4px;scrollbar-width:none}
+.chft{flex:none;min-width:92px;display:grid;gap:2px;justify-items:start;text-align:left;padding:10px 12px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--sc) 50%,transparent);background:color-mix(in srgb,var(--sc) 16%,var(--bg));cursor:pointer;color:var(--ink)}
+.chft b{font:700 20px "Space Grotesk",sans-serif;line-height:1}.chft span{font-size:12.5px;font-weight:700;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chft.on{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+#chNotif{display:inline-flex;align-items:center;gap:4px;margin:6px 0 2px}#chNotif svg{width:17px;height:17px}#chNotif.on{background:#ecfdf3;border-color:#1f9d63;color:#0a7a4b}
+</style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")
 ext += "\n$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';\n"

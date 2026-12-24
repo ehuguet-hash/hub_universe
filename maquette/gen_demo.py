@@ -1,0 +1,185 @@
+# Génère demo-data.js : des données fictives mais crédibles pour simuler Hub Universe
+import json, random, datetime as dt
+random.seed(7)
+NOW = datetime_now = dt.datetime(2026, 12, 24, 9, 0)
+
+def iso(d): return d.strftime("%Y-%m-%dT%H:%M:00.000Z")
+
+SALLES = [
+    ("s-lsvb", "LSVB", "#06d6a0", "public"),
+    ("s-miam", "Comptoir du Miam", "#ef476f", "prive"),
+    ("s-gv", "Agence Good Vibes", "#118ab2", "prive"),
+    ("s-fest", "All Star festival", "#ffb703", "prive"),
+    ("s-hs", "Holy Shape (interne)", "#8338ec", "prive"),
+    ("s-part", "Partenaires", "#fb8500", "public"),
+]
+PROJETS = [
+    ("p-match10", "Match du 10 janvier", "#a0c4ff", "s-lsvb"),
+    ("p-match24", "Match du 24 janvier", "#bdb2ff", "s-lsvb"),
+    ("p-vip", "Espace VIP", "#ffd166", "s-lsvb"),
+    ("p-benev", "Bénévoles et pôles", "#caffbf", "s-lsvb"),
+    ("p-live", "Diffusion LSVB TV", "#9bf6ff", "s-lsvb"),
+    ("p-carte", "Carte d'hiver", "#ffadad", "s-miam"),
+    ("p-recrut", "Recrutement salle", "#ffc6ff", "s-miam"),
+    ("p-event", "Soirée privatisée", "#fdffb6", "s-miam"),
+    ("p-site", "Site internet client", "#9bf6ff", "s-gv"),
+    ("p-reseaux", "Réseaux sociaux clients", "#ffadad", "s-gv"),
+    ("p-devis", "Devis et prospection", "#caffbf", "s-gv"),
+    ("p-prog", "Programmation", "#f78c6b", "s-fest"),
+    ("p-billet", "Billetterie festival", "#cdb4db", "s-fest"),
+    ("p-secu", "Sécurité et logistique", "#a8dadc", "s-fest"),
+    ("p-compta", "Compta et administratif", "#e9c46a", "s-hs"),
+    ("p-hub", "Hub Universe", "#b8f5d0", "s-hs"),
+    ("p-tle", "Trichet Loué Energies", "#ffb4a2", "s-part"),
+    ("p-rca", "Radio RCA", "#e5989b", "s-part"),
+]
+
+TEAM = [
+    ("u-emma", "Emma", "Guibert", "Holy Shape", "Responsable communication", "Manager", "communication@lsvb.fr", "06 11 22 33 44", True, ["s-lsvb", "s-fest"]),
+    ("u-paul", "Paul", "Martin", "Holy Shape", "Chargé billetterie", "Salarié", "paul.martin@holyshape.fr", "06 98 76 54 32", True, ["s-lsvb", "s-fest"]),
+    ("t-julie", "Julie", "Moreau", "LSVB", "Présidente", "Partenaire", "presidence@lsvb.fr", "06 20 30 40 50", False, ["s-lsvb"]),
+    ("t-karim", "Karim", "Benali", "LSVB", "Pilote pôle accueil", "Bénévole", "karim.benali@gmail.com", "06 45 12 78 90", False, ["s-lsvb"]),
+    ("t-lea", "Léa", "Rousseau", "LSVB", "Pilote service VIP", "Bénévole", "lea.rousseau@gmail.com", "06 33 21 87 65", False, ["s-lsvb"]),
+    ("t-thomas", "Thomas", "Girard", "LSVB", "Responsable LSVB TV", "Bénévole", "lsvbtv@lsvb.fr", "", False, ["s-lsvb"]),
+    ("t-sophie", "Sophie", "Lefèvre", "Comptoir du Miam", "Cheffe de cuisine", "Manager", "sophie@lecomptoirdumiam.fr", "06 71 82 93 04", False, ["s-miam"]),
+    ("t-nico", "Nicolas", "Petit", "Comptoir du Miam", "Responsable de salle", "Salarié", "nicolas@lecomptoirdumiam.fr", "", False, ["s-miam"]),
+    ("t-claire", "Claire", "Dubois", "Agence Good Vibes", "Directrice artistique", "Manager", "claire@agencegoodvibes.fr", "06 55 66 77 88", False, ["s-gv"]),
+    ("t-hugo", "Hugo", "Lambert", "Agence Good Vibes", "Développeur web", "Salarié", "hugo@agencegoodvibes.fr", "", False, ["s-gv", "s-hs"]),
+    ("t-marc", "Marc", "Trichet", "Trichet Loué Energies", "Directeur", "Partenaire", "m.trichet@tle.fr", "02 51 00 11 22", False, ["s-part", "s-lsvb"]),
+    ("t-anne", "Anne", "Roy", "Radio RCA", "Chargée des partenariats", "Partenaire", "anne.roy@rca.fr", "02 40 00 22 33", False, ["s-part"]),
+    ("t-yann", "Yann", "Chevalier", "Prod Ouest", "Régisseur général", "Prestataire", "yann@prodouest.fr", "06 12 98 34 76", False, ["s-fest"]),
+    ("t-ines", "Inès", "Fabre", "Cabinet Fabre", "Expert-comptable", "Prestataire", "ines@cabinet-fabre.fr", "02 51 33 44 55", False, ["s-hs"]),
+]
+ME = ("Erwan", "Huguet", "Dirigeant", "erwan@holyshape.fr")
+TID = {t[0]: t for t in TEAM}
+def P(tid):
+    if tid == "me": return {"prenom": ME[0], "nom": ME[1], "role": ME[2], "email": ME[3]}
+    t = TID[tid]; return {"prenom": t[1], "nom": t[2], "role": t[4], "email": t[6], "tel": t[7]}
+def name(tid): return "Erwan Huguet" if tid == "me" else TID[tid][1] + " " + TID[tid][2]
+
+# (jours depuis aujourd'hui, heure, projet, titre, lieu, participants, mots-clés, synthèse, points, décisions, tâches[(tâche, resp, échéance, type, fait)])
+M = [
+ (-58,10,"p-benev","Lancement de la saison des bénévoles","Arena, salle de réunion",["me","t-karim","t-lea","u-emma"],["bénévoles","pôles","saison"],
+  "Lancement de la saison : organisation des bénévoles en cinq pôles avec un pilote chacun. Chaque pilote gère le planning de son pôle dans l'application de planning.",
+  ["Cinq pôles : accueil, VIP, buvette, boutique, logistique","Un pilote par pôle"],["Formation des pilotes avant le premier match"],
+  [("Envoyer le guide des pilotes","me","","faire",True),("Créer les plannings des pôles","t-karim","","faire",True),("Commander les tenues bénévoles","u-paul","","faire",True)]),
+ (-55,14,"p-carte","Point carte d'hiver","Comptoir du Miam",["me","t-sophie","t-nico"],["carte","hiver","prix"],
+  "Présentation des plats de la carte d'hiver. Deux plats sont jugés trop chers en coût matière, la cheffe propose des alternatives.",
+  ["8 nouveaux plats","Coût matière cible : 28 %"],["Retirer le plat au homard"],
+  [("Retravailler les fiches techniques","t-sophie","","faire",True),("Faire valider les prix","me","","valider",True),("Commander l'impression des cartes","t-nico","","faire",True)]),
+ (-52,9,"p-compta","Bilan trimestriel avec le cabinet","Visio",["me","t-ines"],["compta","TVA","trésorerie"],
+  "Bilan du trimestre : trésorerie saine, déclaration de TVA à préparer. Relance de deux factures clients en retard.",
+  ["Trésorerie à 3 mois de charges","Deux factures en retard"],[],
+  [("Relancer les factures en retard","me","","faire",True),("Transmettre les justificatifs de frais","me","fin du mois","faire",True)]),
+ (-49,11,"p-site","Kick-off site client","Agence Good Vibes",["me","t-claire","t-hugo"],["web","cahier des charges"],
+  "Lancement du site d'un client restaurateur : arborescence validée, maquettes à livrer en trois semaines.",
+  ["Site vitrine de 6 pages","Réservation en ligne"],["Hébergement chez Vercel"],
+  [("Rédiger le cahier des charges","t-claire","","faire",True),("Installer l'environnement de développement","t-hugo","","faire",True),("Envoyer le devis signé","me","","valider",True)]),
+ (-45,18,"p-tle","Renouvellement partenariat TLE","Bureaux TLE",["me","t-marc"],["partenariat","sponsoring"],
+  "Trichet Loué Energies renouvelle son partenariat pour la saison, avec une visibilité renforcée et quatre places VIP par match.",
+  ["Renouvellement pour la saison","4 places VIP par match"],["Logo TLE sur le maillot d'échauffement"],
+  [("Préparer la convention de partenariat","me","","faire",True),("Faire le visuel du maillot d'échauffement","u-emma","","faire",True)]),
+ (-42,15,"p-live","Mise en place de LSVB TV","Arena, régie",["me","t-thomas"],["live","YouTube","OBS"],
+  "Installation de la caméra Hudl et réglages OBS pour diffuser les matchs en direct sur YouTube.",
+  ["Caméra Hudl Focus fixée en tribune","Son à améliorer"],["Acheter deux micros d'ambiance"],
+  [("Commander les micros d'ambiance","t-thomas","","faire",True),("Créer les habillages du direct","u-emma","","faire",True),("Faire un test de diffusion complet","t-thomas","","faire",True)]),
+ (-38,10,"p-prog","Première réunion programmation","Arena",["me","t-yann","u-emma"],["festival","artistes"],
+  "Premières pistes d'artistes pour le festival du 26 juin, autour d'une tête d'affiche vendéenne et de groupes locaux.",
+  ["Jauge 3 000 places","Une tête d'affiche, trois groupes"],["Plateau extérieur en option"],
+  [("Lister les artistes pressentis","u-emma","","faire",True),("Demander un devis son et lumière","t-yann","","faire",True)]),
+ (-35,14,"p-recrut","Recrutement serveurs","Comptoir du Miam",["me","t-nico"],["recrutement"],
+  "Besoin de deux serveurs en extra pour les fêtes. Annonce à publier et entretiens la semaine suivante.",
+  ["2 extras pour décembre"],[],
+  [("Publier l'annonce","t-nico","","faire",True),("Faire passer les entretiens","t-nico","","faire",True),("Valider les contrats","me","","valider",True)]),
+ (-31,9,"p-reseaux","Planning réseaux sociaux","Visio",["me","t-claire"],["réseaux sociaux","contenus"],
+  "Calendrier éditorial de décembre pour trois clients : rythme de trois publications par semaine.",
+  ["3 clients suivis","3 publications par semaine"],[],
+  [("Produire les visuels de décembre","t-claire","","faire",True),("Programmer les publications","t-claire","","faire",False)]),
+ (-28,17,"p-vip","Réorganisation de l'espace VIP","Arena, salon VIP",["me","t-lea","u-paul"],["VIP","traiteur","partenaires"],
+  "Nouveau plan du salon VIP : bar déplacé, accueil partenaires à l'entrée, traiteur local pour les mi-temps.",
+  ["Capacité 120 personnes","Traiteur local"],["Badges nominatifs pour les partenaires"],
+  [("Faire imprimer les badges","u-paul","","faire",True),("Choisir le traiteur","me","","valider",True),("Former l'équipe VIP au nouvel accueil","t-lea","","faire",True)]),
+ (-25,10,"p-hub","Atelier Hub Universe","Holy Shape",["me","t-hugo"],["application","réunions"],
+  "Atelier sur l'application Hub Universe : inscription, hubs, réunions, synthèse automatique et tâches.",
+  ["V1 : inscription et réunions","Paiements en V2 avec SumUp"],["Stack Supabase et Vercel"],
+  [("Mettre en ligne la page d'inscription","t-hugo","","faire",True),("Tester avec l'équipe LSVB","me","","faire",False),("Rédiger les offres Freemium, Starter et Premium","me","janvier","faire",False)]),
+ (-21,14,"p-billet","Billetterie du festival","Visio",["me","u-paul","t-yann"],["billetterie","tarifs"],
+  "Choix de la plateforme de billetterie et grille tarifaire. Ouverture des préventes prévue en février.",
+  ["Prévente à 25 €, sur place 32 €","Pass deux jours"],["Ouverture des préventes en février"],
+  [("Comparer trois plateformes de billetterie","u-paul","","faire",True),("Valider la grille tarifaire","me","","valider",False),("Préparer la page de vente","u-emma","janvier","faire",False)]),
+ (-18,19,"p-match10","Préparation du match du 10 janvier","Arena, salle VIP",["me","u-emma","u-paul","t-karim"],["billetterie","bénévoles","VIP"],
+  "Organisation du match du 10 janvier : 1 800 billets vendus, 12 bénévoles manquants à l'accueil, trois nouveaux partenaires au VIP.",
+  ["1 800 billets vendus","12 bénévoles manquants à l'accueil","3 nouveaux partenaires au VIP"],["Ouvrir une 2e caisse à l'entrée nord"],
+  [("Relancer les bénévoles du pôle accueil","t-karim","vendredi","faire",False),("Valider le menu du traiteur VIP","me","lundi","valider",False),("Commander les bracelets VIP","u-paul","","faire",True),("Publier le visuel du match","u-emma","","faire",True),("Prévoir la signalétique de la 2e caisse","u-paul","8 janvier","faire",False)]),
+ (-15,11,"p-rca","Partenariat radio RCA","Visio",["me","t-anne"],["radio","partenariat"],
+  "RCA propose un partenariat : annonces des matchs à l'antenne contre de la visibilité à l'Arena et des places.",
+  ["Annonces la semaine de chaque match","Interview avant les gros matchs"],[],
+  [("Envoyer une proposition de contrepartie","me","","faire",False),("Préparer un kit média LSVB","u-emma","","faire",False)]),
+ (-12,15,"p-event","Soirée privatisée du 31","Comptoir du Miam",["me","t-sophie","t-nico"],["événement","réveillon"],
+  "Organisation de la soirée privatisée du 31 décembre : menu unique, 60 couverts, DJ réservé.",
+  ["60 couverts","Menu unique à 79 €"],["Acompte de 30 % à la réservation"],
+  [("Confirmer le DJ","t-nico","","faire",True),("Finaliser le menu du réveillon","t-sophie","","faire",True),("Envoyer les confirmations aux clients","t-nico","27 décembre","faire",False),("Valider les commandes fournisseurs","me","26 décembre","valider",False)]),
+ (-10,10,"p-secu","Sécurité du festival","Mairie",["me","t-yann"],["sécurité","préfecture"],
+  "Point avec la mairie sur le dossier de sécurité : plan de circulation, secours et nombre d'agents à prévoir.",
+  ["12 agents de sécurité","Poste de secours obligatoire"],["Dépôt du dossier en mars"],
+  [("Demander des devis de sécurité","t-yann","","faire",False),("Contacter la Croix-Rouge","me","","faire",False),("Préparer le plan de circulation","t-yann","février","faire",False)]),
+ (-8,14,"p-devis","Prospection nouveaux clients","Agence Good Vibes",["me","t-claire"],["prospection","devis"],
+  "Revue des prospects : quatre devis en attente, deux rendez-vous à caler en janvier.",
+  ["4 devis en attente","Taux de signature : 1 sur 3"],[],
+  [("Relancer les quatre devis","t-claire","","faire",False),("Préparer une offre site + réseaux","me","","faire",False)]),
+ (-6,18,"p-benev","Bilan des pôles à mi-saison","Arena",["me","t-karim","t-lea"],["bénévoles","bilan"],
+  "Bilan à mi-saison : bonne dynamique, mais le pôle buvette manque de monde le dimanche.",
+  ["Pôle buvette en sous-effectif","Bonne note des partenaires sur le VIP"],["Repas offert aux bénévoles après chaque match"],
+  [("Lancer un appel aux bénévoles buvette","u-emma","","faire",False),("Organiser le repas des bénévoles","t-lea","","faire",True),("Mettre à jour le planning des pilotes","t-karim","","faire",True)]),
+ (-4,10,"p-match24","Lancement du match du 24 janvier","Visio",["me","u-paul"],["billetterie","affiche"],
+  "Match à fort enjeu contre le leader : objectif de salle comble, opération famille et animation à la mi-temps.",
+  ["Objectif 2 800 spectateurs","Tarif famille"],["Animation mi-temps avec les jeunes du club"],
+  [("Créer le tarif famille","u-paul","","faire",False),("Faire l'affiche du match","u-emma","","faire",False),("Contacter l'école de basket pour la mi-temps","me","","faire",False)]),
+ (-2,9,"p-hub","Revue de la maquette Hub Universe","Holy Shape",["me"],["application","maquette"],
+  "Revue de la maquette : univers de planètes, page Mes tâches avec progression, fiche entreprise.",
+  ["Univers des salles en planètes","Progression des tâches"],["Séparation des voix en Premium"],
+  [("Valider la maquette","me","","valider",False),("Définir la grille des offres","me","","faire",False)]),
+ (-1,16,"p-tle","Point visibilité TLE","Téléphone",["me","t-marc"],["partenariat"],
+  "TLE souhaite une activation au match du 24 janvier : stand et jeu concours pour les spectateurs.",
+  ["Stand dans le hall","Jeu concours"],[],
+  [("Réserver l'emplacement du stand","u-paul","","faire",False),("Rédiger le règlement du jeu concours","me","","faire",False)]),
+]
+UP = [
+ (0,14,"p-match10","Point rapide équipe billetterie","Visio",["me","u-paul"],["billetterie"]),
+ (1,10,"p-vip","Visite du traiteur VIP","Arena, salon VIP",["me","t-lea"],["VIP","traiteur"]),
+ (2,10,"p-event","Dernier point avant le réveillon","Comptoir du Miam",["me","t-sophie","t-nico"],["réveillon"]),
+ (8,14,"p-match10","Briefing bénévoles match du 10 janvier","Arena",["me","t-karim","t-lea","u-emma"],["bénévoles"]),
+ (13,9,"p-prog","Choix de la tête d'affiche","Visio",["me","t-yann","u-emma"],["festival","artistes"]),
+ (15,11,"p-compta","Clôture de l'exercice","Cabinet Fabre",["me","t-ines"],["compta"]),
+ (20,18,"p-match24","Préparation du match du 24 janvier","Arena, salle VIP",["me","u-emma","u-paul","t-karim"],["billetterie","VIP"]),
+ (27,10,"p-rca","Signature partenariat RCA","Radio RCA",["me","t-anne"],["radio"]),
+]
+
+meetings = []
+for i, (d, h, pid, titre, lieu, parts, kw, syn, pts, dec, todos) in enumerate(M):
+    date = (NOW + dt.timedelta(days=d)).replace(hour=h, minute=0)
+    meetings.append({"id": "m%02d" % (i+1), "titre": titre, "lieu": lieu, "date": iso(date), "projetId": pid, "motsCles": kw,
+        "participants": [P(p) for p in parts], "status": "synthese", "valide": d < -3, "envoye": d < -3, "consentement": True,
+        "dur": random.randint(18, 75) * 60, "txt": "Transcription de démonstration de la réunion « " + titre + " ».",
+        "synthese": syn, "points": pts, "decisions": dec,
+        "todo": [{"tache": t, "responsable": name(r), "echeance": e, "type": ty, "done": dn} for (t, r, e, ty, dn) in todos]})
+for i, (d, h, pid, titre, lieu, parts, kw) in enumerate(UP):
+    date = (NOW + dt.timedelta(days=d)).replace(hour=h, minute=0)
+    meetings.append({"id": "u%02d" % (i+1), "titre": titre, "lieu": lieu, "date": iso(date), "projetId": pid, "motsCles": kw,
+        "participants": [P(p) for p in parts], "status": "brouillon"})
+
+base = NOW - dt.timedelta(days=70)
+projects = [{"id": i, "nom": n, "couleur": c, "visibilite": v, "created": iso(base + dt.timedelta(days=k))} for k, (i, n, c, v) in enumerate(SALLES)]
+projects += [{"id": i, "nom": n, "couleur": c, "visibilite": "prive", "parentId": par, "created": iso(base + dt.timedelta(days=10+k))} for k, (i, n, c, par) in enumerate(PROJETS)]
+team = [{"id": t[0], "prenom": t[1], "nom": t[2], "entreprise": t[3], "poste": t[4], "rang": t[5], "email": t[6], "tel": t[7],
+         "linkedin": ("https://www.linkedin.com/in/" + t[1].lower() + "-" + t[2].lower()) if k % 3 == 0 else "", "projets": t[9]} for k, t in enumerate(TEAM) if not t[8]]
+team_hub = [{"id": t[0], "hub": True, "prenom": t[1], "nom": t[2], "poste": t[4], "rang": t[5], "entreprise": t[3], "email": t[6], "tel": t[7], "linkedin": ""} for t in TEAM if t[8]]
+account = {"id": "account", "prenom": "Erwan", "nom": "Huguet", "poste": "Gérant", "entreprise": "Holy Shape",
+           "adresse": "Les Sables-d'Olonne (85)", "emails": ["erwan@holyshape.fr"], "tels": ["06 12 34 56 78"],
+           "sites": ["https://www.holyshape.fr"], "socials": {"linkedin": "https://www.linkedin.com/in/erwan-huguet"},
+           "team": team + [{"id": t["id"], "projets": TID[t["id"]][9]} for t in team_hub]}
+
+out = "window.DEMO=" + json.dumps({"gen": iso(NOW),"projects": projects, "meetings": meetings, "account": account, "hubTeam": team_hub}, ensure_ascii=False) + ";\n"
+open("/home/claude/maquette/demo-data.js", "w", encoding="utf-8").write(out)
+nt = sum(len(m.get("todo", [])) for m in meetings)
+print(len(projects), "salles+projets,", len(meetings), "réunions,", nt, "tâches,", len(team) + len(team_hub), "personnes")

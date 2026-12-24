@@ -526,6 +526,77 @@ body.onUniv .univ{touch-action:none;cursor:grab}
 .faces small{margin-left:10px;font-size:13px;color:#cfe}
 .uinfo .btn.solid{background:#b8f5d0;color:#06110c;border-color:#b8f5d0}
 </style>""")
+rep("m.projetId=pid;m.titre=$('fTitre').value.trim();m.lieu=$('fLieu').value.trim();","m.projetId=pid;m.titre=$('fTitre').value.trim();m.lieu=$('fLieu').value.trim();m.lien=fLien&&fLien.type&&fLien.val?{...fLien}:null;")
+rep("</style>", """
+/* Planète zoomée : lunes qui tournent, étiquettes lisibles, planète floutée */
+.univ .moons{position:absolute;left:50%;width:0;height:0;z-index:1}
+.univ .planet.focus .moons{z-index:6;animation:mrot 40s linear infinite}
+.univ .planet.focus .mlbl{display:block;animation:mrotr 40s linear infinite;font-size:6.5px;font-weight:700;background:rgba(6,16,12,.82);border:.5px solid rgba(184,245,208,.3);padding:1.5px 5px;border-radius:5px}
+@keyframes mrot{to{transform:rotate(360deg)}}
+@keyframes mrotr{from{transform:translateX(-50%) rotate(0)}to{transform:translateX(-50%) rotate(-360deg)}}
+.univ .planet.focus .ball{filter:blur(1.6px) brightness(.78) saturate(.9);transition:filter .5s}
+.univ .planet .ball{transition:filter .5s}
+@media(prefers-reduced-motion:reduce){.univ .planet.focus .moons,.univ .planet.focus .mlbl{animation:none}}
+/* Bouton menu : un demi-rond net, collé en bas, sans contour */
+#fab{width:92px!important;height:calc(46px + env(safe-area-inset-bottom))!important;bottom:0!important;border-radius:46px 46px 0 0!important;padding:0 0 env(safe-area-inset-bottom)!important;
+  background:linear-gradient(180deg,#2a2a2a,#0b0b0b)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 -6px 22px rgba(0,0,0,.22)!important;border:0!important;
+  display:grid!important;place-items:center!important;transition:width .2s cubic-bezier(.3,1.4,.5,1),height .2s cubic-bezier(.3,1.4,.5,1),border-radius .2s!important}
+#fab svg{width:21px!important;height:21px!important;transform:translateY(4px)!important;color:#b8f5d0}
+#fab::before{content:"";position:absolute;top:7px;left:50%;width:22px;height:3px;margin-left:-11px;border-radius:2px;background:rgba(255,255,255,.18)}
+body.fabnear #fab{width:108px!important;height:calc(54px + env(safe-area-inset-bottom))!important;border-radius:54px 54px 0 0!important;bottom:0!important}
+body.fabnear #fab svg{width:23px!important;height:23px!important;transform:translateY(4px)!important}
+body.onUniv #fab{background:linear-gradient(180deg,rgba(184,245,208,.22),rgba(184,245,208,.08))!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(184,245,208,.45),0 -8px 30px rgba(184,245,208,.12)!important}
+body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+/* Boutons « + » */
+.icbtn.plus{width:34px!important;height:34px!important;min-height:0!important;padding:0!important;display:grid!important;place-items:center!important;font-size:0!important}
+.icbtn.plus svg{width:20px;height:20px}
+/* Notification d'appel : bouton plus discret */
+.cn-act .btn{min-height:42px!important;font-size:14px!important}
+/* Lien de la réunion */
+.lienbox{display:grid;gap:8px}.llab{font-weight:600;font-size:15px}
+.lseg{display:inline-flex;flex-wrap:wrap;gap:6px}.lseg button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:700;cursor:pointer;color:var(--ink);min-height:38px}.lseg button[aria-checked=true]{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+.lrow{display:flex;gap:8px}.lrow input{flex:1;min-width:0}.lrow .btn{flex:none}
+.lienbox small.sub{font-size:12.5px}
+a.btn.lien{background:#ecfdf3;border-color:#1f9d63;color:#0a7a4b}
+/* Participants : fenêtre de choix */
+.teamAdd{justify-self:start;border-style:dashed}
+.tpick{display:grid;gap:10px;max-height:min(86dvh,720px);grid-template-rows:auto auto minmax(0,1fr) auto}
+.tpl{overflow:auto;display:grid;gap:4px;align-content:start;margin:0 -6px;padding:0 6px}
+.tph{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin:8px 2px 2px}
+.tph .lnk{text-transform:none;letter-spacing:0;font-size:13px}
+.lnk{border:0;background:none;color:var(--ink);font-weight:700;text-decoration:underline;cursor:pointer;padding:4px}
+.tpr{display:flex;align-items:center;gap:12px;width:100%;padding:9px 10px;border:1px solid transparent;border-radius:14px;background:none;cursor:pointer;text-align:left;color:var(--ink)}
+.tpr:hover{background:var(--soft)}.tpr.on{background:color-mix(in srgb,#1f9d63 10%,var(--bg));border-color:color-mix(in srgb,#1f9d63 45%,transparent)}
+.tpr .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 14px Inter,sans-serif;flex:none}
+.tpr .t{flex:1;display:grid;min-width:0}.tpr .t small{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tpr .ck{width:24px!important;height:24px!important;flex:0 0 24px!important;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);flex:none;display:grid;place-items:center}
+.tpr.on .ck{background:#1f9d63;border-color:#1f9d63}.tpr.on .ck::after{content:"";width:10px;height:5px;border:solid #fff;border-width:0 0 2.4px 2.4px;transform:translateY(-1px) rotate(-45deg)}
+/* Enregistrer : un bouton, un chrono */
+body.nr #manual *,body.nr #manualText,body.nr #kbOpen,body.nr #status,body.nr #v-rec .stage>.ring,body.nr #hint,body.nr #sub,body.nr #live,body.nr #recActions,body.nr #manual,body.nr #notice,body.nr #upcoming .upHead{display:none!important}
+.rp{display:grid;justify-items:center;gap:10px;text-align:center;padding:8px 0}
+.rpring{position:relative;display:grid;place-items:center;width:168px;height:168px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c1) 55%,transparent) 0,transparent 70%)}
+.rpring::before{content:"";position:absolute;inset:10px;border-radius:50%;border:2px solid color-mix(in srgb,var(--c1) 80%,transparent);animation:rpp 2.4s ease-out infinite}
+@keyframes rpp{from{transform:scale(.85);opacity:1}to{transform:scale(1.12);opacity:0}}
+.rpgo{width:128px;height:128px;border-radius:50%;border:0;background:linear-gradient(160deg,#2b2b2b,#050505);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.15);transition:transform .15s}
+.rpgo:active{transform:scale(.94)}.rpgo svg{width:46px;height:46px;color:#e5484d}
+.rplab{font:700 19px "Space Grotesk",sans-serif}.rpsub{color:var(--mute);font-size:13.5px}
+.rpst{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:#c0262d;background:#fde8e8;border-radius:999px;padding:6px 14px;font-size:14px}
+.rpst .dot{width:10px;height:10px;border-radius:50%;background:#e5484d;animation:blink 1s ease-in-out infinite}
+.rpst.p{color:var(--mute);background:var(--soft)}.rpst.p .dot{background:var(--mute);animation:none}
+.rptime{font:700 clamp(54px,16vw,84px) "Space Grotesk",sans-serif;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.rpbtns{display:flex;gap:12px;align-items:center;margin-top:8px}
+.rpctl{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;color:var(--ink);box-shadow:var(--shadow)}.rpctl svg{width:24px;height:24px}
+.rpend{min-height:56px;padding:10px 22px;font-size:16px}
+.rpcancel{color:var(--mute);font-size:13.5px}
+body.rec #homeBtns,body.rec #upcoming{display:none!important}
+/* Prochain rendez-vous */
+.nrdv{display:grid;gap:4px;padding:14px 16px;border-radius:20px;background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow);margin:6px 0 14px;text-align:left}
+.nrdv.soon{border-color:color-mix(in srgb,#1f9d63 55%,transparent);background:color-mix(in srgb,#1f9d63 6%,var(--bg))}
+.nrh{display:flex;justify-content:space-between;align-items:center;gap:8px}.nrh small{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.nrw{font-size:13px;font-weight:700;color:#0a7a4b;background:#dcfce7;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.nrdv strong{font-size:18px;line-height:1.25}.nrs{color:var(--mute);font-size:13.5px}
+.nra{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+</style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")
 ext += "\n$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';\n"

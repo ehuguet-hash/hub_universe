@@ -352,8 +352,9 @@ function renderUniv(){
     const ball=h('span',{class:'ball'});if(kids(e.id).length>=3)ball.append(h('span',{class:'pring'}));
     pl.append(ball,h('span',{class:'lbl'},h('b',{text:e.nom}),h('small',{text:ms.length+' réunion'+(ms.length>1?'s':'')+(pr.tot?' · '+pr.pct+' %':'')})));
     const ks=kids(e.id);
+    const mw=h('span',{class:'moons',style:'top:'+(size/2)+'px'});pl.append(mw);
     ks.forEach((k2,j)=>{const an=(j/ks.length)*6.283-1.2,R=size/2+15;
-      pl.append(h('span',{class:'moon',role:'button',tabindex:'0','aria-label':'Projet '+k2.nom,title:k2.nom,style:'--c:'+k2.couleur+';left:calc(50% + '+(Math.cos(an)*R).toFixed(1)+'px);top:calc('+(size/2)+'px + '+(Math.sin(an)*R).toFixed(1)+'px)',
+      mw.append(h('span',{class:'moon',role:'button',tabindex:'0','aria-label':'Projet '+k2.nom,title:k2.nom,style:'--c:'+k2.couleur+';left:'+(Math.cos(an)*R).toFixed(1)+'px;top:'+(Math.sin(an)*R).toFixed(1)+'px',
         onclick:ev=>{ev.stopPropagation();if(sky.dataset.drag)return;openProj(k2.id)},onkeydown:ev=>{if(ev.key==='Enter'){ev.stopPropagation();openProj(k2.id)}}},h('i',{class:'mlbl',text:k2.nom})))});
     const o={pl,a,b,dur,start,size,e,x:0,y:0};
     pl.addEventListener('click',ev=>{ev.stopPropagation();if(sky.dataset.drag)return;uFocus===o?openProj(e.id):focusPlanet(o)});
@@ -375,7 +376,7 @@ function focusPlanet(o){
   const sky=$('univSky'),W=sky.clientWidth,H=sky.clientHeight;
   uFreeze=(performance.now()-uT0)/1000;
   document.querySelectorAll('#univSky .planet.focus').forEach(x=>x.classList.remove('focus'));o.pl.classList.add('focus');uFocus=o;
-  const z=W<600?2.3:2.6,py=o.y+o.size*.1;UZ={z,x:-o.x*z,y:-py*z-H*(W<600?.2:.2)};uApply(true);
+  const z=W<600?1.9:2.4,py=o.y+o.size*.1;UZ={z,x:-o.x*z,y:-py*z-H*(W<600?.2:.2)};uApply(true);
   // fiche de la salle
   document.querySelector('.uinfo')?.remove();
   const e=o.e,all=allActs().filter(a=>inEsp(a.m,e.id)),g=progressOf(all),ms=S.meetings.filter(m=>inEsp(m,e.id)),ks=kids(e.id);
@@ -598,7 +599,7 @@ function renderAgenda(){
   list.append(h('h3',{text:fr(agSel,{weekday:'long',day:'numeric',month:'long'}),style:'text-transform:capitalize'}));
   const es=E.filter(e=>sameDay(e.d,agSel)).sort((a,b)=>a.d-b.d);
   if(!es.length)list.append(h('p',{class:'sub',text:'Rien de prévu ce jour-là.'}));
-  es.forEach(e=>list.append(h('button',{type:'button',class:'agev',style:'border-left-color:'+e.c,onclick:()=>e.ext?toast('Événement de '+e.ext+' (lecture seule)'):e.m.status==='synthese'?openMeet(e.m):(openCreate(e.m),go('create'))},
+  es.forEach(e=>list.append(h('button',{type:'button',class:'agev',style:'border-left-color:'+e.c,onclick:()=>e.call?openCall(e.call):e.ext?toast('Événement de '+e.ext+' (lecture seule)'):e.m.status==='synthese'?openMeet(e.m):(openCreate(e.m),go('create'))},
     h('b',{text:e.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}),
     h('span',{class:'t'},h('strong',{text:e.m.titre||'Réunion'}),h('small',{text:[e.ext?'':pName(e.m.projetId),e.m.lieu].filter(Boolean).join(' · ')})),
     h('span',{class:'st',text:e.ext?e.ext:e.m.status==='synthese'?'Synthèse':'À venir'}))));
@@ -1136,7 +1137,7 @@ memCard=function(t,onEdit,extra){
 /* équipe de la salle : nombre de personnes sous le picto, plus de pastille */
 const _rpt=renderProjTeam;
 renderProjTeam=function(){_rpt();const e=espOf(curProj),btn=$('pTeamBtn');if(!e)return;
-  const n=(A.team||[]).filter(t=>inProj(t,e.id)).length+1;let c=$('pTeamCnt');if(!c){c=h('span',{id:'pTeamCnt'});btn.append(c)}c.textContent=n+' pers.';btn.setAttribute('aria-label','Équipe de la salle : '+n+' personne'+(n>1?'s':''));
+  const n=(A.team||[]).filter(t=>inProj(t,e.id)).length+1;btn.setAttribute('aria-label','Équipe de la salle : '+n+' personne'+(n>1?'s':''));
   const f=$('pTeam').querySelector('.mem');if(f&&!f.querySelector('.av').style.background)f.querySelector('.av').style.background='var(--btn)'};
 /* barre d'avancement de la salle (ou du projet) */
 function salleBar(p,g){
@@ -1163,4 +1164,153 @@ function deskBar(id,ms){
   $('projTiles').before(bar);
 }
 /* bouton menu : points plus gros */
-$('fab').innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="2.6"/><circle cx="12" cy="5" r="2.6"/><circle cx="19" cy="5" r="2.6"/><circle cx="5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="19" cy="12" r="2.6"/><circle cx="5" cy="19" r="2.6"/><circle cx="12" cy="19" r="2.6"/><circle cx="19" cy="19" r="2.6"/></svg>';
+$('fab').innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="3.5" fill-opacity=".55"/></svg>';
+
+/* ===================== Boutons « + » : un vrai plus centré ===================== */
+document.querySelectorAll('.icbtn.plus').forEach(b=>{b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'});
+
+/* ===================== Réunion : lien visio ou appel téléphonique ===================== */
+let fLien={type:'',val:''};
+{
+  const lab=$('fLieu').closest('label');
+  const box=h('div',{class:'lienbox',id:'lienBox'});
+  lab.after(box);
+  const draw=()=>{box.textContent='';
+    const seg=h('div',{class:'lseg',role:'radiogroup','aria-label':'Lien de la réunion'});
+    [['','Sur place'],['visio','📹 Visio'],['tel','📞 Téléphone']].forEach(([k,l])=>seg.append(h('button',{type:'button',role:'radio','aria-checked':String(fLien.type===k),text:l,onclick:()=>{fLien={type:k,val:k===fLien.type?fLien.val:''};draw();box.querySelector('input')?.focus()}})));
+    box.append(h('span',{class:'llab',text:'Comment on se retrouve ?'}),seg);
+    if(fLien.type==='visio'){
+      const inp=h('input',{type:'url',placeholder:'Collez un lien Zoom, Teams ou Meet',value:fLien.val,oninput:e=>{fLien.val=e.target.value.trim()}});
+      box.append(h('div',{class:'lrow'},inp,h('button',{type:'button',class:'btn sm',text:'✨ Créer un lien',onclick:()=>{const id='HubUniverse-'+slug(HUB.hub||'hub')+'-'+Math.random().toString(36).slice(2,8);fLien.val='https://meet.jit.si/'+id;inp.value=fLien.val;toast('Lien de visio créé : il sera dans l\'invitation et dans l\'agenda')}})),
+        h('small',{class:'sub',text:'Le lien créé ouvre une visio gratuite (Jitsi Meet), sans compte à créer pour vos invités.'}));
+    }else if(fLien.type==='tel'){
+      box.append(h('input',{type:'tel',inputmode:'tel',placeholder:'Numéro à appeler, ex. 06 12 34 56 78',value:fLien.val,oninput:e=>{fLien.val=e.target.value.trim()}}),
+        h('small',{class:'sub',text:'À l\'heure du rendez-vous, un bouton « Appeler » apparaît. L\'appel rejoint ensuite Appels pro et l\'agenda.'}));
+    }
+  };
+  draw();window._drawLien=draw;
+}
+const _openCreate=openCreate;
+openCreate=function(m){_openCreate(m);fLien=m&&m.lien?{...m.lien}:{type:'',val:''};window._drawLien()};
+function lienBtn(m){if(!m||!m.lien||!m.lien.val)return null;const v=m.lien.type==='tel';
+  return h('a',{class:'btn sm lien',href:v?'tel:'+m.lien.val.replace(/\s/g,''):m.lien.val,target:v?null:'_blank',rel:'noopener',text:v?'📞 Appeler':'📹 Rejoindre'})}
+/* les appels du journal apparaissent dans l'agenda */
+const _evs=evs;
+evs=function(){return _evs().concat(Object.values(CL||{}).filter(c=>c.dir!=='missed').map(c=>({m:{id:'call-'+c.id,titre:'📞 Appel · '+c.nom,lieu:(c.min?c.min+' min':'')+(c.projets&&c.projets.length?' · '+c.projets.map(pName).join(', '):''),status:'externe',date:new Date(c.t).toISOString()},d:new Date(c.t),c:'#9333ea',ext:'Appels pro',call:c.id})))};
+
+/* ===================== Participants : choisir dans ses équipes (fenêtre moderne) ===================== */
+{
+  const sel=$('teamPick');sel.classList.add('hide');
+  const b=h('button',{type:'button',class:'btn teamAdd',text:'＋ Ajouter depuis mes équipes',onclick:pickTeam});sel.after(b);
+}
+function pickTeam(){
+  const used=usedKeys(),pe=espOf($('fProj').value),pid=pe?pe.id:'';
+  const avail=(A.team||[]).filter(t=>!used.has(tKey(t)));
+  if(!avail.length){toast((A.team||[]).length?'Tout le monde est déjà ajouté':'Ajoutez d\'abord des personnes dans Mon compte › Mes équipes');return}
+  const chosen=new Set();let q='';
+  const wrap=h('div',{class:'dlg',role:'dialog','aria-modal':'true','aria-label':'Ajouter des participants'});
+  const box=h('div',{class:'card hx-pop tpick'});const close=()=>wrap.remove();
+  wrap.addEventListener('click',e=>{if(e.target===wrap)close()});
+  const list=h('div',{class:'tpl'}),ok=h('button',{type:'button',class:'btn solid',text:'Ajouter',onclick:()=>{(A.team||[]).filter(t=>chosen.has(t.id)).forEach(addPerson);fillTeamPick();close();if(chosen.size)toast(chosen.size+' participant'+(chosen.size>1?'s':'')+' ajouté'+(chosen.size>1?'s':''))}});
+  const draw=()=>{list.textContent='';
+    const mine=pid?avail.filter(t=>inProj(t,pid)):[],others=avail.filter(t=>!mine.includes(t));
+    const f=t=>!q||(fullName(t)+' '+(t.poste||'')+' '+(t.entreprise||'')).toLowerCase().includes(q);
+    const row=t=>{const on=chosen.has(t.id);return h('button',{type:'button',class:'tpr'+(on?' on':''),'aria-pressed':String(on),onclick:()=>{on?chosen.delete(t.id):chosen.add(t.id);draw()}},
+      h('span',{class:'av',style:'background:'+faceCol(fullName(t)||'?'),text:(((t.prenom||'')[0]||'')+((t.nom||'')[0]||'')).toUpperCase()||'?'}),
+      h('span',{class:'t'},h('strong',{text:fullName(t)}),h('small',{text:[t.rang,t.poste,t.entreprise].filter(Boolean).join(' · ')})),h('span',{class:'ck','aria-hidden':'true'}))};
+    if(mine.filter(f).length){list.append(h('div',{class:'tph'},h('span',{text:'Équipe « '+pName(pid)+' »'}),h('button',{type:'button',class:'lnk',text:'Tout sélectionner',onclick:()=>{mine.forEach(t=>chosen.add(t.id));draw()}})));mine.filter(f).forEach(t=>list.append(row(t)))}
+    if(others.filter(f).length){list.append(h('div',{class:'tph'},h('span',{text:mine.length?'Autres personnes':'Mes équipes'})));others.filter(f).forEach(t=>list.append(row(t)))}
+    if(!list.children.length)list.append(h('p',{class:'sub',text:'Personne ne correspond.'}));
+    ok.textContent=chosen.size?'Ajouter '+chosen.size+' participant'+(chosen.size>1?'s':''):'Ajouter';ok.disabled=!chosen.size;
+  };
+  const search=h('input',{type:'search',placeholder:'Rechercher un nom, un poste…',oninput:e=>{q=e.target.value.trim().toLowerCase();draw()}});
+  box.append(h('div',{class:'row',style:'justify-content:space-between;flex-wrap:nowrap'},h('h3',{text:'Ajouter des participants'}),h('button',{class:'x',type:'button','aria-label':'Fermer',text:'×',style:'width:44px;flex:none',onclick:close})),
+    search,list,h('div',{class:'row'},ok,h('button',{type:'button',class:'btn',text:'Annuler',onclick:close})));
+  draw();wrap.append(box);document.body.append(wrap);setTimeout(()=>search.focus(),50);
+}
+
+/* ===================== Enregistrer : un bouton, un chrono ===================== */
+const R={on:false,paused:false,t0:0,acc:0,mr:null,chunks:[],stream:null,tick:null,txt:[]};
+document.body.classList.add('nr');
+const rp=h('div',{class:'rp',id:'rp'});document.querySelector('#v-rec .stage').prepend(rp);
+const recSecs=()=>Math.floor((R.acc+(R.on&&!R.paused?Date.now()-R.t0:0))/1000);
+const hms=x=>{const hh=Math.floor(x/3600),mm=Math.floor(x%3600/60),ss=x%60;return(hh?hh+':':'')+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')};
+function drawRP(){
+  rp.textContent='';
+  if(!R.on){
+    const b=h('button',{type:'button',class:'rpgo','aria-label':'Déclencher l\'enregistrement',onclick:recStart});
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>';
+    rp.append(h('div',{class:'rpring'},b),h('strong',{class:'rplab',text:'Déclencher l\'enregistrement'}),h('small',{class:'rpsub',text:'La synthèse et la to-do list arrivent à la fin.'}));
+    return;
+  }
+  const tm=h('div',{class:'rptime','aria-live':'off',text:hms(recSecs())});
+  const pb=h('button',{type:'button',class:'rpctl','aria-label':R.paused?'Reprendre':'Mettre en pause',onclick:recPause});
+  pb.innerHTML=R.paused?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.5"/><rect x="13.5" y="5" width="4" height="14" rx="1.5"/></svg>';
+  rp.append(h('div',{class:'rpst'+(R.paused?' p':'')},h('span',{class:'dot'}),h('span',{text:R.paused?'En pause':'Enregistrement en cours'})),tm,
+    h('small',{class:'rpsub',text:'Temps écoulé de la réunion'}),
+    h('div',{class:'rpbtns'},pb,h('button',{type:'button',class:'btn solid rpend',text:'Terminer et synthétiser',onclick:recFinish})),
+    h('button',{type:'button',class:'lnk rpcancel',text:'Annuler l\'enregistrement',onclick:recCancel}));
+  clearInterval(R.tick);R.tick=setInterval(()=>{tm.textContent=hms(recSecs())},500);
+}
+async function recStart(){
+  if(R.on)return;
+  showWhere();R.txt=[];R.chunks=[];R.acc=0;
+  if(!HUB.demo){
+    try{R.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});R.mr=new MediaRecorder(R.stream);R.mr.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};R.mr.start(1000)}
+    catch(e){toast('Autorisez le micro pour enregistrer');$('recWhere').classList.add('hide');return}
+    if(dict){try{await dict.start()}catch(e){}}
+  }
+  R.on=true;R.paused=false;R.t0=Date.now();t0=R.t0;document.body.classList.add('rec');try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>R.wl=l).catch(()=>{})}catch(e){}
+  drawRP();
+}
+function recPause(){
+  if(!R.on)return;
+  if(R.paused){R.paused=false;R.t0=Date.now();try{R.mr&&R.mr.resume()}catch(e){}if(dict)dict.start().catch(()=>{})}
+  else{R.acc+=Date.now()-R.t0;R.paused=true;try{R.mr&&R.mr.pause()}catch(e){}if(dict)dict.stop().catch(()=>{})}
+  drawRP();
+}
+function recStop(){
+  if(!R.paused)R.acc+=Date.now()-R.t0;R.on=false;clearInterval(R.tick);document.body.classList.remove('rec');
+  try{R.mr&&R.mr.state!=='inactive'&&R.mr.stop()}catch(e){}try{R.stream&&R.stream.getTracks().forEach(t=>t.stop())}catch(e){}if(dict)dict.stop().catch(()=>{});try{R.wl&&R.wl.release()}catch(e){}
+  return Math.floor(R.acc/1000);
+}
+function recCancel(){recStop();R.chunks=[];R.txt=[];$('recWhere').classList.add('hide');drawRP();toast('Enregistrement annulé')}
+async function recFinish(){
+  const dur=recStop();drawRP();
+  if(HUB.demo){summarize(DEMO_CALL,Math.max(dur,60));return}
+  const txt=R.txt.join(' ').trim();
+  if(txt.split(/\s+/).length>=8){summarize(txt,dur);return}
+  await new Promise(r=>setTimeout(r,300));
+  const blob=new Blob(R.chunks,{type:(R.mr&&R.mr.mimeType)||'audio/webm'});
+  if(blob.size<2000){toast('Pas assez de son enregistré');return}
+  toast('Transcription de l\'enregistrement…');
+  try{const r=await fetch('/api/transcribe',{method:'POST',headers:{'content-type':blob.type},body:blob});const j=await r.json();
+    if(!r.ok||!j.text)throw new Error(j.error||'transcription');summarize(j.text,dur)}
+  catch(e){toast('La transcription audio n\'est pas encore branchée sur le serveur')}
+}
+if(typeof dict!=='undefined'&&dict&&dict.onFinal)dict.onFinal(v=>{if(R.on&&!R.paused&&v&&v.text)R.txt.push(v.text)});
+else{const iv=setInterval(()=>{if(dict&&dict.onFinal){dict.onFinal(v=>{if(R.on&&!R.paused&&v&&v.text)R.txt.push(v.text)});clearInterval(iv)}},500);setTimeout(()=>clearInterval(iv),15000)}
+startRec=recStart;
+drawRP();
+
+/* ===================== En haut : le prochain rendez-vous ===================== */
+renderUpcoming=function(){
+  const box=$('upcoming');box.textContent='';const now=Date.now();
+  const mine=S.meetings.filter(m=>m.status!=='synthese'&&m.status!=='cancelled'&&m.date&&+new Date(m.date)>now-36e5).map(m=>({k:'m',start:m.date,titre:m.titre||'Réunion sans titre',lieu:m.lieu,n:(m.participants||[]).length,m}));
+  const linked=new Set(S.meetings.map(m=>m.gcalId).filter(Boolean));
+  const cal=(typeof calEvents!=='undefined'?calEvents:[]).filter(e=>!linked.has(e.id)&&+new Date(e.start.dateTime)>now-36e5).map(e=>({k:'e',start:e.start.dateTime,titre:e.summary||'(sans titre)',lieu:e.location,n:(e.attendees||[]).length,e}));
+  const ext=extEvents().filter(x=>+x.d>now-36e5).map(x=>({k:'x',start:x.m.date,titre:x.m.titre,lieu:x.m.lieu,n:0,src:x.ext}));
+  const nx=[...mine,...cal,...ext].sort((a,b)=>new Date(a.start)-new Date(b.start))[0];
+  document.body.classList.toggle('hasUp',!!nx);if(!nx)return;
+  const d=new Date(nx.start),today=d.toDateString()===new Date().toDateString(),tom=d.toDateString()===new Date(now+864e5).toDateString();
+  const when=(today?'Aujourd\'hui':tom?'Demain':fr(d,{weekday:'long',day:'numeric',month:'long'}))+' · '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  const mins=Math.round((+d-now)/6e4),soon=mins>-60&&mins<120;
+  const sub=[nx.lieu,nx.n?nx.n+' participant'+(nx.n>1?'s':''):'',nx.k==='m'&&proj(nx.m.projetId)?pName(nx.m.projetId):nx.src||(nx.k==='e'?'Google Agenda':'')].filter(Boolean).join(' · ');
+  const launch=()=>{let m=nx.m;if(nx.k==='e'){m=meetingFromEvent(nx.e);put('meetings',m)}else if(nx.k==='x'){m={id:uid(),titre:nx.titre,lieu:nx.lieu||'',date:nx.start,projetId:'',motsCles:[],participants:[ownerP()],status:'brouillon'};put('meetings',m)}curId=m.id;renderCur();recStart()};
+  box.append(h('div',{class:'nrdv'+(soon?' soon':'')},
+    h('div',{class:'nrh'},h('small',{text:'Prochain rendez-vous'}),h('span',{class:'nrw',text:mins>0&&mins<60?'dans '+mins+' min':when})),
+    h('strong',{text:nx.titre}),sub?h('small',{class:'nrs',text:sub}):null,
+    h('div',{class:'nra'},nx.k==='m'?lienBtn(nx.m):null,nx.k!=='x'?h('button',{type:'button',class:'btn sm',text:'✎ Préparer',onclick:()=>{if(nx.k==='e'){editingId=null;go('create');importEvent(nx.e)}else{openCreate(nx.m);go('create')}}}):null,
+      h('button',{type:'button',class:'btn sm solid',text:'🎙 Enregistrer',onclick:launch}))));
+};
+renderUpcoming();

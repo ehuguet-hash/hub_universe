@@ -2,7 +2,7 @@
 import json,re
 src=open('/home/claude/hub_universe/lib/reunionTemplate.ts',encoding='utf-8').read()
 tpl=json.loads(src[src.index('= ')+2:src.rindex(';\nexport')])
-ctx={"demo":True,"hubs":[{"id":"hs","nom":"Holy Shape","couleur":"#b8f5d0","href":"app.html?hub=hs"},{"id":"lsvb","nom":"Les Sables Vendée Basket","couleur":"#a0c4ff","href":"app.html?hub=lsvb"}],"org":"demo","hub":"Holy Shape","uid":"demo","prenom":"Erwan","nom":"Huguet","poste":"Gérant","rang":"Dirigeant","admin":True,"rangs":["Dirigeant","Administrateur","Manager","Salarié"],"email":"erwan@holyshape.fr","tel":"06 12 34 56 78","linkedin":"",
+ctx={"demo":True,"hubs":[{"id":"hs","nom":"Holy Shape","couleur":"#b8f5d0","href":"app.html?hub=hs"},{"id":"lsvb","nom":"Les Sables Vendée Basket","couleur":"#a0c4ff","href":"app.html?hub=lsvb"},{"id":"miam","nom":"Comptoir du Miam","couleur":"#ffadad","href":"app.html?hub=miam"},{"id":"asf","nom":"All Star Festival","couleur":"#e0aaff","href":"app.html?hub=asf"}],"org":"demo","hub":"Holy Shape","uid":"demo","prenom":"Erwan","nom":"Huguet","poste":"Gérant","rang":"Dirigeant","admin":True,"rangs":["Dirigeant","Administrateur","Manager","Salarié"],"email":"erwan@holyshape.fr","tel":"06 12 34 56 78","linkedin":"",
  "team":[{"id":"u-emma","hub":True,"prenom":"Emma","nom":"Guibert","poste":"Responsable communication","rang":"Manager","entreprise":"Holy Shape","email":"communication@lsvb.fr","tel":"","linkedin":""},
          {"id":"u-paul","hub":True,"prenom":"Paul","nom":"Martin","poste":"Chargé billetterie","rang":"Salarié","entreprise":"Holy Shape","email":"","tel":"06 98 76 54 32","linkedin":""}]}
 data=open('/home/claude/maquette/demo-data.js',encoding='utf-8').read().replace('</','<\\/')

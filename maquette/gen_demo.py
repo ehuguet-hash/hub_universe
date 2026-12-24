@@ -207,9 +207,48 @@ lteam += [{"id":t["id"],"projets":["l-matchs","l-benev"]} for t in lhub]
 laccount = {"id":"account","prenom":"Erwan","nom":"Huguet","poste":"Responsable organisation des matchs","entreprise":"Les Sables Vendée Basket","adresse":"Arena, Les Sables-d'Olonne (85)","emails":["ehuguet@lsvb.fr"],"tels":["06 12 34 56 78"],"sites":["https://www.lsvb.fr"],"socials":{"facebook":"https://www.facebook.com/lsvb","instagram":"https://www.instagram.com/lsvb"},"team":lteam}
 lsvb = {"gen": iso(NOW), "projects": lproj, "meetings": lmeet, "account": laccount, "hubTeam": lhub}
 
+# ---------- Deux hubs de plus pour voir les liens entre univers ----------
+def make_hub(key,hubname,rang,poste,salles,projs,people,mail,site,seed):
+    rnd=random.Random(seed)
+    pr=[{"id":i,"nom":n,"couleur":c,"visibilite":"public","created":iso(base+dt.timedelta(days=k))} for k,(i,n,c) in enumerate(salles)]
+    pr+=[{"id":i,"nom":n,"couleur":c,"visibilite":"public","parentId":par,"created":iso(base+dt.timedelta(days=10+k))} for k,(i,n,c,par) in enumerate(projs)]
+    verbs=["Préparer","Valider","Envoyer","Relancer","Commander","Organiser","Mettre à jour","Réserver","Chiffrer","Publier"]
+    objs=["le devis","le planning","la liste des invités","le bon de commande","les visuels","le budget","la fiche technique","le contrat","l'affiche","le compte rendu"]
+    ms=[];n=0
+    for (pid,pn,pc,par) in projs:
+        for j in range(rnd.randint(1,3)):
+            d=rnd.randint(-70,-1) if j<2 else rnd.randint(1,20)
+            date=(NOW+dt.timedelta(days=d)).replace(hour=rnd.choice([9,10,14,15,17,18]),minute=0)
+            who=[people[rnd.randrange(len(people))] for _ in range(2)]
+            fut=d>0
+            todos=[] if fut else [{"tache":rnd.choice(verbs)+" "+rnd.choice(objs),"responsable":rnd.choice(who)[0]+" "+rnd.choice(who)[1],"echeance":"","type":rnd.choice(["faire","faire","valider"]),"done":rnd.random()<.55} for _ in range(rnd.randint(1,4))]
+            ms.append({"id":key+"m%02d"%n,"titre":("Point " if j==0 else "Réunion ")+pn.lower() if j<2 else "Lancement "+pn.lower(),"lieu":rnd.choice(["Bureau","Visio","Sur place","Arena"]),"date":iso(date),"projetId":pid,"motsCles":[pn.split()[0].lower()],
+              "participants":[{"prenom":"Erwan","nom":"Huguet","role":poste}]+[{"prenom":w[0],"nom":w[1],"role":w[2]} for w in who],
+              "status":"brouillon" if fut else "synthese","valide":not fut,"envoye":not fut,"consentement":True,"dur":rnd.randint(20,70)*60,"txt":"Transcription de démonstration.",
+              "synthese":"" if fut else "Point d'étape sur « "+pn+" » : décisions prises et prochaines actions réparties.","points":[] if fut else ["Avancement de « "+pn+" »"],"decisions":[],"todo":todos});n+=1
+    hub=[{"id":key+"-u%d"%i,"hub":True,"prenom":w[0],"nom":w[1],"poste":w[2],"rang":w[3],"entreprise":hubname,"email":w[4],"tel":"","linkedin":""} for i,w in enumerate(people)]
+    team=[{"id":x["id"],"projets":[salles[i%len(salles)][0]]} for i,x in enumerate(hub)]
+    acc={"id":"account","prenom":"Erwan","nom":"Huguet","poste":poste,"entreprise":hubname,"adresse":"Les Sables-d'Olonne (85)","emails":[mail],"tels":["06 12 34 56 78"],"sites":[site],"socials":{},"team":team}
+    return {"gen":iso(NOW),"projects":pr,"meetings":ms,"account":acc,"hubTeam":hub}
+
+miam=make_hub("miam","Comptoir du Miam","Associé","Conseil et développement",
+  [("c-cuis","Cuisine","#ef476f"),("c-salle","Salle et service","#f78c6b"),("c-event","Événements privés","#ffd166"),("c-four","Fournisseurs","#06d6a0"),("c-com","Communication","#118ab2"),("c-adm","Administratif","#8d99ae")],
+  [("c-carte","Carte d'hiver","#ffadad","c-cuis"),("c-recru","Recrutement salle","#ffd6a5","c-salle"),("c-soiree","Soirée privatisée","#fdffb6","c-event"),("c-traiteur","Traiteur","#caffbf","c-event"),
+   ("c-vip","Espace VIP","#9bf6ff","c-event"),("c-m24","Match du 24 janvier","#a0c4ff","c-event"),("c-maree","Marée du port","#bdb2ff","c-four"),("c-reseaux","Réseaux sociaux clients","#ffc6ff","c-com"),("c-site","Site internet client","#e2ece9","c-com"),("c-compta","Compta et administratif","#dee2ff","c-adm")],
+  [("Claire","Dubois","Directrice artistique","Dirigeant","c.dubois@comptoirdumiam.fr"),("Nicolas","Petit","Responsable de salle","Manager","n.petit@comptoirdumiam.fr"),("Inès","Morin","Cheffe de cuisine","Manager","ines@comptoirdumiam.fr"),("Hugo","Lambert","Serveur","Salarié","hugo@comptoirdumiam.fr")],
+  "erwan@comptoirdumiam.fr","https://www.comptoirdumiam.fr",11)
+asf=make_hub("asf","All Star Festival","Président","Président de l'association",
+  [("f-prog","Programmation","#7209b7"),("f-bill","Billetterie festival","#f72585"),("f-secu","Sécurité et logistique","#4361ee"),("f-part","Partenaires","#fb8500"),("f-benev","Bénévoles","#8ac926"),("f-com","Communication","#4cc9f0")],
+  [("f-tete","Tête d'affiche","#e0aaff","f-prog"),("f-scene","Scène et régie","#cdb4db","f-prog"),("f-early","Early bird","#ffafcc","f-bill"),("f-arena","Arena des Sables","#a2d2ff","f-secu"),("f-tle","Trichet Loué Energies","#ffb4a2","f-part"),
+   ("f-rca","Radio RCA","#e5989b","f-part"),("f-miam","Comptoir du Miam","#ffd6a5","f-part"),("f-buvette","Pôle buvette","#d8f3dc","f-benev"),("f-reseaux","Réseaux sociaux clients","#bde0fe","f-com"),("f-lsvb","LSVB","#06d6a0","f-part")],
+  [("Paul","Martin","Billetterie","Manager","paul@allstarfestival.fr"),("Sarah","Leroy","Programmatrice","Manager","sarah@allstarfestival.fr"),("Vincent","Morel","Sécurité","Salarié","v.morel@securiouest.fr"),("Julie","Moreau","Trésorière","Administrateur","julie@allstarfestival.fr")],
+  "contact@allstarfestival.fr","https://www.allstarfestival.fr",23)
+
 HUBS = {
  "hs": {"ctx": {"org":"demo-hs","hub":"Holy Shape","rang":"Dirigeant","poste":"Gérant"}, "data": hs},
  "lsvb": {"ctx": {"org":"demo-lsvb","hub":"Les Sables Vendée Basket","rang":"Administrateur","poste":"Responsable organisation des matchs"}, "data": lsvb},
+ "miam": {"ctx": {"org":"demo-miam","hub":"Comptoir du Miam","rang":"Associé","poste":"Conseil et développement"}, "data": miam},
+ "asf": {"ctx": {"org":"demo-asf","hub":"All Star Festival","rang":"Président","poste":"Président de l'association"}, "data": asf},
 }
 out = "window.DEMO_HUBS=" + json.dumps(HUBS, ensure_ascii=False) + ";\n"
 open("/home/claude/maquette/demo-data.js", "w", encoding="utf-8").write(out)

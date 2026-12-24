@@ -741,6 +741,18 @@ body.fabnear #fab,#fab:hover{height:56px!important;width:36px!important;border-r
 .mform{display:grid;gap:10px}.mform label{display:grid;gap:4px;font-weight:600;font-size:14px}
 .rlist{display:grid;gap:8px}.rule{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px}.rule .ri{font-size:20px}.rule .t{flex:1;display:grid;min-width:0}.rule small{color:var(--mute);font-size:12.5px}.rule .x{width:34px;height:34px;min-height:0;border-radius:50%}
 </style>""")
+rep("</style>", """
+.univ .ohub.sr .olbl{transform:translateX(-82%)}.univ .ohub.sl .olbl{transform:translateX(-18%)}
+.univ .zap.far{stroke:#c4b5fd;opacity:.35;stroke-dasharray:3 6;animation:zapd 2.4s linear infinite}
+/* Transition entre hubs */
+.univ.leaving .ohub:not(.target),.univ.leaving .zap{opacity:0;transition:opacity .4s}
+.univ .ohub.target{opacity:1;filter:none;z-index:9}
+.univ .ohub.target .ocore{animation:ojump 1s ease-in forwards}
+@keyframes ojump{to{transform:translate(-50%,-50%) scale(5);box-shadow:0 0 80px 30px color-mix(in srgb,var(--hc) 60%,transparent)}}
+body.hubEntering header{animation:hfade 1.3s ease}@keyframes hfade{from{opacity:0}}
+/* Le bouton menu reste au-dessus des listes déroulantes */
+#fab{z-index:45!important}
+</style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")
 ext += "\n$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';\n"

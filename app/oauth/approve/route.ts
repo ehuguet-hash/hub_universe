@@ -14,7 +14,10 @@ export async function POST(req: NextRequest) {
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.redirect(new URL("/connexion", req.url), 303);
-  const { data: code, error } = await supabase.rpc("mcp_issue_code", { p_challenge: g("code_challenge"), p_redirect: redirect, p_client: g("client_id") });
+  const org = g("org");
+  if (!/^[0-9a-f-]{36}$/i.test(org)) { back.searchParams.set("error", "access_denied"); return NextResponse.redirect(back, 303); }
+  const qui = ["Claude", "ChatGPT"].includes(g("qui")) ? g("qui") : "IA";
+  const { data: code, error } = await supabase.rpc("mcp_issue_code", { p_challenge: g("code_challenge"), p_redirect: redirect, p_client: qui, p_org: org });
   if (error || !code) { back.searchParams.set("error", "server_error"); return NextResponse.redirect(back, 303); }
   back.searchParams.set("code", String(code));
   return NextResponse.redirect(back, 303);

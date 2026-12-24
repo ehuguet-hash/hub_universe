@@ -19,8 +19,11 @@ export default async function Authorize({ searchParams }: { searchParams: SP }) 
   if (!user) redirect("/connexion?next=" + encodeURIComponent(here));
   const host = new URL(redirectUri).hostname.replace(/^www\./, "");
   const qui = /claude/.test(host) ? "Claude" : /chatgpt|openai/.test(host) ? "ChatGPT" : "Votre assistant IA";
-  const { data: hubs } = await supabase.from("memberships").select("organizations(nom)").eq("user_id", user!.id);
-  const noms = (hubs || []).map((h) => (h.organizations as unknown as { nom: string } | null)?.nom).filter(Boolean);
+  const { data: hubs } = await supabase.from("memberships").select("org_id, organizations(nom)").eq("user_id", user!.id).order("created_at");
+  const L = (hubs || []).map((h) => ({ id: h.org_id as string, nom: (h.organizations as unknown as { nom: string } | null)?.nom || "Hub" }));
+  // le hub vient de l'adresse du connecteur (…/mcp/<hub>) quand l'IA la transmet
+  const fromRes = ((q.resource || "").match(/\/mcp\/([0-9a-f-]{36})/i) || [])[1] || q.hub || "";
+  const pre = L.find((h) => h.id === fromRes)?.id || L[0]?.id || "";
   const hidden = (k: string) => <input type="hidden" name={k} value={q[k] || ""} />;
   return (
     <main className="wrap" style={{ maxWidth: 520 }}>
@@ -35,10 +38,19 @@ export default async function Authorize({ searchParams }: { searchParams: SP }) 
         <span>✓ lire vos réunions, synthèses et décisions</span>
         <span>✓ lire vos tâches, vos salles et projets, vos contacts</span>
         <span>✓ ajouter des tâches à vos réunions</span>
-        <p className="sub" style={{ margin: "6px 0 0" }}>Hubs concernés : {noms.length ? noms.join(", ") : "aucun pour l'instant"}. Rien n'est supprimé, et vous pouvez retirer cet accès à tout moment dans Paramètres.</p>
+        <p className="sub" style={{ margin: "6px 0 0" }}>Uniquement dans le hub choisi ci-dessous : une connexion IA par hub. Rien n'est supprimé, et vous pouvez retirer cet accès à tout moment dans Paramètres.</p>
       </div>
       <form method="post" action="/oauth/approve" style={{ display: "grid", gap: 10 }}>
         {hidden("redirect_uri")}{hidden("state")}{hidden("code_challenge")}{hidden("client_id")}
+        <input type="hidden" name="qui" value={qui} />
+        <div className="card" style={{ gap: 8 }}>
+          <strong>Hub à connecter</strong>
+          {L.length ? L.map((h) => (
+            <label key={h.id} style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 16 }}>
+              <input type="radio" name="org" value={h.id} defaultChecked={h.id === pre} style={{ width: 20, height: 20 }} /> {h.nom}
+            </label>
+          )) : <p className="sub">Vous n&apos;avez pas encore de hub.</p>}
+        </div>
         <button className="btn solid" name="decision" value="ok" type="submit">Autoriser</button>
         <button className="btn" name="decision" value="non" type="submit">Refuser</button>
       </form>

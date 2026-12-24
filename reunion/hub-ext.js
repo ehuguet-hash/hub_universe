@@ -2166,7 +2166,7 @@ function connectSheet(k){
       h('div',{class:'aitabs'},...T.opts.map(([id,l])=>h('button',{type:'button','aria-pressed':String(cur===id),style:'--ac:#1f9d63',onclick:()=>{cur=id;draw()}},h('i'),h('span',{text:l})))),
       h('small',{class:'sub',text:(T.opts.find(o=>o[0]===cur)||[])[2]||''}),
       h('ol',{class:'tuto'},...T.steps.map(x=>h('li',{text:x}))));
-    if(k==='ia'){const url='https://www.hub-universe.fr/mcp';body.append(h('div',{class:'lrow'},h('input',{value:url,readOnly:true,'aria-label':'Adresse du connecteur'}),h('button',{type:'button',class:'btn sm',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(url)}catch(e){}toast('Adresse copiée')}})))}
+    if(k==='ia'){const url='https://www.hub-universe.fr/mcp/'+(HUB.demo?'votre-hub':HUB.org);body.append(h('div',{class:'lrow'},h('input',{value:url,readOnly:true,'aria-label':'Adresse du connecteur'}),h('button',{type:'button',class:'btn sm',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(url)}catch(e){}toast('Adresse copiée')}})))}
     if(k==='mail'&&cur!=='outlook'){const adr=slug(HUB.hub||'hub')+'@in.hub-universe.fr';body.append(h('div',{class:'lrow'},h('input',{value:adr,readOnly:true,'aria-label':'Adresse de transfert'}),h('button',{type:'button',class:'btn sm',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(adr)}catch(e){}toast('Adresse copiée')}})))}
     if(k==='agenda'&&(cur==='icloud'||cur==='ical'))body.append(h('input',{type:'url',placeholder:'Collez le lien de votre agenda (webcal:// ou https://…ics)',id:'cnLink'}));
   };
@@ -2535,4 +2535,29 @@ mailConnect=mailConnect103;
   if(b||guests(m).length)d.before(row)}}
 /* Connecteur IA : retirer l'accès */
 {const _cs2=connectSheet;connectSheet=function(k){_cs2(k);if(k!=='ia'||!A.aiConn)return;const b=document.querySelector('.cnsheet');if(!b)return;
-  b.append(h('button',{type:'button',class:'btn sm',style:'justify-self:start',text:'Retirer l\'accès de mes IA',onclick:async()=>{if(!HUB.demo){try{const r=await fetch('/api/oauth/revoke',{method:'POST'});if(!r.ok)throw 0}catch(e){toast('Impossible pour le moment');return}}const a={...A};delete a.aiConn;saveAcct(a);document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();toast('Accès retiré : vos IA ne voient plus votre hub');if(view==='params')renderParams()}}))}}
+  b.append(h('button',{type:'button',class:'btn sm',style:'justify-self:start',text:'Retirer l\'accès de mes IA',onclick:async()=>{if(!HUB.demo){try{const r=await fetch('/api/oauth/revoke',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({org:HUB.org})});if(!r.ok)throw 0}catch(e){toast('Impossible pour le moment');return}}const a={...A};delete a.aiConn;saveAcct(a);document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();toast('Accès retiré : vos IA ne voient plus votre hub');if(view==='params')renderParams()}}))}}
+
+/* Connecteur IA : une connexion par hub ; le bouton du bas affiche l'IA connectée */
+const aiNames=()=>[...new Set([...(HUB.ai||[]),...(A.aiConn&&A.aiConn.l?[A.aiConn.l]:[])])].filter(Boolean);
+function drawAiBtn(){const b=document.querySelector('.aiBtn');if(!b)return;const L=aiNames();b.textContent='';
+  if(L.length){b.classList.add('on');b.append(h('span',{class:'aidot'}),h('span',{text:L.join(' · ')+' connecté'+(L.length>1?'s':'')}))}else{b.classList.remove('on');b.append(h('span',{text:'✨'}),h('span',{text:'Connecter mon IA'}))}}
+function aiLinked(){const L=aiNames();
+  const body=h('div',{class:'cnsheet'},h('p',{class:'sub',style:'margin:0',text:L.join(' et ')+' '+(L.length>1?'ont':'a')+' accès à « '+(HUB.hub||'')+' » : réunions, tâches, salles et contacts de ce hub uniquement. Chaque membre connecte sa propre IA : personne d\'autre ne peut utiliser la vôtre.'}),
+    h('div',{class:'cnhub',text:'💡 Essayez : « Quelles sont mes tâches en retard ? », « Résume ma dernière réunion », « Ajoute une tâche pour Paul ».'}),
+    h('div',{class:'row'},h('a',{class:'btn solid',href:/chatgpt/i.test(L[0]||'')?'https://chatgpt.com/':'https://claude.ai/new',target:'_blank',rel:'noopener',text:'Ouvrir '+(L[0]||'Claude')+' ↗'}),
+      h('button',{type:'button',class:'btn',text:'Connecter une autre IA',onclick:()=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();connectSheet('ia')}})),
+    h('button',{type:'button',class:'btn sm',style:'justify-self:start',text:'Retirer l\'accès à ce hub',onclick:async()=>{if(!HUB.demo){try{const r=await fetch('/api/oauth/revoke',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({org:HUB.org})});if(!r.ok)throw 0}catch(e){toast('Impossible pour le moment');return}}HUB.ai=[];const a={...A};delete a.aiConn;saveAcct(a);document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();drawAiBtn();toast('Accès retiré pour ce hub')}}));
+  popup('✨ '+L.join(' · ')+' · '+(HUB.hub||''),body,()=>{},'Fermer');}
+{const b=document.querySelector('.aiBtn');if(b){const n=b.cloneNode(false);b.replaceWith(n);n.addEventListener('click',()=>aiNames().length?aiLinked():connectSheet('ia'))}drawAiBtn()}
+{const _sa=saveAcct;saveAcct=function(a){_sa(a);try{drawAiBtn()}catch(e){}}}
+
+/* Contacts : « Partager vos N contacts ? » avant l'import */
+{const _add=addContacts;
+  addContacts=function(list){if(!list||!list.length){toast('Aucun contact trouvé');return}
+    const key=c=>(c.emails&&c.emails[0])||((c.tels&&c.tels[0])||'').replace(/\D/g,'').slice(-9);
+    const have=new Set(Object.values(CT).flatMap(x=>[...(x.emails||[]),...(x.tels||[]).map(t=>t.replace(/\D/g,'').slice(-9))]));
+    const nouv=list.filter(c=>!have.has(key(c))).length;
+    const body=h('div',{class:'shr'},h('div',{class:'shrn'},h('b',{text:String(list.length)}),h('span',{text:'contact'+(list.length>1?'s':'')+' dans votre téléphone'})),
+      h('p',{class:'sub',style:'margin:0;text-align:center',text:(nouv<list.length?(list.length-nouv)+' déjà présent'+(list.length-nouv>1?'s':'')+', '+nouv+' nouveau'+(nouv>1?'x':'')+'. ':'')+'Ils restent privés : seul vous les voyez dans « '+(HUB.hub||'')+' ». Les fiches pro se complètent avec l\'annuaire officiel des entreprises.'}));
+    popup('Partager vos contacts ?',body,()=>{_add(list)},'Partager '+list.length+' contact'+(list.length>1?'s':''));
+  }}

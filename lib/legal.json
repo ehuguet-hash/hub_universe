@@ -1,7 +1,7 @@
 {
  "mentions": {"titre":"Mentions légales","maj":"24 décembre 2026","sections":[
   ["Éditeur","Hub Universe est édité par Holy Shape, entreprise individuelle d'Erwan Huguet, Les Sables-d'Olonne (85), France. SIRET : [à compléter]. Directeur de la publication : Erwan Huguet. Contact : contact@hub-universe.fr."],
-  ["Hébergement","Site et application : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis. Base de données : Supabase Inc. (région d'hébergement : [à confirmer, Union européenne recommandée])."],
+  ["Hébergement","Site et application : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis. Base de données : Supabase Inc., hébergée dans l'Union européenne (région eu-west)."],
   ["Propriété intellectuelle","La marque Hub Universe, le site, l'application, leurs textes, visuels et logiciels sont protégés. Toute reproduction sans accord écrit est interdite. Les contenus déposés par les utilisateurs restent leur propriété."],
   ["Signaler un contenu","Pour signaler un contenu illicite : contact@hub-universe.fr, en précisant l'adresse de la page et le motif."]]},
  "cgu": {"titre":"Conditions générales d'utilisation","maj":"24 décembre 2026","sections":[

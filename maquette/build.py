@@ -5,11 +5,13 @@ tpl=json.loads(src[src.index('= ')+2:src.rindex(';\nexport')])
 ctx={"org":"demo","hub":"Holy Shape","uid":"demo","prenom":"Erwan","nom":"Huguet","poste":"Gérant","rang":"Dirigeant","admin":True,"rangs":["Dirigeant","Administrateur","Manager","Salarié"],"email":"erwan@holyshape.fr","tel":"06 12 34 56 78","linkedin":"",
  "team":[{"id":"u-emma","hub":True,"prenom":"Emma","nom":"Guibert","poste":"Responsable communication","rang":"Manager","entreprise":"Holy Shape","email":"communication@lsvb.fr","tel":"","linkedin":""},
          {"id":"u-paul","hub":True,"prenom":"Paul","nom":"Martin","poste":"Chargé billetterie","rang":"Salarié","entreprise":"Holy Shape","email":"","tel":"06 98 76 54 32","linkedin":""}]}
-boot='<script src="demo-data.js"></script><script>window.HUB='+json.dumps(ctx,ensure_ascii=False)+';HUB.team=(window.DEMO&&DEMO.hubTeam)||HUB.team;</script><script src="demo-shim.js"></script>'
-nav='<nav class="hubnav"><a href="hubs.html">Mes hubs</a><a href="equipe.html">Équipe</a></nav>'
+data=open('/home/claude/maquette/demo-data.js',encoding='utf-8').read().replace('</','<\\/')
+shim=open('/home/claude/maquette/demo-shim.js',encoding='utf-8').read()
+boot='<script>'+data+'</script><script>window.HUB='+json.dumps(ctx,ensure_ascii=False)+';</script><script>'+shim+'</script>'
+nav='<nav class="hubnav"><a href="hubs.html">Mes hubs</a><a href="equipe.html" id="navTeam">Équipe</a></nav>'
 html=tpl.replace('<!--HUB_BOOT-->',boot).replace('<!--HUB_NAV-->',nav)
 html=html.replace('href="/deconnexion"','href="connexion.html"').replace('href="/app"','href="hubs.html"')
-html=html.replace("$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';","$('mTeamLink').href='equipe.html';")
+html=html.replace("$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';","$('mTeamLink').href='equipe.html?hub='+(HUB.key||'hs');document.getElementById('navTeam').href='equipe.html?hub='+(HUB.key||'hs');document.title=HUB.hub+' — maquette';")
 html=html.replace("'/vendor/xlsx-0.18.5.min.js'","'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'")
 html=re.sub(r'<meta name="claude:search"[^>]*>','',html)
 html=html.replace('<title>Hub Universe</title>','<title>Hub Universe — réunions (maquette)</title>\n<meta name="claude:search" content="Maquette de l\'application de réunion Hub Universe avec des données de démonstration : gros bouton micro, univers de planètes pour les salles et projets, tâches avec progression, fiche entreprise et équipes.">',1)

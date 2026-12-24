@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette Hub Universe</title>
+<meta name="claude:search" content="Maquette cliquable de l'application Hub Universe, en plein écran ou côte à côte sur ordinateur et sur téléphone. On choisit un écran (connexion, mes hubs, réunions, univers de planètes, tâches, mon compte, équipe) et on navigue dans l'application avec des données de démonstration, sans rien enregistrer. Une flèche en haut replie la barre de commandes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1ef,#0d0f0e);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5b605d,#a3a8a5);--card:light-dark(#fff,#171a18);--line:light-dark(#dfe3e0,#2a2e2c);--mint:#b8f5d0;--dark:#111}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
+h1{font:700 clamp(20px,3vw,28px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0;letter-spacing:-.02em}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bar{flex:none;background:var(--bg);border-bottom:1px solid var(--line);overflow:hidden;max-height:400px;transition:max-height .3s ease}
+.folded .bar{max-height:0;border-bottom:0}
+.bar .in{max-width:1500px;margin:0 auto;padding:12px 20px 14px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.bar p{margin:2px 0 0;color:var(--mute);font-size:13px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills button{min-height:38px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:14px}
+.pills button[aria-pressed=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
+:root:not([data-theme=light]) .pills button[aria-pressed=true]{background:light-dark(var(--dark),var(--mint));color:light-dark(#fff,#0b0b0b);border-color:light-dark(var(--dark),var(--mint))}
+.sep{flex:1}
+.fold{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:20;width:64px;height:22px;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;background:var(--card);cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:0}
+.fold svg{transition:transform .3s}.folded .fold svg{transform:rotate(180deg)}
+.fold:focus-visible{outline:2px solid var(--ink)}
+</style>
+<button class="fold" id="fold" type="button" aria-label="Replier la barre du haut" aria-expanded="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+<div class="bar" id="bar"><div class="in">
+  <div><h1>Maquette Hub Universe</h1><p>Données de démonstration : rien n'est enregistré en ligne.</p></div>
+  <span class="sep"></span>
+  <div class="pills" id="screens" role="group" aria-label="Écran"></div>
+  <div class="pills" id="views" role="group" aria-label="Affichage"></div>
+</div></div>
+
+<style>
+.area{flex:1 1 auto;position:relative;overflow:auto}
+.full{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;display:block}
+.stage{max-width:1500px;margin:0 auto;padding:24px 20px 60px;display:flex;gap:32px;align-items:flex-start;justify-content:center}
+.v-full .stage,.v-d .ph,.v-m .dk{display:none}
+.area:not(.v-full) .full{display:none}
+.dk{flex:1 1 auto;max-width:1100px}
+.dk .chrome{background:light-dark(#e3e6e4,#222624);border-radius:14px 14px 0 0;padding:10px 14px;display:flex;gap:8px;align-items:center}
+.dk .chrome i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.dk .chrome i:nth-child(2){background:#febc2e}.dk .chrome i:nth-child(3){background:#28c840}
+.dk .url{flex:1;margin-left:10px;background:var(--card);border-radius:8px;padding:5px 12px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk .vp{position:relative;overflow:hidden;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.12)}
+.dk iframe{position:absolute;top:0;left:0;width:1280px;height:800px;border:0;transform-origin:0 0}
+.ph{flex:none;width:410px;display:grid;justify-items:center;gap:10px}
+.ph .body{width:410px;height:864px;border-radius:56px;background:#0b0b0b;padding:10px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.ph iframe{width:390px;height:844px;border:0;border-radius:46px;background:#fff;display:block}
+.cap{font-size:13px;color:var(--mute);text-align:center}
+@media(max-width:1100px){.stage{flex-direction:column;align-items:center}.dk{width:100%}}
+@media(max-width:440px){.ph,.ph .body{width:100%}.ph .body{height:auto;aspect-ratio:410/864;border-radius:40px}.ph iframe{width:100%;height:100%;border-radius:32px}}
+</style>
+<div class="area v-full" id="area">
+  <iframe class="full" id="ff" title="Hub Universe en plein écran"></iframe>
+  <div class="stage">
+    <section class="dk" aria-label="Ordinateur">
+      <div class="chrome"><i></i><i></i><i></i><span class="url" id="url">www.hub-universe.fr</span></div>
+      <div class="vp" id="vp"><iframe id="fd" title="Hub Universe sur ordinateur"></iframe></div>
+      <p class="cap">Ordinateur · 1280 × 800</p>
+    </section>
+    <section class="ph" aria-label="Téléphone">
+      <div class="body"><iframe id="fm" title="Hub Universe sur téléphone"></iframe></div>
+      <p class="cap">Téléphone · 390 × 844</p>
+    </section>
+  </div>
+</div>
+
+<script>
+{
+  const SCREENS=[
+    {id:'connexion',l:'Connexion',f:'connexion.html',u:'www.hub-universe.fr/connexion'},
+    {id:'hubs',l:'Mes hubs',f:'hubs.html',u:'www.hub-universe.fr/app'},
+    {id:'reunions',l:'Réunions',f:'app.html',u:'www.hub-universe.fr/app/hub/…'},
+    {id:'univers',l:'Mon univers',f:'app.html',u:'www.hub-universe.fr/app/hub/…',open:'univ'},
+    {id:'taches',l:'Mes tâches',f:'app.html',u:'www.hub-universe.fr/app/hub/…',open:'acts'},
+    {id:'compte',l:'Mon compte',f:'app.html',u:'www.hub-universe.fr/app/hub/…',open:'acct'},
+    {id:'desk',l:'Mon desk',f:'app.html',u:'www.hub-universe.fr/app/hub/…',open:'desk'},
+    {id:'equipe',l:'Équipe du hub',f:'equipe.html',u:'www.hub-universe.fr/app/hub/…/equipe'}
+  ];
+  const VIEWS=[{id:'full',l:'Plein écran'},{id:'both',l:'Ordinateur et téléphone'},{id:'d',l:'Ordinateur'},{id:'m',l:'Téléphone'}];
+  const ff=document.getElementById('ff'),fd=document.getElementById('fd'),fm=document.getElementById('fm'),vp=document.getElementById('vp'),area=document.getElementById('area'),fold=document.getElementById('fold');
+  const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  let cur='reunions',view=get('mq.view')||'full';
+  if(!VIEWS.some(x=>x.id===view))view='full';
+  const frames=()=>view==='full'?[ff]:view==='d'?[fd]:view==='m'?[fm]:[fd,fm];
+  const pills=(el,list,val,onPick)=>{el.innerHTML=list.map(x=>'<button type="button" data-id="'+x.id+'" aria-pressed="'+(x.id===val)+'">'+x.l+'</button>').join('');el.onclick=e=>{const b=e.target.closest('button');if(b)onPick(b.dataset.id)}};
+  function openIn(fr,s){
+    fr.onload=()=>{if(!s.open)return;try{const doc=fr.contentDocument;let n=0;const t=setInterval(()=>{const fab=doc.getElementById('fab'),tile=doc.querySelector('#v-menu [data-go="'+s.open+'"]');if(fab&&tile){fab.click();setTimeout(()=>tile.click(),200);clearInterval(t)}if(++n>30)clearInterval(t)},100)}catch(e){}};
+    fr.src=s.f+'?v='+Date.now();
+  }
+  function fit(){if(!vp.clientWidth)return;const k=vp.clientWidth/1280;fd.style.transform='scale('+k+')';vp.style.height=(800*k)+'px'}
+  function draw(){
+    pills(document.getElementById('screens'),SCREENS,cur,v=>{cur=v;draw();load()});
+    pills(document.getElementById('views'),VIEWS,view,v=>{view=v;set('mq.view',v);draw();load()});
+    area.className='area v-'+view;
+    document.getElementById('url').textContent=SCREENS.find(x=>x.id===cur).u;
+    requestAnimationFrame(fit);
+  }
+  function load(){const s=SCREENS.find(x=>x.id===cur);frames().forEach(fr=>openIn(fr,s));try{history.replaceState(null,'','#'+cur)}catch(e){}}
+  function setFold(on){document.body.classList.toggle('folded',on);fold.setAttribute('aria-expanded',String(!on));fold.setAttribute('aria-label',on?'Afficher la barre du haut':'Replier la barre du haut');set('mq.fold',on?'1':'0');setTimeout(fit,320)}
+  fold.addEventListener('click',()=>setFold(!document.body.classList.contains('folded')));
+  const h=location.hash.slice(1);if(SCREENS.some(x=>x.id===h))cur=h;
+  addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==cur&&SCREENS.some(x=>x.id===v)){cur=v;draw();load()}});
+  const ro=new ResizeObserver(fit);ro.observe(vp);
+  setFold(get('mq.fold')==='1');
+  draw();load();
+}
+</script>
+</body>
+</html>

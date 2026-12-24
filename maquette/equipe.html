@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="site.css"><title>Équipe du hub (maquette)</title><style>select{width:auto;min-height:38px;padding:6px 10px;font-size:14px;font-weight:600}</style></head><body>
+<main class="wrap">
+  <div class="top"><a href="hubs.html">‹ Mes hubs</a><a href="app.html" class="toApp">Réunions ›</a></div>
+  <div class="hub" style="box-shadow:none"><span class="av" id="hAv" style="background:#b8f5d0;width:56px;height:56px;font-size:19px">HS</span><span class="t"><b id="hNom" style="font-size:22px;font-family:'Space Grotesk',sans-serif">Holy Shape</b><small id="hSub">Entreprise · SIRET 518 184 833 00006</small></span></div>
+  <a class="btn solid toApp" href="app.html" id="openApp">Ouvrir les réunions de Holy Shape</a>
+  <div class="card">
+    <h3 id="mCount">Membres · 3</h3>
+    <p class="sub">Choisissez le rang de chacun : Dirigeant et Administrateur peuvent inviter et gérer le hub. « + Ajouter un rang » crée un rang à vous (il sert aussi d'étiquette de recherche).</p>
+    <div id="members"></div>
+  </div>
+  <form class="card" onsubmit="event.preventDefault()"><h3>Nom du hub</h3><div class="row" style="flex-wrap:nowrap"><input id="hubnom" value="Holy Shape"><button class="btn sm solid">Enregistrer</button></div></form>
+  <div class="card"><h3 id="invT">Inviter dans Holy Shape</h3><p class="sub">Envoyez le lien par WhatsApp, SMS ou mail : la personne crée son compte et entre directement dans ce hub.</p>
+    <div class="mono">https://www.hub-universe.fr/invitation/3f9c2a1b7e6d…</div>
+    <button class="btn solid" type="button">Partager le lien</button>
+    <div class="share"><a class="btn sm" style="width:100%">WhatsApp</a><a class="btn sm" style="width:100%">SMS</a><a class="btn sm" style="width:100%">E-mail</a><button class="btn sm" style="width:100%" type="button">Copier</button></div>
+    <p class="sub">Lien valable 14 jours.</p></div>
+  <a class="btn" href="connexion.html">Se déconnecter</a>
+  <p class="sub">Données de démonstration.</p>
+</main>
+<script>
+{
+  const rangs=['Dirigeant','Administrateur','Manager','Salarié'];
+  const HUBS={
+    hs:{nom:'Holy Shape',ini:'HS',c:'#b8f5d0',sub:'Entreprise · SIRET 518 184 833 00006',ms:[['Erwan Huguet','Gérant','Dirigeant'],['Emma Guibert','Responsable communication','Manager'],['Paul Martin','Chargé billetterie','Salarié']]},
+    lsvb:{nom:'Les Sables Vendée Basket',ini:'LS',c:'#a0c4ff',sub:'Association · RNA W853001654',ms:[['Julie Moreau','Présidente','Dirigeant'],['Erwan Huguet','Responsable organisation des matchs','Administrateur'],['Karim Benali','Pilote pôle accueil','Manager'],['Léa Rousseau','Pilote service VIP','Manager'],['Thomas Girard','Responsable LSVB TV','Salarié']]}
+  };
+  const key=new URLSearchParams(location.search).get('hub')==='lsvb'?'lsvb':'hs',H=HUBS[key],ms=H.ms;
+  document.getElementById('hNom').textContent=H.nom;document.getElementById('hAv').textContent=H.ini;document.getElementById('hAv').style.background=H.c;document.getElementById('hSub').textContent=H.sub;
+  document.getElementById('hubnom').value=H.nom;document.getElementById('invT').textContent='Inviter dans '+H.nom;document.getElementById('openApp').textContent='Ouvrir les réunions de '+H.nom;
+  document.getElementById('mCount').textContent='Membres · '+ms.length;document.title='Équipe — '+H.nom+' (maquette)';
+  document.querySelectorAll('.toApp').forEach(a=>a.href='app.html?hub='+key);
+  const ini=s=>s.split(' ').map(w=>w[0]).join('').slice(0,2);
+  const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  const draw=()=>{document.getElementById('members').innerHTML=ms.map((m,i)=>'<div class="member" style="margin-top:12px"><span class="av sm">'+ini(m[0])+'</span><span class="t"><span>'+esc(m[0])+(m[0]==='Erwan Huguet'?' (vous)':'')+'</span><small>'+esc(m[1])+'</small></span><select data-i="'+i+'" aria-label="Rang">'+rangs.map(r=>'<option'+(r===m[2]?' selected':'')+'>'+esc(r)+'</option>').join('')+'<option value="__add">+ Ajouter un rang…</option></select></div>').join('')};
+  document.getElementById('members').addEventListener('change',e=>{const s=e.target;if(s.value==='__add'){const v=window.prompt?null:null;const n=document.createElement('input');n.placeholder='Nouveau rang';n.style.cssText='min-height:38px;width:140px';s.replaceWith(n);n.focus();n.addEventListener('change',()=>{if(n.value.trim()){rangs.push(n.value.trim());ms[s.dataset.i][2]=n.value.trim()}draw()})}else ms[s.dataset.i][2]=s.value});
+  draw();
+}
+</script></body></html>

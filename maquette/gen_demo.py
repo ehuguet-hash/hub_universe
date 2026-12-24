@@ -179,7 +179,39 @@ account = {"id": "account", "prenom": "Erwan", "nom": "Huguet", "poste": "Géran
            "sites": ["https://www.holyshape.fr"], "socials": {"linkedin": "https://www.linkedin.com/in/erwan-huguet"},
            "team": team + [{"id": t["id"], "projets": TID[t["id"]][9]} for t in team_hub]}
 
-out = "window.DEMO=" + json.dumps({"gen": iso(NOW),"projects": projects, "meetings": meetings, "account": account, "hubTeam": team_hub}, ensure_ascii=False) + ";\n"
+hs = {"gen": iso(NOW), "projects": projects, "meetings": meetings, "account": account, "hubTeam": team_hub}
+
+# ---------- Hub LSVB (Les Sables Vendée Basket) : vu depuis le club ----------
+L_SALLES = [("l-matchs","Matchs à domicile","#06d6a0"),("l-vip","Espace VIP","#ffd166"),("l-benev","Bénévoles","#8ac926"),("l-tv","LSVB TV","#4cc9f0"),("l-part","Partenaires","#fb8500"),("l-club","Vie du club","#9d4edd")]
+L_PROJ = [("l-m10","Match du 10 janvier","#a0c4ff","l-matchs"),("l-m24","Match du 24 janvier","#bdb2ff","l-matchs"),("l-traiteur","Traiteur","#ffe5a3","l-vip"),("l-badges","Accueil partenaires","#ffd6a5","l-vip"),
+          ("l-pilotes","Pilotes de pôles","#caffbf","l-benev"),("l-buvette","Pôle buvette","#d8f3dc","l-benev"),("l-hudl","Caméra et régie","#a2d2ff","l-tv"),("l-tle","Trichet Loué Energies","#ffb4a2","l-part"),("l-rca","Radio RCA","#e5989b","l-part"),("l-ag","Assemblée générale","#cdb4db","l-club")]
+remap = {"p-match10":"l-m10","p-match24":"l-m24","p-vip":"l-traiteur","p-benev":"l-pilotes","p-live":"l-hudl","p-tle":"l-tle","p-rca":"l-rca"}
+lmeet = []
+for m in meetings:
+    if m["projetId"] in remap:
+        x = dict(m); x["id"] = "l" + m["id"]; x["projetId"] = remap[m["projetId"]]; lmeet.append(x)
+extra = [
+ (-40,19,"l-ag","Préparation de l'assemblée générale","Arena, club house",["me","t-julie"],["AG","club"],"Ordre du jour de l'assemblée générale et bilan financier de la saison.",["Bilan financier positif","Renouvellement de deux membres du bureau"],["AG le 30 janvier"],[("Envoyer les convocations","t-julie","","faire",True),("Préparer le rapport moral","t-julie","janvier","faire",False)]),
+ (-20,18,"l-buvette","Organisation du pôle buvette","Arena",["me","t-karim"],["buvette","bénévoles"],"Le pôle buvette manque de bras le dimanche : nouvelle rotation et terminal SumUp supplémentaire.",["Deux caisses SumUp","Rotation toutes les heures"],["Acheter un second terminal SumUp"],[("Commander le terminal SumUp","u-paul","","faire",True),("Faire la rotation des bénévoles","t-karim","","faire",False)]),
+ (-9,17,"l-badges","Accueil des partenaires au VIP","Arena, salon VIP",["me","t-lea","t-marc"],["VIP","partenaires"],"Nouveau parcours d'accueil des partenaires : badge nominatif, vestiaire, place réservée en tribune.",["Badges nominatifs","Places réservées"],[],[("Imprimer les badges de janvier","u-paul","","faire",False),("Former les hôtesses","t-lea","","faire",False)]),
+]
+for i,(d,h,pid,titre,lieu,parts,kw,syn,pts,dec,todos) in enumerate(extra):
+    date=(NOW+dt.timedelta(days=d)).replace(hour=h,minute=0)
+    lmeet.append({"id":"lx%02d"%i,"titre":titre,"lieu":lieu,"date":iso(date),"projetId":pid,"motsCles":kw,"participants":[P(p) for p in parts],"status":"synthese","valide":True,"envoye":True,"consentement":True,"dur":random.randint(20,60)*60,"txt":"Transcription de démonstration.","synthese":syn,"points":pts,"decisions":dec,"todo":[{"tache":t,"responsable":name(r),"echeance":e,"type":ty,"done":dn} for (t,r,e,ty,dn) in todos]})
+lproj = [{"id":i,"nom":n,"couleur":c,"visibilite":"public","created":iso(base+dt.timedelta(days=k))} for k,(i,n,c) in enumerate(L_SALLES)]
+lproj += [{"id":i,"nom":n,"couleur":c,"visibilite":"public","parentId":par,"created":iso(base+dt.timedelta(days=10+k))} for k,(i,n,c,par) in enumerate(L_PROJ)]
+lteam_ids = ["t-julie","t-karim","t-lea","t-thomas","t-marc","t-anne"]
+lhub = [{"id":t[0],"hub":True,"prenom":t[1],"nom":t[2],"poste":t[4],"rang":("Dirigeant" if t[0]=="t-julie" else "Manager" if t[0] in ("t-karim","t-lea") else "Salarié"),"entreprise":"Les Sables Vendée Basket","email":t[6],"tel":t[7],"linkedin":""} for t in TEAM if t[0] in ("t-julie","t-karim","t-lea","t-thomas")]
+lteam = [{"id":t[0],"prenom":t[1],"nom":t[2],"entreprise":t[3],"poste":t[4],"rang":t[5],"email":t[6],"tel":t[7],"linkedin":"","projets":["l-part"]} for t in TEAM if t[0] in ("t-marc","t-anne")]
+lteam += [{"id":t["id"],"projets":["l-matchs","l-benev"]} for t in lhub]
+laccount = {"id":"account","prenom":"Erwan","nom":"Huguet","poste":"Responsable organisation des matchs","entreprise":"Les Sables Vendée Basket","adresse":"Arena, Les Sables-d'Olonne (85)","emails":["ehuguet@lsvb.fr"],"tels":["06 12 34 56 78"],"sites":["https://www.lsvb.fr"],"socials":{"facebook":"https://www.facebook.com/lsvb","instagram":"https://www.instagram.com/lsvb"},"team":lteam}
+lsvb = {"gen": iso(NOW), "projects": lproj, "meetings": lmeet, "account": laccount, "hubTeam": lhub}
+
+HUBS = {
+ "hs": {"ctx": {"org":"demo-hs","hub":"Holy Shape","rang":"Dirigeant","poste":"Gérant"}, "data": hs},
+ "lsvb": {"ctx": {"org":"demo-lsvb","hub":"Les Sables Vendée Basket","rang":"Administrateur","poste":"Responsable organisation des matchs"}, "data": lsvb},
+}
+out = "window.DEMO_HUBS=" + json.dumps(HUBS, ensure_ascii=False) + ";\n"
 open("/home/claude/maquette/demo-data.js", "w", encoding="utf-8").write(out)
-nt = sum(len(m.get("todo", [])) for m in meetings)
-print(len(projects), "salles+projets,", len(meetings), "réunions,", nt, "tâches,", len(team) + len(team_hub), "personnes")
+for k,v in HUBS.items():
+    d=v["data"]; print(k, len(d["projects"]), "salles+projets,", len(d["meetings"]), "réunions,", sum(len(m.get("todo",[])) for m in d["meetings"]), "tâches,", len(d["account"]["team"]), "fiches équipe")

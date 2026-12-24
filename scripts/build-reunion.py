@@ -508,7 +508,7 @@ body.fabnear #fab svg{width:29px!important;height:29px!important;transform:trans
 body{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
 /* Univers : monde zoomable + fiche de planète */
 body.onUniv .univ{touch-action:none;cursor:grab}
-.univ .uworld{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform}
+.univ .uworld{position:absolute;inset:0;transform-origin:50% 50%}
 .univ .uworld.anim{transition:transform .65s cubic-bezier(.2,.8,.2,1)}
 .univ .mlbl{display:none;position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;font:600 6px Inter,sans-serif;font-style:normal;color:#e6fff4;background:rgba(6,16,12,.7);padding:1px 4px;border-radius:4px;white-space:nowrap}
 .univ .planet.focus .mlbl{display:block}
@@ -744,6 +744,10 @@ body.fabnear #fab,#fab:hover{height:56px!important;width:36px!important;border-r
 rep("</style>", """
 .univ .ohub{left:50%!important;top:50%!important;will-change:transform}.univ .ohub.sr .olbl{transform:translateX(-82%)}.univ .ohub.sl .olbl{transform:translateX(-18%)}
 .univ .zap.far{stroke:#c4b5fd;opacity:.35;stroke-dasharray:3 6;animation:zapd 2.4s linear infinite}
+/* Fluidité : pas de flou d'arrière-plan sur les étiquettes qui bougent */
+.univ .lbl{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(6,16,12,.72)!important}
+.univ .zap{stroke-width:1.6}
+.univ .planet{will-change:auto!important}
 /* Transition entre hubs */
 .univ.leaving .zap{opacity:0;transition:opacity .4s}
 .univ .ohub.target{opacity:1;filter:none;z-index:9}
@@ -763,6 +767,52 @@ svg .duo{fill:currentColor;opacity:.16;stroke:none}
 .appi .ico svg{width:36px;height:36px;stroke-width:1.7}
 .mapp .ico svg{width:25px!important;height:25px!important;stroke-width:1.7}
 </style>""")
+rep("</style>", """
+/* Tâches : titre d'abord, couleur selon l'état */
+.act{box-shadow:inset 4px 0 0 var(--stc,#2563eb),var(--shadow)!important;padding:11px 12px!important;gap:10px!important;align-items:start}
+.act.st-faire{--stc:#2563eb}.act.st-valider{--stc:#f59e0b}.act.st-fait{--stc:#1f9d63}
+.act .t{font-size:15px;font-weight:600;line-height:1.35}
+.act .tag{display:none}
+.act .m{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px;font-size:12.5px;color:var(--mute)}
+.stp{font-size:11.5px;font-weight:800;color:var(--stc);background:color-mix(in srgb,var(--stc) 12%,transparent);border-radius:999px;padding:1px 8px;border:0;cursor:pointer}
+.act .src{font-size:12px!important;margin-top:3px}
+.tleg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tleg .lg{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;color:var(--stc);background:color-mix(in srgb,var(--stc) 12%,transparent)}
+.tleg .st-faire{--stc:#2563eb}.tleg .st-valider{--stc:#c27803}.tleg .st-fait{--stc:#1f9d63}
+.tlist{display:grid;gap:6px}.tlist .act{background:var(--bg);border:1px solid var(--line);border-radius:12px;display:grid;grid-template-columns:28px minmax(0,1fr)}
+.tadd{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}.tadd .row{gap:6px}.tadd select,.tadd input[type=date]{width:auto;flex:1;min-width:110px;min-height:40px;font-size:14px}
+/* Notification d'appel : ajouter à l'agenda */
+.cn-ag{border:0;background:none;color:#2563eb;font-weight:700;font-size:13.5px;cursor:pointer;justify-self:center;padding:4px}.cn-ag:disabled{color:#1f9d63;cursor:default}
+/* Univers : focus */
+.univ.focusing .planet:not(.focus){opacity:.28;transition:opacity .4s}.univ.focusing .ohub,.univ.focusing .zap{opacity:.15}
+/* KPI */
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:14px 0}
+.kc{display:grid;gap:2px;padding:14px;border-radius:18px;background:var(--soft)}.kc b{font:700 26px "Space Grotesk",sans-serif;line-height:1.1}.kc small{color:var(--mute);font-size:13px}
+.kadv{display:grid;gap:10px;margin-bottom:14px;background:linear-gradient(135deg,color-mix(in srgb,#0f766e 9%,var(--bg)),var(--bg))}.kadv h3{margin:0}
+.ka{display:flex;gap:10px;align-items:flex-start}.ka span{font-size:18px;flex:none;width:24px;line-height:1.3}.ka p{margin:0;line-height:1.45;font-size:14.5px}
+.kteam,.kproj,.ktodo{display:grid;gap:4px;margin-bottom:14px}.kteam h3,.kproj h3,.ktodo h3{margin:0 0 6px}
+.kp{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.kp .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 13px Inter,sans-serif;flex:none}
+.kp .t,.kpr .t{flex:1;display:grid;gap:4px;min-width:0}.kp .l1,.kpr .l1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.kp .l1 small{color:var(--mute);font-size:12px}
+.kp .kd{color:var(--mute);font-size:12.5px}.kpct{font:700 17px "Space Grotesk",sans-serif;min-width:44px;text-align:right}
+.kpr{display:flex;gap:10px;align-items:flex-start;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:var(--ink)}.kpr .sq{width:12px;height:12px;border-radius:4px;margin-top:4px;flex:none}
+.kpr.sub{padding-left:16px}.kpr .l1 b{font:700 14px "Space Grotesk",sans-serif}.kpr small{color:var(--mute);font-size:12.5px}
+.ktodo .act{display:grid;grid-template-columns:28px minmax(0,1fr) 34px;background:var(--bg);border:1px solid var(--line);border-radius:12px}.ktodo .x{width:30px;height:30px;min-height:0;border-radius:50%}
+.ktodo .tadd input{flex:1;min-width:0}
+.mhead .cseg{flex:none;margin-top:8px}
+/* Connecter mon IA */
+.aiBtn{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:8px;border:1px solid rgba(184,245,208,.35);background:rgba(10,22,17,.6);color:#eafff5;border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+body.onUniv .aiBtn{display:inline-flex}body.onUniv:has(.uinfo) .aiBtn{display:none}
+.univ.th-couleur~.aiBtn{background:rgba(255,255,255,.8);color:#111;border-color:rgba(0,0,0,.1)}
+.aisheet{display:grid;gap:12px}.aitabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.aitabs button{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;font-size:14px;cursor:pointer;color:var(--ink);text-align:left}
+.aitabs button i{width:12px;height:12px;border-radius:50%;background:var(--ac);flex:none}.aitabs button[aria-pressed=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 9%,var(--bg))}
+.aisteps{display:grid;gap:10px}
+</style>""")
+rep("""    cb.addEventListener('change',()=>{const m=S.meetings.find(x=>x.id===a.m.id);if(!m)return;const n={...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:cb.checked}:t)};put('meetings',n);renderActs()});""","""    cb.addEventListener('change',()=>{const m=S.meetings.find(x=>x.id===a.m.id);if(!m)return;const n={...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:cb.checked,doneAt:cb.checked?new Date().toISOString():null}:t)};put('meetings',n);renderActs()});""")
+rep("""    box.append(h('div',{class:'act'+(a.t.done?' done':'')},cb,h('div',{},
+      h('div',{class:'t'},h('span',{class:'tag'+(st==='valider'?' v':st==='fait'?' d':''),text:st==='valider'?'Valider':st==='fait'?'Fait':'Faire'}),a.t.tache),
+      meta.length?h('div',{class:'m'},meta.map(x=>h('span',{text:x}))):null,""","""    box.append(h('div',{class:'act st-'+st+(a.t.done?' done':'')},cb,h('div',{},
+      h('div',{class:'t'},a.t.tache),
+      h('div',{class:'m'},h('span',{class:'stp',text:st==='valider'?'À valider':st==='fait'?'Fait':'À faire'}),...meta.map(x=>h('span',{text:x}))),""")
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")
 ext += "\n$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';\n"

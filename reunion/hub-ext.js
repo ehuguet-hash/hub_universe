@@ -1010,7 +1010,7 @@ function openAppMenu(){
   const hubs=h('a',{class:'mhubs',href:document.querySelector('header .hubnav a')?.href||'/app',text:'Mes hubs'});
   wrap.append(h('div',{class:'asheet'},
     h('div',{class:'mtop'},h('small',{class:'mlab',text:'Mes applications'}),h('button',{type:'button',class:'x','aria-label':'Fermer le menu',text:'×',onclick:close})),ag,
-    pg.children.length?h('small',{class:'mlab mpl',text:'📌 Épinglées'}):null,pg.children.length?pg:null,
+    pg.children.length?h('small',{class:'mlab mpl',text:'Épinglées'}):null,pg.children.length?pg:null,
     h('div',{class:'ahead'},ic,h('strong',{text:app==='apps'?'Mes applications':a.l})),grid,hubs));
   document.body.append(wrap);wrap.querySelector('.mapp.cur,.mapp')?.focus();
 }
@@ -1653,20 +1653,31 @@ IC.edit2=I('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1
 /* ===================== Passer d'un hub à l'autre : une rotation douce ===================== */
 function hubJump(box,o,oh){
   const sky=$('univSky'),w=sky.querySelector('.uworld');if(!w){location.href=o.href;return}
-  try{sessionStorage.setItem('hubEnter','1')}catch(e){}
+  try{sessionStorage.setItem('hubEnter',JSON.stringify({from:HUB.hub}))}catch(e){}
   document.querySelector('.uinfo')?.remove();cancelAnimationFrame(uRAF);
   sky.classList.add('leaving');box.classList.add('target');
-  const x=oh?oh.x:0,y=oh?oh.y:0,z=3.2;
+  // le hub choisi vient au centre ; le hub actuel recule au fond, comme les autres hubs
+  const x=oh?oh.x:0,y=oh?oh.y:0,s2=.62,D=950,E='cubic-bezier(.65,0,.3,1)';
   w.style.transformOrigin='50% 50%';
-  w.animate([{transform:'translate(0,0) rotate(0) scale(1)'},{transform:'translate('+(-x*z)+'px,'+(-y*z)+'px) rotate(-24deg) scale('+z+')'}],{duration:900,easing:'cubic-bezier(.55,0,.35,1)',fill:'forwards'});
-  setTimeout(()=>{location.href=o.href},860);
+  w.animate([{transform:'translate(0,0) rotate(0) scale(1)'},{transform:'translate('+(-x*s2)+'px,'+(-y*s2)+'px) rotate(-14deg) scale('+s2+')'}],{duration:D,easing:E,fill:'forwards'});
+  w.querySelectorAll('.planet,.orb,.core,.ulinks').forEach(el=>el.animate([{opacity:1},{opacity:.22}],{duration:D,easing:E,fill:'forwards'}));
+  w.querySelectorAll('.ohub:not(.target)').forEach(el=>el.animate([{opacity:.55},{opacity:.15}],{duration:D,fill:'forwards'}));
+  const oc=box.querySelector('.ocore'),core=w.querySelector('.core');const big=(core?core.offsetWidth:84)/(oc.offsetWidth||28)/s2;
+  oc.animate([{transform:'translate(-50%,-50%) scale(1) rotate(0)'},{transform:'translate(-50%,-50%) scale('+big.toFixed(2)+') rotate(14deg)'}],{duration:D,easing:E,fill:'forwards'});
+  box.animate([{opacity:.55},{opacity:1}],{duration:D*.6,fill:'forwards'});
+  box.querySelectorAll('.ost,.olbl').forEach(el=>el.animate([{opacity:1},{opacity:0}],{duration:D*.5,fill:'forwards'}));
+  setTimeout(()=>{location.href=o.href},D-40);
 }
 {
   let ent=null;try{ent=JSON.parse(sessionStorage.getItem('hubEnter')||'null');sessionStorage.removeItem('hubEnter')}catch(e){}
   if(ent){document.body.classList.add('hubEntering');
     const tryAnim=()=>{const w=document.querySelector('#univSky .uworld');if(!w){setTimeout(tryAnim,60);return}
-      w.animate([{transform:'rotate(24deg) scale(3.2)',opacity:.35},{transform:'rotate(0) scale(1)',opacity:1}],{duration:1200,easing:'cubic-bezier(.2,.75,.25,1)'});
-      setTimeout(()=>document.body.classList.remove('hubEntering'),1300)};
+      // le nouveau hub est déjà au centre : ses planètes se déploient autour de lui
+      const D=1100,E='cubic-bezier(.2,.8,.2,1)',s0=.5;
+      w.animate([{transform:'rotate(14deg) scale('+s0+')'},{transform:'rotate(0) scale(1)'}],{duration:D,easing:E});
+      const core=w.querySelector('.core');if(core)core.animate([{transform:'scale('+(1/s0)+') rotate(-14deg)'},{transform:'scale(1) rotate(0)'}],{duration:D,easing:E});
+      w.querySelectorAll('.planet,.orb,.ulinks,.ohub').forEach(el=>el.animate([{opacity:0},{opacity:getComputedStyle(el).opacity||1}],{duration:D,easing:'ease-out'}));
+      setTimeout(()=>document.body.classList.remove('hubEntering'),D)};
     setTimeout(tryAnim,30)}
 }
 
@@ -1808,3 +1819,39 @@ function aiSheet(){
   draw();body.append(h('p',{class:'sub',text:'Utilisez votre propre IA avec vos réunions, tâches, mails et contacts.'}),tabs,steps);
   popup('Connecter mon IA',body,()=>{},'Fermer');
 }
+
+/* =====================================================================================
+   Retour : chaque écran se souvient d'où l'on vient (bouton ‹ en haut et geste « retour »)
+   ===================================================================================== */
+const NAV=[];let navBack=false,navReady=false;setTimeout(()=>{navReady=true},600);
+const navKey=()=>view+'|'+(view==='proj'?curProj:view==='meet'?(curView&&curView.id):view==='chat'?(chCur||''):view==='mail'?mailFil:'');
+const navState=()=>({v:view,proj:curProj,meet:curView&&curView.id,ch:chCur,mf:mailFil,y:scrollY,k:navKey()});
+{const _gN=go;go=function(v){if(v!=='univ')document.documentElement.classList.remove('boot-univ');const before=navState();_gN(v);const after=navKey();
+  if(navReady&&!navBack&&before.k!==after&&before.v&&before.v!=='busy'){NAV.push(before);if(NAV.length>40)NAV.shift();try{history.pushState({hu:NAV.length},'')}catch(e){}}
+  drawBackBtn()}}
+{const _oP=openProj;openProj=function(id){const before=navState();navBack=true;try{_oP(id)}finally{navBack=false}if(navReady&&!navBackOuter&&before.k!==navKey()){NAV.push(before);try{history.pushState({hu:NAV.length},'')}catch(e){}}drawBackBtn()}}
+let navBackOuter=false;
+function goBack(){
+  const st=NAV.pop();if(!st){go('univ');return}
+  navBack=true;navBackOuter=true;
+  try{
+    if(st.v==='proj'&&proj(st.proj))openProj(st.proj);
+    else if(st.v==='meet'){const m=S.meetings.find(x=>x.id===st.meet);if(m)openMeet(m);else go('desk')}
+    else if(st.v==='chat'){chCur=st.ch||null;go('chat');renderChat()}
+    else if(st.v==='mail'){mailFil=st.mf||'';go('mail')}
+    else go(st.v);
+  }finally{navBack=false;navBackOuter=false}
+  requestAnimationFrame(()=>scrollTo(0,st.y||0));drawBackBtn();
+}
+addEventListener('popstate',()=>{if(NAV.length)goBack()});
+function drawBackBtn(){
+  let b=$('hBack');
+  if(!b){b=h('button',{type:'button',id:'hBack','aria-label':'Revenir à l\'écran précédent',onclick:()=>{try{history.back()}catch(e){goBack()}setTimeout(()=>{if(b._pending){b._pending=false}},0)}});
+    b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
+    document.querySelector('header').prepend(b)}
+  b.classList.toggle('on',NAV.length>0&&view!=='univ');
+}
+// les anciens boutons « ← Desk » et « ← Retour » reviennent aussi à l'écran précédent
+['pBack','mBack','chBack'].forEach(id=>{const o=$(id);if(!o)return;const n=o.cloneNode(true);o.replaceWith(n);n.addEventListener('click',()=>{if(id==='chBack'&&chCur&&!NAV.length){chCur=null;renderChat();return}if(NAV.length)goBack();else if(id==='chBack'){chCur=null;renderChat()}else go('desk')})});
+{const _oc=openGroup;openGroup=function(id,nom,create){const before=navState();_oc(id,nom,create);if(before.k!==navKey()){NAV.push(before);try{history.pushState({hu:NAV.length},'')}catch(e){}}drawBackBtn()}}
+drawBackBtn();

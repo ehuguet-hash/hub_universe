@@ -11,7 +11,7 @@ def rep(a, b, count=1):
     s = s.replace(a, b, count)
 
 # ---------- branchement sur le hub ----------
-rep("<title>App Réunion</title>", "<title>Hub Universe</title><script>try{if(!location.hash)document.documentElement.style.background='#030806'}catch(e){}</script>")
+rep("<title>App Réunion</title>", "<title>Hub Universe</title><script>try{if(!location.hash){document.documentElement.style.background='#030806';document.documentElement.classList.add('boot-univ')}}catch(e){}</script>")
 rep('<h1 id="hName">App Réunion</h1></div><span id="sync"></span></header>',
     '<h1 id="hName">Hub Universe</h1></div><span id="sync"></span><!--HUB_NAV--></header>')
 rep("const LK='appreunion.v2';", "const LK='hub.'+HUB.org+'.'+HUB.uid;")
@@ -827,6 +827,19 @@ rep("</style>", """
 .univ .ohub .olbl{font-size:10px!important;opacity:.85}
 .univ .ball{box-shadow:inset -10px -12px 22px rgba(0,0,0,.6),inset 6px 6px 12px rgba(255,255,255,.2),0 0 0 1px rgba(255,255,255,.06),8px 14px 30px rgba(0,0,0,.55)!important}
 .univ .moon{width:16px!important;height:16px!important;margin:-8px 0 0 -8px!important}
+</style>""")
+rep("</style>", """
+/* Badges : direction artistique positive (menthe), plus de rouge */
+.bdg,.appi .bdg,.mapp .bdg,#ctTabs .nb,#clTabs .nb{background:#b8f5d0!important;color:#06311f!important;box-shadow:0 0 0 2px var(--bg)!important;font-weight:800!important}
+#pMail .mb{background:#b8f5d0!important;color:#06311f!important}
+/* Épingle moderne */
+.mapp.pin .ico::after{content:""!important;position:absolute;top:-5px;right:-5px;width:18px;height:18px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23111'%3E%3Cpath d='M15.2 2.8a1 1 0 0 1 1.4 0l4.6 4.6a1 1 0 0 1 0 1.4l-1.5 1.5a1 1 0 0 1-1.1.2l-1.8 1.8 .4 3.3a1 1 0 0 1-.3.8l-.9.9a1 1 0 0 1-1.4 0L10.9 13.6 6 18.5a1 1 0 1 1-1.4-1.4l4.9-4.9-3.7-3.7a1 1 0 0 1 0-1.4l.9-.9a1 1 0 0 1 .8-.3l3.3.4 1.8-1.8a1 1 0 0 1 .2-1.1z'/%3E%3C/svg%3E") center/11px no-repeat;box-shadow:0 2px 6px rgba(0,0,0,.25),0 0 0 2px var(--bg);font-size:0}
+.mpl{color:var(--mute)!important}
+html.boot-univ body:not(.onUniv){background:#030806!important}html.boot-univ body:not(.onUniv) #v-rec,html.boot-univ body:not(.onUniv) header{visibility:hidden}
+@media(max-width:560px){.ptile .top>span:nth-child(2){font-size:clamp(13px,3.8vw,15.5px)}}
+/* Bouton retour dans l'en-tête */
+header{position:sticky}#hBack{position:absolute;left:max(10px,calc((100% - 1000px)/2 + 10px));top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:color-mix(in srgb,currentColor 8%,transparent);color:inherit;display:none;place-items:center;cursor:pointer}
+#hBack.on{display:grid}
 </style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")

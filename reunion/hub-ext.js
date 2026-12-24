@@ -3628,3 +3628,125 @@ function mailPoint(p){
   if(n){const c=h('button',{type:'button',id:'pMailPt',class:'mailpt',onclick:()=>mailPoint(p)},h('span',{class:'mpi',text:'📬'}),h('span',{class:'t'},h('strong',{text:'Point d\'avancement par mail'}),h('small',{text:n+' nouveau'+(n>1?'x':'')+' mail'+(n>1?'s':'')+' pour ce projet'+(last?' depuis le '+fr(last.date,{day:'numeric',month:'short'}):'')+' · touchez pour faire le point'})),h('span',{class:'ch',text:'›'}));
     ($('pBar')||$('pStats')).after(c)}
 }}
+
+/* =====================================================================================
+   Compte rendu reçu (notification) : le ranger, créer un suivi, taguer, ajouter une note ;
+   chiffres clés sous le bandeau
+   ===================================================================================== */
+const MOIS_RE=/janv|févr|fevr|mars|avril|mai|juin|juil|août|aout|sept|oct|nov|déc|dec|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|\bh\d|\d{1,2}h\b|\d{1,2}:\d{2}/i;
+function keyFigures(m){
+  if(Array.isArray(m.chiffres)&&m.chiffres.length)return m.chiffres.slice(0,6);
+  const src=[...(m.points||[]).map(x=>typeof x==='string'?x:(x.titre||'')+' '+(x.detail||'')),...(m.decisions||[]),...String(m.synthese||'').split(/(?<=[.!?;:])\s+|,\s+/)];
+  const out=[],seen=new Set();
+  src.forEach(s=>{s=String(s).trim();if(!s||MOIS_RE.test(s))return;
+    const re=/(\d[\d  .,]*\d|\d)\s*(%|€|k€|M€|euros?|places?|billets?|spectateurs?|personnes?|couverts?|bénévoles?|agents?|partenaires?|jours?|semaines?|mois|clients?|devis|publications?|plats?|pages?|Go|km)?/i;
+    const x=s.match(re);if(!x)return;const val=(x[1].replace(/\s/g,' ')+(x[2]?' '+x[2]:'')).trim();
+    if(/^\d$/.test(val)&&!x[2])return;
+    const lab=s.replace(x[0],'').replace(/^[\s:·,–-]+|[\s.:·,–-]+$/g,'').replace(/^(de|d'|des|du)\s+/i,'');
+    const k=val+'|'+lab;if(seen.has(k)||!lab)return;seen.add(k);out.push({v:val,l:lab.charAt(0).toUpperCase()+lab.slice(1)})});
+  return out.slice(0,6);
+}
+{const _rm8=renderMeet;renderMeet=function(m){_rm8(m);document.getElementById('mKeys')?.remove();document.getElementById('mFile')?.remove();document.getElementById('mNotes')?.remove();
+  const body=$('mBody');
+  const K=m.status==='synthese'?keyFigures(m):[];
+  if(K.length)body.before(h('div',{id:'mKeys',class:'card kfig'},h('h3',{text:'Chiffres clés'}),h('div',{class:'kgrid'},...K.map(k=>h('div',{class:'kf'},h('b',{text:k.v}),h('span',{text:k.l}))))));
+  // compte rendu d'un collègue : le ranger chez moi
+  if(m.hs){const mine=S.meetings.find(x=>x.from&&x.from.mid===m.id);
+    const card=h('div',{id:'mFile',class:'card mfile'},h('h3',{text:mine?'📂 Rangé dans « '+pName(mine.projetId)+' »':'📂 Ranger ce compte rendu'}),
+      h('p',{class:'sub',style:'margin:0',text:mine?'Votre copie est dans votre desk : vous pouvez y ajouter des notes, taguer des personnes et créer des tâches.':'Il vient de '+(m.hs.from||'un collègue')+'. Rangez-le dans une de vos salles ou un de vos projets pour le retrouver, le compléter et le partager.'}),
+      h('div',{class:'mfbtns'},
+        mine?h('button',{type:'button',class:'btn solid sm',text:'Ouvrir ma copie',onclick:()=>openMeet(mine)}):h('button',{type:'button',class:'btn solid sm',text:'📂 Ranger dans un projet',onclick:()=>fileReport(m)}),
+        h('button',{type:'button',class:'btn sm',text:'🗓 Réunion de suivi',onclick:()=>followUp(m)}),
+        h('button',{type:'button',class:'btn sm',text:'@ Taguer',onclick:()=>fileReport(m,c=>tagSheet(c))}),
+        h('button',{type:'button',class:'btn sm',text:'＋ Ajouter une note',onclick:()=>fileReport(m,c=>noteSheet(c))})));
+    ($('mKeys')||body).before(card)}
+  // notes et personnes taguées
+  if(!m.hs&&((m.notes&&m.notes.length)||(m.tags&&m.tags.length))){const c=h('div',{id:'mNotes',class:'card'},h('h3',{text:'Notes'}));
+    if(m.tags&&m.tags.length)c.append(h('div',{class:'tagl'},...m.tags.map(t=>h('span',{class:'tagc',text:'@'+t}))));
+    (m.notes||[]).forEach(n=>c.append(h('div',{class:'mnote'},h('p',{text:n.txt}),h('small',{text:(n.by||'')+' · '+fr(n.at,{day:'numeric',month:'short'})+' à '+frT(n.at)}))));
+    c.append(h('button',{type:'button',class:'btn sm',text:'＋ Ajouter une note',onclick:()=>noteSheet(m)}));
+    ($('mKeys')||body).after(c)}
+  // pictos : taguer et note sur mes réunions
+  const bar=$('mTools');if(bar&&!m.hs){bar.append(icb('xic','Taguer des personnes',h('b',{text:'@'}),()=>tagSheet(m)),icb('xic','Ajouter une note',h('b',{text:'✎'}),()=>noteSheet(m)))}
+}}
+function fileReport(m,then){
+  const mine=S.meetings.find(x=>x.from&&x.from.mid===m.id);if(mine){then?then(mine):openMeet(mine);return}
+  const body=h('div',{class:'rsp'},h('p',{class:'sub',style:'margin:0',text:'Dans quelle salle ou quel projet ranger « '+(m.titre||'Réunion')+' » ?'}));
+  const make=pid=>{fermeDlg();const c={...m,id:uid(),projetId:pid,from:{mid:m.id,owner:m.hs.owner||'',de:m.hs.from||''},visibilite:'prive',valide:true,envoye:true,notes:[],tags:[],todo:(m.todo||[]).map(t=>({...t,tid:undefined,respId:undefined,src:'copie'}))};delete c.hs;
+    put('meetings',c);toast('Rangé dans « '+pName(pid)+' »');if(then)setTimeout(()=>then(S.meetings.find(x=>x.id===c.id)||c),250);else openMeet(c)};
+  S.projects.filter(x=>isEsp(x)&&!/^ecoute/.test(x.id)).sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(s=>{
+    body.append(h('button',{type:'button',class:'copt',onclick:()=>make(s.id)},h('span',{class:'sq',style:'width:18px;height:18px;border-radius:5px;background:'+s.couleur}),h('span',{class:'ct2'},h('strong',{text:s.nom}))));
+    kids(s.id).forEach(k=>body.append(h('button',{type:'button',class:'copt sub',onclick:()=>make(k.id)},h('span',{class:'ci',text:'↳'}),h('span',{class:'ct2'},h('strong',{text:k.nom})))))});
+  const nn=h('input',{placeholder:'Ou créer un projet : nom…'});
+  body.append(h('div',{class:'lrow'},nn,h('button',{type:'button',class:'btn sm',text:'Créer',onclick:()=>{const p=newProject(nn.value,null,'prive');if(!p){toast('Donnez un nom');return}make(p.id)}})));
+  popup('📂 Ranger le compte rendu',body,()=>{},'Fermer');
+}
+function followUp(m){
+  const mine=S.meetings.find(x=>x.from&&x.from.mid===m.id);
+  editingId=null;presetProj=mine?mine.projetId:'';go('create');
+  setTimeout(()=>{const t=$('fTitre')||document.querySelector('#v-create input');if(t&&!t.value){t.value='Suivi : '+(m.titre||'réunion');t.dispatchEvent(new Event('input',{bubbles:true}))}
+    toast('Réunion de suivi de « '+(m.titre||'réunion')+' » : choisissez la salle, la date et les invités')},120);
+}
+function tagSheet(m){
+  const team=(HUB.team||[]).filter(t=>t.hub),parts=(m.participants||[]).filter(p=>!p.owner);
+  const names=[...new Set([...team.map(fullName),...parts.map(p=>fullName(p)),...peopleNames()])].filter(n=>n&&normN(n)!==normN(me()));
+  const sel=new Set(m.tags||[]),body=h('div',{class:'rsp'});
+  const draw=()=>{body.textContent='';body.append(h('p',{class:'sub',style:'margin:0',text:'Les personnes taguées sont prévenues et retrouvent ce compte rendu. Les membres du hub reçoivent une notification.'}));
+    names.forEach(n=>{const on=sel.has(n),mem=team.find(t=>normN(fullName(t))===normN(n));body.append(h('button',{type:'button',class:'dsc'+(on?' on':''),'aria-pressed':String(on),onclick:()=>{on?sel.delete(n):sel.add(n);draw()}},h('span',{class:'av',style:'background:'+faceCol(n),text:initials2(n)}),h('span',{class:'t'},h('strong',{text:n}),h('small',{text:mem?'Membre du hub · notification':'Participant'})),h('span',{class:'ck'})))})};
+  draw();
+  popup('@ Taguer',body,()=>{const cur=S.meetings.find(x=>x.id===m.id)||m,prev=new Set(cur.tags||[]),add=[...sel].filter(n=>!prev.has(n));
+    const todo=[...(cur.todo||[])];
+    add.forEach(n=>{const mem=team.find(t=>normN(fullName(t))===normN(n));if(mem)todo.push({tache:'👀 Pour info : compte rendu « '+(cur.titre||'Réunion')+' »',responsable:n,respId:mem.id,echeance:'',type:'faire',done:false,info:true})});
+    const x={...cur,tags:[...sel],todo};put('meetings',x);curView=x;renderMeet(x);
+    toast(add.length?add.join(', ')+(add.length>1?' sont tagués':' est tagué')+(HUB.demo?' (démo)':''):'Tags mis à jour')},'Taguer');
+}
+function noteSheet(m){
+  const ta=h('textarea',{rows:5,placeholder:'Ajoutez une précision, un chiffre, un lien, une décision prise depuis…'});
+  popup('＋ Ajouter une note',h('div',{class:'tked'},ta),()=>{const v=ta.value.trim();if(!v){toast('La note est vide');return false}
+    const cur=S.meetings.find(x=>x.id===m.id)||m;const x={...cur,notes:[...(cur.notes||[]),{txt:v,at:new Date().toISOString(),by:me()}]};put('meetings',x);curView=x;renderMeet(x);toast('Note ajoutée')},'Ajouter');
+}
+
+/* =====================================================================================
+   Recoupements : agenda, équipes, projets des participants ; méta lisible ; pastille d'équipe
+   ===================================================================================== */
+const sameP=(a,b)=>normN(a)===normN(b);
+function salleTeam(eid){const me1={prenom:A.prenom,nom:A.nom,me:1};return eid?[me1,...(A.team||[]).filter(t=>inProj(t,eid))]:[me1]}
+function inviteToSalle(name,eid){
+  const team=A.team||[],t=team.find(x=>sameP(fullName(x),name));
+  if(t)saveAcct({...A,team:team.map(x=>x===t?{...x,projets:[...new Set([...(x.projets||[]),eid])]}:x)});
+  else{const hm=(HUB.team||[]).find(x=>sameP(fullName(x),name))||{};const p=name.split(' ');saveAcct({...A,team:[...team,{id:uid(),prenom:hm.prenom||p[0],nom:hm.nom||p.slice(1).join(' '),poste:hm.poste||'',email:hm.email||'',tel:hm.tel||'',projets:[eid]}]})}
+}
+function crossLinks(m){
+  const out=[],e=espOf(m.projetId),moi=normN(me());
+  const ppl=(m.participants||[]).map(p=>fullName(p)).filter(n=>n&&normN(n)!==moi);
+  const known=n=>(A.team||[]).some(t=>sameP(fullName(t),n))||(HUB.team||[]).some(t=>sameP(fullName(t),n));
+  // 1. inviter les participants de mes équipes dans la salle
+  if(e&&!m.hs)ppl.filter(n=>known(n)&&!salleTeam(e.id).some(t=>sameP(fullName(t),n))).slice(0,3).forEach(n=>out.push({ic:'👥',t:'Inviter '+n+' dans « '+e.nom+' » ?',s:'Participant de cette réunion, membre de vos équipes.',act:['Inviter',()=>{inviteToSalle(n,e.id);toast(n+' rejoint l\'équipe de « '+e.nom+' »');renderMeet(S.meetings.find(x=>x.id===m.id)||m)}]}));
+  // 2. ce sur quoi travaillent les participants
+  ppl.slice(0,4).forEach(n=>{const P=[...new Set(S.meetings.filter(x=>x.id!==m.id&&((x.participants||[]).some(p=>sameP(fullName(p),n))||(x.todo||[]).some(t=>!t.done&&sameP(t.responsable||'',n)))).map(x=>x.projetId).filter(Boolean))].filter(pid=>pid!==m.projetId).slice(0,3);
+    const open=allActs().filter(a=>!a.t.done&&sameP(a.t.responsable||'',n)).length;
+    if(P.length)out.push({ic:'🧭',t:n+' travaille aussi sur '+P.map(pName).join(', '),s:open?open+' tâche'+(open>1?'s':'')+' en cours à son nom.':'',act:['Voir',()=>openProj(P[0])]})});
+  // 3. l'agenda : rendez-vous liés (mêmes personnes ou mêmes mots)
+  const words=[...new Set([...(m.motsCles||[]),...String(m.titre||'').split(/[\s',:–-]+/)].map(normN).filter(w=>w.length>3))];
+  const d0=new Date(m.date||Date.now());
+  (typeof evs==='function'?evs():[]).filter(x=>x.m.id!==m.id&&Math.abs(x.d-d0)<21*864e5).map(x=>{const tt=normN(x.m.titre||'');const sc=words.filter(w=>tt.includes(w)).length+ppl.filter(n=>tt.includes(normN(n.split(' ')[0]))).length;return{x,sc}}).filter(o=>o.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,2)
+    .forEach(({x})=>out.push({ic:'📅',t:'Lié à « '+(x.m.titre||'Rendez-vous')+' »',s:fr(x.d,{weekday:'long',day:'numeric',month:'long'})+' à '+frT(x.d)+(x.ext?' · '+x.ext:''),act:x.ext?null:['Ouvrir',()=>openMeet(S.meetings.find(y=>y.id===x.m.id)||x.m)]}));
+  return out.slice(0,6);
+}
+{const _rm9=renderMeet;renderMeet=function(m){_rm9(m);document.getElementById('mLinks')?.remove();
+  // méta lisible
+  const d=new Date(m.date);$('mMeta').textContent='';
+  $('mMeta').append(...[['📅',fr(d,{weekday:'long',day:'numeric',month:'long'})],['🕘',frT(d)],m.lieu?['📍',m.lieu]:null,m.dur?['⏱',Math.max(1,Math.round(m.dur/60))+' min d\'enregistrement']:null].filter(Boolean).map(([i,t])=>h('span',{class:'mm'},h('i',{text:i}),t)));
+  // salle d'un collègue : pas de menu bloqué, un bouton pour ranger chez moi
+  if(m.hs){const sel=$('mChips').querySelector('select');if(sel){const hp=(TEAM.projects||[]).find(p=>(p.data||p).id===m.projetId);const nom=hp?(hp.data||hp).nom:'Salle de '+(m.hs.from||'un collègue');
+    sel.replaceWith(h('button',{type:'button',class:'chip mrng',onclick:()=>fileReport(m),text:'📂 '+nom+' ('+(m.hs.from||'collègue').split(' ')[0]+') › Ranger'}))}}
+  // pastille d'équipe : visages qui se chevauchent + nombre
+  if(m.hs){const c=[...$('mChips').querySelectorAll('.chip')].find(x=>/Équipe/.test(x.textContent)&&!x.id);if(c){c.id='mVis';c.style.cursor='default'}}
+  const vb=$('mVis');if(vb&&(visOf(m)==='public'||m.hs)){const e=espOf(m.projetId);const L=m.hs?(m.participants||[]):salleTeam(e&&e.id);const n=L.length;
+    vb.textContent='';vb.classList.add('avst');vb.title=L.map(fullName).join(', ');vb.setAttribute('aria-label','Équipe : '+n+' personne'+(n>1?'s':''));
+    L.slice(0,4).forEach((p,i)=>{const nm=fullName(p)||'?';vb.append(h('span',{class:'avs',style:'background:'+faceCol(nm)+';z-index:'+(9-i),text:initials2(nm)}))});vb.append(h('b',{text:String(n)}))}
+  // recoupements
+  const L=(m.status==='synthese'||m.hs)?crossLinks(m):[];
+  if(L.length){const c=h('div',{id:'mLinks',class:'card mlinks'},h('h3',{text:'🔗 Liens trouvés'}),...L.map(x=>h('div',{class:'mlk'},h('span',{class:'ic',text:x.ic}),h('span',{class:'t'},h('strong',{text:x.t}),x.s?h('small',{text:x.s}):null),x.act?h('button',{type:'button',class:'btn sm',text:x.act[0],onclick:x.act[1]}):null)));
+    ($('mKeys')||$('mBody')).before(c)}
+}}

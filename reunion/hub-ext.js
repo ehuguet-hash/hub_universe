@@ -4000,3 +4000,164 @@ async function gmDisconnect(email){if(!confirm('Déconnecter '+email+' de « '+(
     else if(q!=='annule')toast('Google n\'a pas pu connecter la boîte : réessayez')},1300)}}
 if(!HUB.demo){setTimeout(gmLoad,900);setInterval(gmLoad,120e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-GM.t>60e3)gmLoad()})}
 document.head.append(h('style',{text:'.morig summary{cursor:pointer;font-weight:600}.morig pre{white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.5;color:var(--ink);margin:10px 0 0;max-height:60vh;overflow:auto}'}));
+
+/* =====================================================================================
+   MON JUMEAU, VERSION LUDIQUE : un pourcentage d'identité, un rectangle de couleur par chapitre
+   (vert = à jour, orange = à rafraîchir, rouge = à mettre à jour → notification « Quoi de neuf ? »
+   ou « Rien à raconter »), et un test d'identité et de personnalité lu à voix haute.
+   ===================================================================================== */
+{const E=Object.entries(CHAP);Object.keys(CHAP).forEach(k=>delete CHAP[k]);
+  const perso=['perso',{l:'Ma personnalité',i:'🧩',themes:['Personnalité'],but:'tempérament, rythme, façon de décider, d\'être en équipe, ce qui motive et ce qui agace, un mot pour se décrire',
+    q:['Vous êtes plutôt du matin ou du soir ?','Face à une décision, vous tranchez vite ou après avoir tout comparé ?','Qu\'est-ce qui vous motive le plus ?','Un mot pour vous décrire ?']}];
+  [E[0],perso,...E.slice(1)].forEach(([k,v])=>CHAP[k]=v);THEMES.push('Personnalité')}
+const JU_PER={identite:365,perso:365,parcours:180,competences:120,entreprises:30,methode:90,gouts:180};
+const JU_CIBLE={identite:5,perso:8,parcours:4,competences:3,entreprises:3,methode:5,gouts:3};
+const JU_COL={vert:'#1f9d63',orange:'#f08c00',rouge:'#e03131',vide:'#8a948f'};
+const JU_ETAT={vert:'À jour',orange:'À rafraîchir bientôt',rouge:'À mettre à jour',vide:'À compléter'};
+if(HUB.demo){const j=d=>new Date(Date.now()-d*864e5).toISOString();JU.moi.notes=JU.moi.notes.map(x=>({...x,le:x.le||j(({a:70,b:41,c:44,d:9})[x.id]??20)}))}
+function juInfo(k){
+  const L=JU.moi.notes.filter(x=>chapDe(x.theme)===k);
+  const ds=[...L.map(x=>x.le),(A.juMaj||{})[k]].filter(Boolean).map(d=>+new Date(d)).filter(x=>!isNaN(x));
+  const last=ds.length?Math.max(...ds):null,per=JU_PER[k]||120;
+  const age=last?(Date.now()-last)/864e5:per*.7;
+  const etat=!L.length?'vide':age<per*.6?'vert':age<per?'orange':'rouge';
+  return{L,last,age,etat,pct:Math.min(100,Math.round(L.length/(JU_CIBLE[k]||4)*100))};
+}
+const juPctTot=()=>{const K=Object.keys(CHAP);return Math.round(K.reduce((s,k)=>s+juInfo(k).pct,0)/K.length)};
+const juDepuis=t=>{if(!t)return'date inconnue';const d=Math.floor((Date.now()-t)/864e5);return d<1?'aujourd\'hui':d<2?'hier':d<31?'il y a '+d+' jours':d<365?'il y a '+Math.round(d/30)+' mois':'il y a plus d\'un an'};
+/* dates : chaque note nouvelle ou modifiée est datée */
+{const _js=juSave;juSave=function(n){const av=new Map(JU.moi.notes.map(x=>[x.id,x]));const now=new Date().toISOString();
+  n={...n,notes:(n.notes||[]).map(x=>{const o=av.get(x.id);return(!o||o.texte!==x.texte||o.theme!==x.theme)?{...x,le:now}:{...x,le:x.le||o.le}})};
+  return _js(n).then(ok=>{juNotifSync();return ok})}}
+/* « Rien à raconter » : le chapitre repasse au vert sans rien changer */
+function juRien(k){saveAcct({...A,juMaj:{...(A.juMaj||{}),[k]:new Date().toISOString()}});fermeDlg();toast('C\'est noté : « '+CHAP[k].l+' » est à jour');juNotifSync();if(view==='jumeau')renderJumeau()}
+function juQuoiDeNeuf(k){const C=CHAP[k],I=juInfo(k);
+  popup('Quoi de neuf ?',h('div',{class:'juqn'},h('div',{class:'juqt',style:'--jc:'+JU_COL[I.etat]},h('span',{text:C.i}),h('div',{},h('strong',{text:C.l}),h('small',{text:'Dernière mise à jour '+juDepuis(I.last)}))),
+    h('p',{class:'sub',style:'margin:0',text:'Votre jumeau aimerait savoir ce qui a changé. Racontez-le en quelques mots, ou dites-lui que rien n\'a bougé.'}),
+    h('div',{class:'juqb'},h('button',{type:'button',class:'btn solid',text:'🎙 Raconter',onclick:()=>{fermeDlg();juEntraine(k)}}),h('button',{type:'button',class:'btn',text:'Rien à raconter',onclick:()=>juRien(k)}))),()=>{},'Plus tard')}
+/* notifications : un chapitre passé au rouge */
+function juNotifs(){return Object.keys(CHAP).map(k=>({k,I:juInfo(k)})).filter(o=>o.I.etat==='rouge').map(({k,I})=>({id:'ju-'+k+'-'+(I.last?new Date(I.last).toISOString().slice(0,10):'x'),kind:'jumeau',ju:k,texte:'Mon jumeau : « '+CHAP[k].l+' » à mettre à jour',de:'Mon jumeau',reunion:'',le:new Date(I.last||Date.now()).toISOString(),lu:false}))}
+function juNotifSync(){if(typeof TEAM==='undefined')return;const D=new Set(A.nfDone||[]);
+  TEAM.notifs=[...(TEAM.notifs||[]).filter(n=>n.kind!=='jumeau'),...juNotifs().map(n=>({...n,lu:D.has(n.id)}))];drawBell();window.__updTodo&&window.__updTodo()}
+{const _ts=teamSet;teamSet=function(d){_ts(d);const D=new Set(A.nfDone||[]);TEAM.notifs=[...TEAM.notifs.filter(n=>n.kind!=='jumeau'),...juNotifs().map(n=>({...n,lu:D.has(n.id)}))]}}
+{const _no=notifOpen;notifOpen=function(n){if(n.kind==='jumeau'){juQuoiDeNeuf(n.ju);return}_no(n)}}
+new MutationObserver(()=>{const b=document.querySelector('.nfs');if(!b||b.dataset.ju)return;b.dataset.ju=1;const M=new Map((TEAM.notifs||[]).filter(n=>n.kind==='jumeau').map(n=>[n.texte,n]));
+  b.querySelectorAll('.nf').forEach(x=>{const n=M.get((x.querySelector('strong')||{}).textContent);if(!n)return;const sm=x.querySelectorAll('small');if(sm[0])sm[0].textContent='Quoi de neuf ? Racontez, ou touchez « Rien à raconter »';if(sm[1])sm[1].textContent='Dernière mise à jour '+juDepuis(+new Date(n.le));
+    const ic=x.querySelector('.ic');if(ic){ic.textContent='';ic.append(h('i',{class:'jusq',style:'background:'+JU_COL.rouge}))}})}).observe(document.body,{childList:true});
+setTimeout(()=>{if(HUB.demo)juNotifSync();else juLoad().then(juNotifSync)},1500);setInterval(juNotifSync,6e4);
+/* la page : pourcentage, rectangles de couleur, tuiles par chapitre */
+{const _rj=renderJumeau;renderJumeau=function(){_rj();const v=$('v-jumeau');
+  const K=Object.keys(CHAP),info=Object.fromEntries(K.map(k=>[k,juInfo(k)])),pct=juPctTot();
+  v.querySelector('.juB')?.remove();
+  const sub=v.querySelector('p.sub');
+  const bar=h('div',{class:'jubar',role:'img','aria-label':'Identité complétée à '+pct+' %'},...K.map(k=>{const I=info[k];return h('button',{type:'button',class:'jbs',title:CHAP[k].l+' · '+JU_ETAT[I.etat],style:'--jc:'+JU_COL[I.etat]+';--jp:'+Math.max(I.pct,I.L.length?18:0)+'%',onclick:()=>juOuvre(k)},h('i'))}));
+  const hero=h('div',{class:'card juhero'},
+    h('div',{class:'jutop'},h('div',{class:'jupct'},h('b',{text:pct+' %'}),h('span',{text:'de votre identité est créée'})),
+      h('button',{type:'button',class:'btn solid jutest',onclick:()=>juTest()},h('span',{text:'🧩'}),h('span',{text:JU.moi.notes.some(x=>/^jt-/.test(x.id))?'Refaire le test':'Faire le test'}))),
+    bar,
+    h('div',{class:'julg'},...['vert','orange','rouge','vide'].map(e=>h('span',{},h('i',{style:'background:'+JU_COL[e]}),h('small',{text:JU_ETAT[e]})))));
+  sub.after(hero);
+  const rouges=K.filter(k=>info[k].etat==='rouge');
+  if(rouges.length)hero.after(h('div',{class:'card juneuf'},h('div',{},h('strong',{text:'Quoi de neuf côté « '+CHAP[rouges[0]].l+' » ?'}),h('small',{text:'Pas mis à jour '+juDepuis(info[rouges[0]].last).replace('il y a','depuis')+(rouges.length>1?' · et '+(rouges.length-1)+' autre'+(rouges.length>2?'s':''):'')})),
+    h('div',{class:'juqb'},h('button',{type:'button',class:'btn sm solid',text:'🎙 Raconter',onclick:()=>juEntraine(rouges[0])}),h('button',{type:'button',class:'btn sm',text:'Rien à raconter',onclick:()=>juRien(rouges[0])}))));
+  const tiles=h('div',{class:'jutiles'},...K.map(k=>{const I=info[k],C=CHAP[k];return h('button',{type:'button',class:'jut '+I.etat,style:'--jc:'+JU_COL[I.etat],onclick:()=>juOuvre(k)},
+    h('span',{class:'jti',text:C.i}),h('strong',{text:C.l}),h('span',{class:'jtp'},h('i',{style:'width:'+I.pct+'%'})),
+    h('small',{text:I.L.length?I.pct+' % · '+JU_ETAT[I.etat].toLowerCase()+' · '+juDepuis(I.last):'À compléter'}))}));
+  (v.querySelector('.juneuf')||hero).after(tiles);
+  const acc=v.querySelector('.juA');if(acc)tiles.after(acc);
+  const hs=[...v.querySelectorAll('h3.sec')].find(x=>/^Ce qu'il sait/.test(x.textContent));if(hs)hs.textContent='Tout ce qu\'il sait de moi · '+JU.moi.notes.length;
+  v.querySelectorAll('details.jch').forEach((d,i)=>{d.dataset.k=K[i];const I=info[K[i]];const b=d.querySelector('summary b');if(b){b.textContent=I.L.length?String(I.L.length):'À compléter';b.style.background=JU_COL[I.etat];b.className='jcb'}});
+}}
+function juOuvre(k){const d=document.querySelector('#v-jumeau details.jch[data-k="'+k+'"]');if(!d)return;const I=juInfo(k);if(!I.L.length){juEntraine(k);return}d.open=true;juOuv.add(k);d.scrollIntoView({behavior:'smooth',block:'start'});if(I.etat==='rouge'||I.etat==='orange')setTimeout(()=>juQuoiDeNeuf(k),500)}
+
+/* ---- le test d'identité et de personnalité ---- */
+const JT=[
+  {id:'nom',t:'Identité',q:'Pour commencer, comment vous appelez-vous ? Votre prénom et votre nom.',n:x=>'S\'appelle '+x+'.'},
+  {id:'ville',t:'Identité',q:'Dans quelle ville vivez-vous ?',n:x=>'Vit à '+x+'.'},
+  {id:'metier',t:'Rôle',q:'Quel est votre métier, en une phrase ?',n:x=>'Métier : '+x+'.'},
+  {id:'boite',t:'Entreprises',q:'Pour quelle entreprise ou quel projet travaillez-vous surtout en ce moment ?',n:x=>'Travaille surtout pour : '+x+'.'},
+  {id:'langues',t:'Identité',q:'Quelles langues parlez-vous ?',n:x=>'Langues : '+x+'.'},
+  {id:'rythme',t:'Personnalité',q:'Vous êtes plutôt…',c:['Du matin','Du soir'],ax:{},n:x=>'Plutôt '+x.toLowerCase()+'.'},
+  {id:'decide',t:'Décision',q:'Face à une décision, vous tranchez…',c:['Vite, à l\'instinct','Après avoir tout comparé'],ax:{a:['fonce','analyse']},n:x=>'Décide '+(x[0]==='V'?'vite, à l\'instinct.':'après avoir tout comparé.')},
+  {id:'reunion',t:'Communication',q:'En réunion, vous…',c:['Lancez les idées','Écoutez, puis faites la synthèse'],ax:{a:['fonce','analyse'],b:['vision','cadre']},n:x=>'En réunion : '+x.toLowerCase()+'.'},
+  {id:'imprevu',t:'Méthode',q:'Un imprévu arrive. Vous…',c:['Improvisez','Revenez au plan'],ax:{b:['vision','cadre']},n:x=>'Face à un imprévu : '+x.toLowerCase()+'.'},
+  {id:'moteur',t:'Personnalité',q:'Ce qui vous motive le plus ?',c:['Le résultat','L\'aventure humaine','La nouveauté'],ax:{c:['cadre','equipe','vision']},n:x=>'Motivé par '+x.toLowerCase()+'.'},
+  {id:'canal',t:'Communication',q:'Pour échanger, vous préférez…',c:['Un appel','Un message écrit','Se voir en vrai'],ax:{},n:x=>'Préfère '+x.toLowerCase()+' pour échanger.'},
+  {id:'equipe',t:'Méthode',q:'Vous travaillez mieux…',c:['Seul, concentré','En équipe, quand ça bouge'],ax:{c:['analyse','equipe']},n:x=>'Travaille mieux '+x.toLowerCase()+'.'},
+  {id:'decrit',t:'Personnalité',q:'On vous décrit plutôt comme…',c:['Visionnaire','Organisé','Rassembleur','Fonceur'],ax:{c:['vision','cadre','equipe','fonce']},n:x=>'Se décrit plutôt comme '+x.toLowerCase()+'.'},
+  {id:'agace',t:'Limites',q:'Ce qui vous agace le plus ?',c:['Le flou','La lenteur','Le manque d\'écoute'],ax:{},n:x=>'Ce qui l\'agace : '+x.toLowerCase()+'.'},
+  {id:'fier',t:'Projets',q:'Votre plus grande fierté de ces derniers mois, en une phrase ?',n:x=>'Fierté récente : '+x+'.'},
+  {id:'mot',t:'Personnalité',q:'Pour finir : un mot pour vous décrire ?',n:x=>'Se décrit en un mot : '+x+'.'}];
+const JT_PROFILS={vision:['L\'explorateur','Vous voyez loin et ouvrez des pistes nouvelles.'],cadre:['L\'architecte','Vous structurez et rendez les choses solides.'],equipe:['Le fédérateur','Vous embarquez les autres et créez l\'élan.'],fonce:['Le capitaine','Vous décidez, avancez et entraînez.'],analyse:['Le stratège','Vous pesez, comparez et choisissez juste.']};
+const JT_AX=[['vision','Vision'],['cadre','Organisation'],['equipe','Collectif'],['fonce','Action'],['analyse','Réflexion']];
+function juTest(){
+  if(typeof R!=='undefined'&&R.on){toast('Terminez d\'abord l\'enregistrement en cours');return}
+  Voix.debloque();document.querySelector('.jt')?.remove();
+  const rep={},old=new Map(JU.moi.notes.filter(x=>/^jt-/.test(x.id)).map(x=>[x.id.slice(3),x]));let i=0,son=true,ctl=null,vivant=true;
+  const w=h('div',{class:'jt',role:'dialog','aria-modal':'true','aria-label':'Test d\'identité'});
+  const prog=h('div',{class:'jtprog'},...JT.map(()=>h('i'))),body=h('div',{class:'jtb'});
+  const bSon=h('button',{type:'button',class:'jtson',onclick:()=>{son=!son;bSon.textContent=son?'🔊 Voix':'🔇 Muet';if(!son){Voix.taire();ctl&&ctl.annule()}}},'🔊 Voix');
+  const close=()=>{vivant=false;Voix.taire();ctl&&ctl.annule();w.remove()};
+  w.append(h('div',{class:'jth'},h('strong',{text:'Test d\'identité'}),bSon,h('button',{type:'button',class:'x','aria-label':'Fermer',text:'×',onclick:close})),prog,body);document.body.append(w);
+  const match=(t,c)=>{const s=normN(t);let best=-1,bs=0;c.forEach((o,j)=>{const ws=normN(o).split(/[^a-z0-9]+/).filter(x=>x.length>2);const sc=ws.filter(x=>s.includes(x)).length/Math.max(1,ws.length);if(sc>bs){bs=sc;best=j}});
+    if(best<0){if(/premier|un\b|1/.test(s))best=0;else if(/deuxi|second|2/.test(s))best=1;else if(/troisi|3/.test(s)&&c[2])best=2}return bs>=.3||best>=0&&bs===0&&/premier|deuxi|second|troisi|\b[123]\b/.test(s)?best:-1};
+  const next=v=>{rep[JT[i].id]=v;i++;show()};
+  const ecoute=async(onTxt)=>{if(!son||!vivant)return;ctl=Voix.ecouter(t=>onTxt(t,false));const x=await ctl.fin;ctl=null;if(!vivant)return;if(x===undefined){toast('Micro indisponible : répondez en touchant ou en écrivant');return}if(x)onTxt(x,true)};
+  function show(){
+    Voix.taire();ctl&&ctl.annule();body.textContent='';[...prog.children].forEach((x,j)=>{x.className=j<i?'ok':j===i?'cur':'';x.style.background=j<i?['#1f9d63','#0ea5e9','#7c3aed','#f08c00','#e64980'][j%5]:''});
+    if(i>=JT.length)return fin();
+    const Q=JT[i],pre=old.get(Q.id);
+    const live=h('p',{class:'jtlive'});
+    body.append(h('small',{class:'jtn',text:'Question '+(i+1)+' sur '+JT.length+' · '+(Q.c?'Touchez ou dites votre choix':'Répondez à voix haute ou écrivez')}),h('h2',{class:'jtq',text:Q.q}));
+    if(Q.c){const g=h('div',{class:'jtc'},...Q.c.map((o,j)=>h('button',{type:'button',class:'jto',style:'--jo:'+['#1f9d63','#0ea5e9','#7c3aed','#f08c00'][j%4],onclick:()=>next(o)},h('b',{text:String(j+1)}),h('span',{text:o}))));body.append(g,live);
+      if(son)Voix.dire(Q.q+' '+Q.c.join(', ou ')+' ?').then(()=>ecoute((t,f)=>{live.textContent=t?'« '+t+' »':'';if(f){const k=match(t,Q.c);if(k>=0){g.children[k].classList.add('on');setTimeout(()=>next(Q.c[k]),450)}else live.textContent='« '+t+' » : touchez votre réponse'}}))}
+    else{const inp=h('textarea',{rows:2,placeholder:'Votre réponse…','aria-label':'Votre réponse'});if(pre)inp.value=pre.texte.replace(/^[^:]+ : |^(S'appelle|Vit à) /,'').replace(/\.$/,'');
+      if(Q.id==='nom'&&!inp.value&&(A.prenom||A.nom))inp.value=fullName(A);
+      const ok=()=>{const v=inp.value.trim();if(!v){inp.focus();return}next(v)};
+      body.append(inp,live,h('div',{class:'jtbtn'},h('button',{type:'button',class:'btn solid',text:'Valider',onclick:ok}),h('button',{type:'button',class:'btn',text:'Passer',onclick:()=>{i++;show()}})));
+      if(son)Voix.dire(Q.q).then(()=>ecoute((t,f)=>{inp.value=t;if(f&&t)setTimeout(()=>{if(vivant&&JT[i]===Q)ok()},900)}))}
+    if(i>0)body.append(h('button',{type:'button',class:'lnk jtback',text:'‹ Question précédente',onclick:()=>{i--;show()}}));
+  }
+  function fin(){
+    const sc={vision:0,cadre:0,equipe:0,fonce:0,analyse:0};
+    JT.forEach(Q=>{const v=rep[Q.id];if(!v||!Q.c)return;const j=Q.c.indexOf(v);Object.values(Q.ax).forEach(L=>{if(L[j])sc[L[j]]++})});
+    const top=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0],P=JT_PROFILS[top[1]?top[0]:'equipe'],mx=Math.max(1,...Object.values(sc));
+    const n=Object.keys(rep).length;
+    body.append(h('div',{class:'jtres'},h('small',{class:'jtn',text:'Votre profil'}),h('h2',{class:'jtq',text:P[0]}),h('p',{class:'sub',text:P[1]}),
+      h('div',{class:'jtax'},...JT_AX.map(([k,l],j)=>h('div',{class:'jta'},h('span',{text:l}),h('i',{},h('b',{style:'width:'+Math.round(sc[k]/mx*100)+'%;background:'+['#7c3aed','#0ea5e9','#1f9d63','#f08c00','#e64980'][j]}))))),
+      h('p',{class:'sub',text:n+' réponse'+(n>1?'s':'')+'. Elles rejoignent votre jumeau : l\'identité reste privée (🔒), le reste peut servir à vos collègues si vous l\'ouvrez.'}),
+      h('div',{class:'jtbtn'},h('button',{type:'button',class:'btn solid',text:'Ajouter à mon jumeau',onclick:()=>{
+        const add=JT.filter(Q=>rep[Q.id]).map(Q=>({id:'jt-'+Q.id,theme:Q.t,texte:Q.n(rep[Q.id]),prive:PRIVES.includes(Q.t)}));
+        add.push({id:'jt-profil',theme:'Personnalité',texte:'Profil au test d\'identité : '+P[0].replace(/^L'|^Le /,'').toLowerCase()+' ('+P[1].toLowerCase().replace(/\.$/,'')+').',prive:false});
+        const ids=new Set(add.map(x=>x.id));juSave({...JU.moi,notes:[...add,...JU.moi.notes.filter(x=>!ids.has(x.id))].slice(0,300)}).then(ok=>{if(ok){close();toast('Votre jumeau vous connaît mieux : '+juPctTot()+' %');if(view!=='jumeau')go('jumeau')}})}}),
+        h('button',{type:'button',class:'btn',text:'Recommencer',onclick:()=>{i=0;Object.keys(rep).forEach(k=>delete rep[k]);show()}}))));
+    if(son)Voix.dire('Merci ! Votre profil : '+P[0]+'. '+P[1]);
+  }
+  show();
+}
+document.head.append(h('style',{text:`
+.juhero{display:grid;gap:14px;margin:14px 0}.jutop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.jupct{display:grid}.jupct b{font:700 44px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}.jupct span{color:var(--mute);font-size:14px}
+.jutest{display:inline-flex;gap:8px;align-items:center;padding:12px 18px;border-radius:999px}
+.jubar{display:flex;gap:6px;height:30px}.jbs{flex:1;border:0;padding:0;border-radius:8px;cursor:pointer;background:color-mix(in srgb,var(--jc) 16%,var(--bg));position:relative;overflow:hidden;outline-offset:2px}
+.jbs i{position:absolute;inset:0 auto 0 0;width:var(--jp);background:var(--jc);border-radius:8px;transition:width .6s}
+.julg{display:flex;gap:14px;flex-wrap:wrap}.julg span{display:inline-flex;align-items:center;gap:6px}.julg i,.jusq{display:inline-block;width:12px;height:12px;border-radius:3px}.julg small{color:var(--mute);font-size:12px}.jusq{width:22px;height:22px;border-radius:6px}
+.juneuf{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1.5px solid #e03131;background:color-mix(in srgb,#e03131 9%,var(--bg));margin:0 0 14px}.juneuf>div:first-child{display:grid;gap:2px}.juneuf small{color:var(--mute)}
+.juqb{display:flex;gap:8px;flex-wrap:wrap}.juqn{display:grid;gap:14px}.juqt{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--jc) 14%,var(--bg));border-left:6px solid var(--jc)}.juqt>span{font-size:24px}.juqt div{display:grid}.juqt small{color:var(--mute)}
+.jutiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:0 0 14px}
+.jut{display:grid;gap:6px;text-align:left;border:0;border-radius:18px;padding:14px;cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--jc) 15%,var(--bg));border-top:5px solid var(--jc);font:inherit;transition:transform .15s}
+.jut:hover{transform:translateY(-2px)}.jti{font-size:22px}.jut strong{font-size:15px;line-height:1.2}.jut small{color:var(--mute);font-size:12px}
+.jtp{height:6px;border-radius:3px;background:color-mix(in srgb,var(--jc) 22%,var(--bg));overflow:hidden}.jtp i{display:block;height:100%;background:var(--jc);border-radius:3px}
+.jcb{color:#fff!important;padding:2px 9px;border-radius:999px;font-size:12px}
+.jt{position:fixed;inset:0;z-index:9000;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:auto}
+.jth{display:flex;align-items:center;gap:10px;padding:14px max(18px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}.jth strong{flex:1;font-size:17px}
+.jth .x{border:0;background:var(--line);color:var(--ink);width:38px;height:38px;border-radius:50%;font-size:22px;cursor:pointer}.jtson{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer;font:inherit;font-size:13px}
+.jtprog{display:flex;gap:4px;padding:12px max(18px,env(safe-area-inset-left)) 0}.jtprog i{flex:1;height:10px;border-radius:4px;background:var(--line);transition:background .3s}.jtprog i.cur{background:color-mix(in srgb,#1f9d63 45%,var(--line))}
+.jtb{width:min(640px,100%);margin:0 auto;padding:28px 20px 40px;display:grid;gap:16px;align-content:start}
+.jtn{color:var(--mute);font-size:13px}.jtq{font:700 clamp(26px,5vw,38px)/1.15 "Space Grotesk",Inter,sans-serif;margin:0;letter-spacing:-.01em}
+.jtc{display:grid;gap:10px}.jto{display:flex;align-items:center;gap:14px;text-align:left;border:0;border-radius:16px;padding:16px 18px;font:600 17px Inter,sans-serif;cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--jo) 14%,var(--bg));border-left:6px solid var(--jo);transition:transform .12s}
+.jto:hover{transform:translateX(3px)}.jto b{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--jo);color:#fff;font-size:14px;flex:none}.jto.on{background:var(--jo);color:#fff}.jto.on b{background:#fff;color:var(--jo)}
+.jtb textarea{font:inherit;font-size:18px;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.jtlive{min-height:22px;margin:0;color:var(--mute);font-style:italic}.jtbtn{display:flex;gap:10px;flex-wrap:wrap}.jtback{justify-self:start}
+.jtres{display:grid;gap:14px}.jtax{display:grid;gap:9px}.jta{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px;font-size:14px}.jta i{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.jta b{display:block;height:100%;border-radius:6px}
+`}));

@@ -42,7 +42,7 @@ export async function PUT(req: NextRequest, { params }: P) {
   if (!c.user) return err("connexion", 401);
   const b = (await req.json().catch(() => null)) as { notes?: Note[]; acces?: string; autorises?: string[] } | null;
   if (!b || !Array.isArray(b.notes) || !["ferme", "choisis", "equipe"].includes(b.acces || "")) return err("demande");
-  const notes = b.notes.slice(0, 300).map((n) => ({ id: String(n.id).slice(0, 40), theme: String(n.theme || "").slice(0, 60), texte: String(n.texte || "").slice(0, 600), prive: n.prive === true })).filter((n) => n.texte);
+  const notes = b.notes.slice(0, 300).map((n) => ({ id: String(n.id).slice(0, 40), theme: String(n.theme || "").slice(0, 60), texte: String(n.texte || "").slice(0, 600), prive: n.prive === true, ...(typeof (n as { le?: unknown }).le === "string" && /^\d{4}-\d{2}-\d{2}T/.test((n as { le: string }).le) ? { le: (n as { le: string }).le.slice(0, 30) } : {}) })).filter((n) => n.texte);
   const { error } = await c.supabase.from("hub_jumeaux").upsert({ org_id: c.id, user_id: c.user.id, notes, acces: b.acces, autorises: (b.autorises || []).filter((x) => UUID.test(x)).slice(0, 200), updated_at: new Date().toISOString() });
   return error ? err("écriture", 403) : new NextResponse(null, { status: 204 });
 }

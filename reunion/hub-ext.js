@@ -925,8 +925,7 @@ function openContact(c,justKept){
   const li=h('a',{class:'btn',href:'https://www.google.com/search?q='+encodeURIComponent(q+' site:linkedin.com'),target:'_blank',rel:'noopener',text:'in · Chercher sur LinkedIn'});
   const body=h('div',{style:'display:grid;gap:10px'},
     justKept?h('div',{class:'ok',text:'Contact gardé comme pro. Complétez sa fiche maintenant, ou plus tard.'}):null,
-    h('div',{class:'row',style:'gap:8px'},gl,li),
-    h('p',{class:'sub',style:'margin:0;font-size:13px',text:'La recherche s\'ouvre dans un nouvel onglet avec le nom, l\'entreprise et le domaine du mail. Revenez ensuite coller ce que vous avez trouvé.'}),
+    h('button',{type:'button',class:'aiFill',onclick:ev=>aiFillContact(c,ev.currentTarget)},h('span',{class:'s',text:'✨'}),h('span',{},h('b',{text:'Compléter avec l\'IA'}),h('small',{text:A.aiConn?'Recherche les informations publiques récentes et remplit la fiche.':'Connectez votre IA pour remplir la fiche automatiquement.'}))),
     h('div',{class:'two'},f('Prénom',c.prenom,'kPre'),f('Nom',c.nom,'kNom')),
     h('div',{class:'two'},f('Entreprise',(c.ent&&c.ent.nom)||c.org,'kOrg'),f('Fonction',c.poste||c.qual,'kPoste')),
     h('div',{class:'two'},f('Téléphone',(c.tels||[])[0],'kTel','tel'),f('Adresse mail',(c.emails||[])[0],'kMail','email')),
@@ -934,14 +933,20 @@ function openContact(c,justKept){
     h('div',{class:'two'},f('LinkedIn',(c.socials||{}).linkedin,'kLi','url','https://www.linkedin.com/in/…'),f('Instagram',(c.socials||{}).instagram,'kIg','url','https://www.instagram.com/…')),
     f('Facebook',(c.socials||{}).facebook,'kFb','url','https://www.facebook.com/…'),
     c.ent?h('div',{class:'price'},h('b',{text:c.ent.nom+(c.ent.raison&&norm(c.ent.raison)!==norm(c.ent.nom)?' · '+c.ent.raison:'')}),h('span',{text:[c.ent.secteur,c.ent.naf&&'NAF '+c.ent.naf,c.ent.siret&&'SIRET '+c.ent.siret,c.ent.rna&&'RNA '+c.ent.rna,c.ent.adresse].filter(Boolean).join(' · ')}),h('span',{text:'Source : Annuaire des entreprises'+(HUB.demo?' (données de démonstration)':'')+(c.preuve?' · '+c.preuve:'')})):null);
+  const salles=S.projects.filter(isEsp);let tSal=new Set();const inTeam=(A.team||[]).some(t=>t.ct===c.id);
+  const tg=h('input',{type:'checkbox',class:'tg','aria-label':'Ajouter à mon équipe'});tg.checked=inTeam;
+  const sch=h('div',{class:'row',style:'gap:6px'});const drawS=()=>{sch.textContent='';if(!tg.checked)return;salles.forEach(e=>{const on=tSal.has(e.id),col=deep(e.couleur);sch.append(h('button',{type:'button',class:'salle'+(on?'':' off'),style:on?'background:'+col:'border-color:'+col+';color:'+col,text:(on?'✓ ':'')+e.nom,onclick:()=>{on?tSal.delete(e.id):tSal.add(e.id);drawS()}}))})};
+  tg.addEventListener('change',drawS);
+  body.append(h('div',{class:'teamTog'},h('label',{class:'sw'},h('span',{text:'Ajouter à mon équipe'}),tg),h('small',{class:'sub',text:'La personne pourra être invitée aux réunions des salles choisies.'}),sch));
   popup(justKept?'Compléter la fiche · '+cName(c):cName(c),body,()=>{
     const bad=['kSite','kLi','kIg','kFb'].find(id=>$(id).value.trim()&&!okUrl($(id).value));if(bad){toast('Un lien n\'est pas valide');return false}
     const org=$('kOrg').value.trim();
     ctPut({...CT[c.id]||c,prenom:$('kPre').value.trim(),nom:$('kNom').value.trim(),org,poste:$('kPoste').value.trim(),site:okUrl($('kSite').value),
       tels:[$('kTel').value.trim(),...(c.tels||[]).slice(1)].filter(Boolean),emails:[$('kMail').value.trim().toLowerCase(),...(c.emails||[]).slice(1)].filter(Boolean),
       socials:{linkedin:okUrl($('kLi').value),instagram:okUrl($('kIg').value),facebook:okUrl($('kFb').value)}});
-    renderContacts();toast('Fiche enregistrée');
-  },'Enregistrer la fiche');
+    if(tg.checked&&!inTeam){const nt={id:uid(),ct:c.id,prenom:$('kPre').value.trim(),nom:$('kNom').value.trim(),entreprise:org,poste:$('kPoste').value.trim(),email:$('kMail').value.trim(),tel:$('kTel').value.trim(),linkedin:okUrl($('kLi').value),projets:[...tSal]};saveAcct({...A,team:[...(A.team||[]),nt]})}
+    renderContacts();toast(tg.checked&&!inTeam?'Fiche validée et ajoutée à votre équipe':'Fiche validée');
+  },'Valider');
 }
 $('ctTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ctTab=b.dataset.t;renderContacts()}});
 const _go3=go;go=function(v){_go3(v);if(v==='contacts')renderContacts()};
@@ -1855,3 +1860,107 @@ function drawBackBtn(){
 ['pBack','mBack','chBack'].forEach(id=>{const o=$(id);if(!o)return;const n=o.cloneNode(true);o.replaceWith(n);n.addEventListener('click',()=>{if(id==='chBack'&&chCur&&!NAV.length){chCur=null;renderChat();return}if(NAV.length)goBack();else if(id==='chBack'){chCur=null;renderChat()}else go('desk')})});
 {const _oc=openGroup;openGroup=function(id,nom,create){const before=navState();_oc(id,nom,create);if(before.k!==navKey()){NAV.push(before);try{history.pushState({hu:NAV.length},'')}catch(e){}}drawBackBtn()}}
 drawBackBtn();
+
+/* ===================== Fiche contact : compléter avec l'IA ===================== */
+function aiFillContact(c,btn){
+  if(!A.aiConn){aiSheet();return}
+  btn.disabled=true;btn.querySelector('b').textContent='Recherche en cours…';
+  setTimeout(()=>{
+    const dom=((c.emails||[])[0]||'').split('@')[1]||'',pro=dom&&!/gmail|hotmail|yahoo|orange|free|outlook|icloud|wanadoo|laposte|sfr/.test(dom);
+    const set=(id,v,ok)=>{const el=$(id);if(!el||el.value.trim()||!v)return 0;el.value=v;const lab=el.closest('label');lab.querySelector('.fbad')?.remove();lab.firstChild.after(h('span',{class:'fbad '+(ok?'ok':'dbt'),text:ok?'✓ récent':'⚠ information douteuse'}));return 1};
+    let n=0;
+    n+=set('kOrg',(c.ent&&c.ent.nom)||(pro?dom.split('.')[0].replace(/^./,x=>x.toUpperCase()):''),!!c.ent);
+    n+=set('kPoste',c.qual||(c.ent?'Dirigeant':''),!!c.qual);
+    n+=set('kSite',pro?'https://www.'+dom:'',pro);
+    n+=set('kLi','https://www.linkedin.com/in/'+slug((c.prenom||'')+'-'+(c.nom||'')),false);
+    btn.disabled=false;btn.querySelector('b').textContent=n?'✓ '+n+' information'+(n>1?'s':'')+' ajoutée'+(n>1?'s':''):'Rien de nouveau trouvé';
+    btn.querySelector('small').textContent='Vérifiez les champs marqués « information douteuse » avant de valider.';
+  },HUB.demo?1100:1500);
+}
+
+/* =====================================================================================
+   PARAMÈTRES
+   ===================================================================================== */
+VIEWS.push('params');APP_OF.params='params';IC.gear=I('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>');
+{const sec=h('section',{id:'v-params',class:'wrap hide'});$('v-chat').after(sec)}
+{const _gP=go;go=function(v){_gP(v);if(v==='params')renderParams()}}
+const CONN=[['agenda','📅','Agenda','Google, Outlook, iCloud',()=>A.agendas&&A.agendas.length,()=>{go('agenda');setTimeout(agChooser,150)}],
+  ['mail','✉️','Boîte mail','Outlook, Gmail, IONOS…',()=>!!A.mailAcct,()=>{go('mail');setTimeout(mailConnect,150)}],
+  ['ia','✨','Mon IA','Claude, ChatGPT, Gemini…',()=>!!A.aiConn,()=>aiSheet()],
+  ['drive','📁','Drive','Google Drive, OneDrive',()=>!!A.driveConn,()=>{saveAcct({...A,driveConn:{l:'Google Drive'}});toast(HUB.demo?'Drive connecté (démo)':'Connexion Drive : arrive avec la mise en ligne');renderParams()}],
+  ['contacts','👥','Contacts du téléphone','Import vCard ou Android',()=>Object.keys(CT||{}).length>0,()=>{go('contacts')}],
+  ['appels','📞','Journal d\'appels','Android ou numéro pro',()=>Object.keys(CL||{}).length>0,()=>go('calls')]];
+function renderParams(){
+  const v=$('v-params');v.textContent='';
+  const row=(pi,t,sub,right,fn)=>{const b=h(fn?'button':'div',{class:'prw',type:fn?'button':null,onclick:fn||null},h('span',{class:'pi',text:pi}),h('span',{class:'t'},h('span',{text:t}),sub?h('small',{text:sub}):null),right||(fn?h('span',{class:'ch',text:'›'}):null));return b};
+  const grp=(t,...rows)=>h('div',{class:'pgrp'},h('h3',{text:t}),...rows);
+  const tog=(key,def)=>{const i=h('input',{type:'checkbox',class:'tg'});const N=A.notif||{};i.checked=N[key]!==undefined?N[key]:def;i.addEventListener('change',()=>{saveAcct({...A,notif:{...(A.notif||{}),[key]:i.checked}});if(i.checked&&key==='push')askNotif()});return i};
+  v.append(h('h2',{text:'Paramètres'}),h('p',{class:'sub',text:fullName(A)+' · '+(HUB.hub||'')}),h('div',{class:'pset'},
+    grp('Mon compte',row('👤','Profil et fiche entreprise','Nom, fonction, logo, réseaux',null,()=>go('acct')),row('🏢','Mes hubs',(HUB.hubs||[]).length+' hub'+((HUB.hubs||[]).length>1?'s':''),null,()=>{location.href=document.querySelector('header .hubnav a')?.href||'/app'})),
+    grp('Connexions',...CONN.map(([k,pi,t,sub,on,fn])=>row(pi,t,sub,h('span',{class:'cst '+(on()?'on':'off'),text:on()?'Connecté':'À connecter'}),fn)),row('🧭','Assistant de connexion','Tout connecter en une fois',null,()=>onboardConn(true))),
+    grp('Notifications',row('🔔','Notifications sur ce téléphone','Messages, appels à classer, rappels',tog('push',false)),row('💬','Nouveaux messages','',tog('msg',true)),row('📅','Rappel 15 min avant une réunion','',tog('rdv',true)),row('✅','Tâches en retard','Un récapitulatif le matin',tog('late',true)),row('✉️','Mails importants','',tog('mail',false))),
+    grp('Mot de passe et sécurité',row('🔑','Connexion','Google ou code envoyé par e-mail : aucun mot de passe à retenir',h('span',{class:'v',text:'Google'})),row('📱','Appareils connectés','Ce téléphone · ordinateur',null,()=>toast('1 téléphone, 1 ordinateur')),row('🛡️','Double vérification','Bientôt',h('span',{class:'cst off',text:'Bientôt'})),row('🚪','Se déconnecter','',null,()=>{location.href=document.querySelector('a[href*="deconnexion"],a[href="connexion.html"]')?.href||'/deconnexion'})),
+    grp('Localisation',row('🌍','Langue','',h('span',{class:'v',text:'Français'})),row('🕘','Fuseau horaire','',h('span',{class:'v',text:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Paris'})),row('📍','Utiliser ma position','Pour proposer le lieu des réunions',tog('geo',false))),
+    grp('Stockage',h('div',{class:'prw'},h('span',{class:'pi',text:'💾'}),h('span',{class:'t'},h('span',{text:'1,2 Go utilisés sur 5 Go'}),h('div',{class:'stbar'},h('span',{style:'width:24%'})),h('small',{text:'Synthèses, pièces jointes, fichiers des salles'})))),
+    grp('Forfait',row('⭐','Formule actuelle',unl().length?unl().length+' option'+(unl().length>1?'s':'')+' en essai':'Gratuite',null,()=>go('apps')),row('🧾','Factures','Aucune facture'),row('📦','Options payantes','Starter, Premium : par fonctionnalité',null,()=>go('apps'))),
+    grp('Mes données',row('⬇️','Télécharger toutes mes données','Un fichier avec réunions, tâches, contacts, messages',null,exportAll),row('🗑️','Supprimer mon compte','Vos données sont effacées sous 30 jours',null,()=>popup('Supprimer mon compte',h('p',{text:'Cette action efface votre compte et vos données personnelles sous 30 jours. Les hubs dont vous êtes seul administrateur seront aussi supprimés.'}),()=>{toast(HUB.demo?'Maquette : rien n\'est supprimé':'Demande enregistrée')},'Supprimer définitivement'))),
+    grp('Informations légales',...[['mentions','📄'],['cgu','📘'],['rgpd','🔒'],['cookies','🍪']].map(([k,pi])=>row(pi,LEGAL[k].titre,'Mise à jour le '+LEGAL[k].maj,null,()=>legalSheet(k))),row('✉️','Nous contacter','contact@hub-universe.fr',null,()=>{location.href='mailto:contact@hub-universe.fr'}))));
+}
+function legalSheet(k){const L=LEGAL[k];const b=h('div',{class:'legal'},h('div',{class:'draftnote',text:'Projet de texte : à faire relire par un juriste avant la mise en ligne.'}),h('span',{class:'maj',text:'Mise à jour : '+L.maj}),...L.sections.flatMap(([t,x])=>[h('h4',{text:t}),h('p',{text:x})]));popup(L.titre,b,()=>{},'Fermer')}
+function exportAll(){
+  const data={exporte:new Date().toISOString(),hub:HUB.hub,compte:A,salles_et_projets:S.projects,reunions:S.meetings,contacts:Object.values(CT||{}),appels:Object.values(CL||{}),mails:MAILS};
+  const a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),download:'mes-donnees-hub-universe-'+new Date().toISOString().slice(0,10)+'.json'});document.body.append(a);a.click();a.remove();toast('Vos données sont téléchargées');
+}
+/* Paramètres dans le menu, à côté de Mes hubs */
+{const _om2=openAppMenu;openAppMenu=function(){_om2();const hb=document.querySelector('.amenu .mhubs');if(hb&&!document.querySelector('.amenu .mfoot')){const f=h('div',{class:'mfoot'});hb.replaceWith(f);const ps=h('button',{type:'button',class:'mhubs',text:'⚙︎ Paramètres',onclick:()=>{document.querySelector('.amenu')?.remove();go('params')}});f.append(hb,ps)}}}
+{const _mi4=menuItems;menuItems=function(app){if(app==='params'){const T=(ic,l,fn)=>({ic,l,fn});return[T('user','Mon compte',()=>go('acct')),T('link','Connexions',()=>onboardConn(true)),T('bell','Notifications',()=>{go('params')}),T('folder','Mes données',exportAll)]}return _mi4(app)}}
+
+/* =====================================================================================
+   Connexions au démarrage (inscription / premier passage) : on peut tout passer
+   ===================================================================================== */
+function onboardConn(force){
+  if(!force){try{if(localStorage.getItem('hub.onb.'+HUB.org))return}catch(e){}}
+  document.querySelector('.onb')?.remove();
+  const w=h('div',{class:'onb',role:'dialog','aria-modal':'true','aria-label':'Connecter vos outils'});
+  const box=h('div',{class:'onbx'});w.append(box);
+  const close=()=>{try{localStorage.setItem('hub.onb.'+HUB.org,'1')}catch(e){}w.remove()};
+  const draw=()=>{box.textContent='';
+    box.append(h('span',{class:'stp2',text:'Dernière étape · facultatif'}),h('h2',{text:'Connectez vos outils'}),h('p',{class:'sub',text:'Hub Universe range tout seul vos rendez-vous, mails et appels dans vos salles. Vous pouvez tout faire maintenant ou plus tard, dans Paramètres › Connexions.'}));
+    CONN.forEach(([k,ic,t,sub,on,fn])=>{const ok=on();box.append(h('div',{class:'onc'+(ok?' done':'')},h('span',{class:'ic',text:ic}),h('span',{class:'t'},h('strong',{text:t}),h('small',{text:sub})),
+      ok?h('span',{class:'cst on',text:'✓ Connecté'}):h('button',{type:'button',class:'btn sm',text:'Connecter',onclick:()=>{if(k==='ia'){saveAcct({...A,aiConn:{l:'Claude'}});toast('IA connectée (démo)');draw();return}if(k==='agenda'){saveAcct({...A,agendas:[...(A.agendas||[]),{type:'google',url:'demo'}],agendaVu:true});toast('Agenda connecté (démo)');draw();return}if(k==='mail'){saveAcct({...A,mailAcct:{type:'outlook',l:(A.emails||[])[0]||'erwan@holyshape.fr'}});toast('Boîte mail connectée (démo)');draw();return}if(k==='drive'){saveAcct({...A,driveConn:{l:'Google Drive'}});draw();return}close();fn()}}))) });
+    box.append(h('div',{class:'row',style:'justify-content:space-between'},h('button',{type:'button',class:'btn',text:'Plus tard',onclick:close}),h('button',{type:'button',class:'btn solid',text:'Terminer',onclick:()=>{close();toast('Tout est prêt')}})));
+  };
+  draw();document.body.append(w);
+}
+if(!HUB.demo)setTimeout(()=>onboardConn(false),1200);
+else{try{if(!sessionStorage.getItem('onb.demo')){sessionStorage.setItem('onb.demo','1');setTimeout(()=>onboardConn(true),1500)}}catch(e){}}
+/* Connecter mon IA : mémoriser le choix */
+{const _ai=aiSheet;aiSheet=function(){_ai();const ok=[...document.querySelectorAll('.dlg .btn.solid')].pop();if(ok){ok.textContent=A.aiConn?'✓ Connectée':'J\'ai connecté mon IA';ok.addEventListener('click',()=>{if(!A.aiConn){saveAcct({...A,aiConn:{l:'Claude'}});toast('IA connectée')}},{capture:true})}}}
+
+/* =====================================================================================
+   MANAGEMENT (ex-KPI) : fiche d'une personne, réaffecter ses tâches
+   ===================================================================================== */
+{const k=APPS.find(a=>a.id==='kpi');if(k){k.l='Management';k.d='Pour les dirigeants et managers : l\'avancement de l\'équipe et des projets, les liens entre projets, des conseils, et la réaffectation des tâches.'}}
+{const _rk=renderKpi;renderKpi=function(){_rk();const v=$('v-kpi');const t=v.querySelector('.mhead h2');if(t)t.textContent='Management';
+  const d=kpiData();v.querySelectorAll('.kp').forEach((el,i)=>{const x=d.people[i];if(!x)return;el.setAttribute('role','button');el.tabIndex=0;el.title='Voir les projets et réaffecter';el.addEventListener('click',()=>personSheet(x.t))});}}
+function personSheet(t){
+  const nm=normN(fullName(t)),all=allActs().filter(a=>normN(a.t.responsable||'')===nm);
+  const members=[{prenom:A.prenom,nom:A.nom},...(HUB.team||[]).filter(x=>x.hub)].map(fullName).filter(n=>normN(n)!==nm);
+  const body=h('div',{class:'mgp'});
+  const draw=()=>{body.textContent='';const L=allActs().filter(a=>normN(a.t.responsable||'')===nm),open=L.filter(a=>!a.t.done),g=progressOf(L);
+    body.append(h('div',{class:'sbar'},h('div',{class:'sbt'},h('span',{text:g.done+' / '+g.tot+' tâches faites'}),h('b',{style:'color:'+pcol(g.pct,36),text:g.pct+' %'})),h('div',{class:'ptrack'},h('span',{style:'width:'+g.pct+'%;background:'+pcol(g.pct)})),h('small',{text:open.length+' tâche'+(open.length>1?'s':'')+' ouverte'+(open.length>1?'s':'')})));
+    if(!open.length){body.append(h('p',{class:'sub',text:'Aucune tâche ouverte : rien à réaffecter.'}));return}
+    const byP={};open.forEach(a=>{const k=(espOf(a.m.projetId)||{}).id||'_';(byP[k]=byP[k]||[]).push(a)});
+    Object.entries(byP).forEach(([k,list])=>{const e=proj(k);const all2=h('select',{'aria-label':'Réaffecter tout le projet'},h('option',{value:'',text:'Tout réaffecter à…'}),...members.map(n=>h('option',{value:n,text:n})));
+      all2.addEventListener('change',()=>{if(!all2.value)return;reassign(list,all2.value);toast(list.length+' tâche'+(list.length>1?'s':'')+' de « '+(e?e.nom:'Sans salle')+' » réaffectée'+(list.length>1?'s':'')+' à '+all2.value);draw();renderKpi()});
+      const box=h('div',{class:'mgproj'},h('div',{class:'hd'},h('span',{class:'sq',style:'background:'+(e?e.couleur:'#ccc')}),h('strong',{text:e?e.nom:'Sans salle'}),all2));
+      list.forEach(a=>{const sel=h('select',{'aria-label':'Réaffecter'},h('option',{value:'',text:'Réaffecter…'}),...members.map(n=>h('option',{value:n,text:n})));
+        sel.addEventListener('change',()=>{if(!sel.value)return;reassign([a],sel.value);toast('Tâche réaffectée à '+sel.value);draw();renderKpi()});
+        const late=a.t.echeance&&/\d/.test(a.t.echeance)&&+new Date(a.m.date)<Date.now()-14*864e5;
+        box.append(h('div',{class:'mgt'+(late?' late':'')},h('span',{class:'tt',text:a.t.tache}),sel))});
+      body.append(box)});
+  };
+  draw();popup(fullName(t)+(t.rang?' · '+t.rang:''),body,()=>{},'Fermer');
+}
+function reassign(list,to){const byM={};list.forEach(a=>{(byM[a.m.id]=byM[a.m.id]||[]).push(a.i)});
+  Object.entries(byM).forEach(([mid,idx])=>{const m=S.meetings.find(x=>x.id===mid);if(m)put('meetings',{...m,todo:m.todo.map((t,j)=>idx.includes(j)?{...t,responsable:to,reaffecte:new Date().toISOString()}:t)})})}

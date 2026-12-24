@@ -61,6 +61,8 @@ export default function Construction() {
       </div>
       <footer className="cs-foot">
         <span>© {new Date().getFullYear()} Hub Universe</span>
+        <a href="/mentions-legales">Mentions légales</a>
+        <a href="/confidentialite">Confidentialité</a>
         <a href="/connexion">Accès membres</a>
       </footer>
       <style>{`

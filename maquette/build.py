@@ -6,6 +6,11 @@ ctx={"demo":True,"hubs":[{"id":"hs","nom":"Holy Shape","couleur":"#b8f5d0","href
  "team":[{"id":"u-emma","hub":True,"prenom":"Emma","nom":"Guibert","poste":"Responsable communication","rang":"Manager","entreprise":"Holy Shape","email":"communication@lsvb.fr","tel":"","linkedin":""},
          {"id":"u-paul","hub":True,"prenom":"Paul","nom":"Martin","poste":"Chargé billetterie","rang":"Salarié","entreprise":"Holy Shape","email":"","tel":"06 98 76 54 32","linkedin":""}]}
 data=open('/home/claude/maquette/demo-data.js',encoding='utf-8').read().replace('</','<\\/')
+
+_D=json.JSONDecoder().raw_decode(open('/home/claude/maquette/demo-data.js',encoding='utf-8').read().split('=',1)[1].strip())[0]
+for _h in ctx['hubs']:
+    _ps=_D[_h['id']]['data']['projects'];_nm={x['id']:x['nom'] for x in _ps}
+    _h['projets']=[{'nom':x['nom'],'parent':_nm.get(x.get('parentId')) if x.get('parentId') else None} for x in _ps]
 shim=open('/home/claude/maquette/demo-shim.js',encoding='utf-8').read()
 boot='<script>'+data+'</script><script>window.HUB='+json.dumps(ctx,ensure_ascii=False)+';</script><script>'+shim+'</script>'
 nav='<nav class="hubnav"><a href="hubs.html">Mes hubs</a><a href="equipe.html" id="navTeam">Équipe</a></nav>'

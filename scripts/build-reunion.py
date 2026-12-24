@@ -669,6 +669,60 @@ body.onUniv:has(.univ.th-couleur) header{background:linear-gradient(180deg,rgba(
 .chft.on{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 #chNotif{display:inline-flex;align-items:center;gap:4px;margin:6px 0 2px}#chNotif svg{width:17px;height:17px}#chNotif.on{background:#ecfdf3;border-color:#1f9d63;color:#0a7a4b}
 </style>""")
+rep("</style>", """
+/* Bouton menu : demi-cercle au milieu du bord droit */
+#fab{left:auto!important;right:0!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;width:40px!important;height:84px!important;border-radius:84px 0 0 84px!important;padding:0!important;place-items:center!important;
+  background:linear-gradient(270deg,#0b0b0b,#262626)!important;box-shadow:inset 1px 0 0 rgba(255,255,255,.12),-6px 0 24px rgba(0,0,0,.22)!important;transition:width .22s cubic-bezier(.3,1.4,.5,1),height .22s cubic-bezier(.3,1.4,.5,1),border-radius .22s!important;z-index:25}
+#fab svg{transform:translateX(3px)!important;width:19px!important;height:19px!important;color:#b8f5d0}
+body.fabnear #fab,#fab:hover{width:50px!important;height:100px!important;border-radius:100px 0 0 100px!important}
+body.fabnear #fab svg,#fab:hover svg{width:21px!important;height:21px!important;transform:translateX(3px)!important}
+@supports(padding:env(safe-area-inset-bottom)){#fab{height:84px!important}}
+body.onUniv #fab{background:linear-gradient(270deg,rgba(184,245,208,.24),rgba(184,245,208,.1))!important;box-shadow:inset 1px 0 0 rgba(184,245,208,.45),-8px 0 30px rgba(184,245,208,.12)!important}
+body{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+#toast{bottom:calc(26px + env(safe-area-inset-bottom))!important}
+.uinfo{bottom:calc(16px + env(safe-area-inset-bottom))!important}
+/* Menu : rangée Épinglées */
+.mpl{display:block;margin:-2px 0 8px}
+.mapps.pinned{grid-template-columns:repeat(6,minmax(0,1fr))}
+.mapp .ico{position:relative}.mapp .bdg{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px Inter,sans-serif;display:grid;place-items:center;padding:0 4px}
+.jdone{margin:0 auto 10px!important}
+/* Univers : autres hubs en constellations + liens électriques */
+.univ .ulinks{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
+.univ .zap{fill:none;stroke:#8fd3ff;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;opacity:.75;stroke-dasharray:6 5;animation:zapd 1.1s linear infinite,zapf 2.3s ease-in-out infinite}
+@keyframes zapd{to{stroke-dashoffset:-22}}@keyframes zapf{0%,100%{opacity:.25}45%{opacity:.9}50%{opacity:.35}55%{opacity:.85}}
+.univ.th-couleur .zap{stroke:#7c83ff}.univ.th-reel .zap{stroke:#ffd27a}
+.univ .ohub{position:absolute;width:0;height:0;z-index:3;text-decoration:none;color:#dff3ff;opacity:.72;filter:blur(.3px);transition:opacity .2s}
+.univ .ohub:hover,.univ .ohub:focus-visible{opacity:1;filter:none}
+.univ .ohub .ost{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px color-mix(in srgb,var(--hc) 70%,#fff);animation:twk2b 2.2s ease-in-out infinite alternate;animation-delay:var(--d)}
+@keyframes twk2b{from{opacity:.45}to{opacity:1}}
+.univ .ohub .ocore{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 10px "Space Grotesk",sans-serif;color:#081018;background:radial-gradient(circle at 35% 30%,#fff,var(--hc) 60%);box-shadow:0 0 18px color-mix(in srgb,var(--hc) 60%,transparent)}
+.univ .ohub .olbl{position:absolute;left:0;top:44px;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;background:rgba(6,16,30,.6);padding:2px 8px;border-radius:8px;border:1px solid rgba(160,196,255,.25)}
+.univ .ohub .olbl::after{content:" ›"}
+.univ.th-couleur .ohub{color:#223}.univ.th-couleur .ohub .olbl{background:rgba(255,255,255,.8);border-color:rgba(0,0,0,.08)}
+.uik{grid-template-columns:repeat(4,minmax(0,1fr))!important}.uik button{display:grid;justify-items:center;padding:8px 4px;border-radius:14px;background:rgba(147,197,253,.16);border:0;color:inherit;cursor:pointer}.uik button b{font:700 22px "Space Grotesk",sans-serif}.uik button small{font-size:11.5px;color:#b9d9cb}
+/* Mails */
+.mlst{padding:4px 14px}
+.mrow{display:flex;gap:12px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:var(--ink);align-items:flex-start}
+.mlst .mrow:first-child{border-top:0}
+.mrow .av,.clmeta .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 14px Inter,sans-serif;flex:none}.clmeta .av.big{width:48px;height:48px}
+.mrow .t{flex:1;display:grid;gap:2px;min-width:0}
+.mrow .l1{display:flex;justify-content:space-between;gap:8px}.mrow .l1 strong{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow .l1 small{color:var(--mute);font-size:12px;white-space:nowrap}
+.mrow .sj{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .ex{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow.unread .l1 strong,.mrow.unread .sj{font-weight:800}
+.mrow.unread .l1 strong::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#2563eb;margin-right:6px;vertical-align:1px}
+.mtag{justify-self:start;color:#fff;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;margin-top:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mtag.nc{background:#fff4d6;color:#8a5a00}
+.chft em{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:#2563eb;border-radius:8px;padding:1px 6px;vertical-align:3px;margin-left:4px}
+.mbody{margin:0;line-height:1.5;font-size:15px;background:var(--soft);border-radius:14px;padding:12px 14px}
+.mpj{font-size:13.5px;font-weight:600;border:1px dashed var(--line);border-radius:12px;padding:8px 12px}
+.mlinked{display:grid;gap:4px;margin-bottom:14px}.mlinked .sec{margin-top:6px}
+.mrow.sm{padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+#pMail{position:relative}#pMail svg{width:21px;height:21px}#pMail .mb{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#2563eb;color:#fff;font:700 11px Inter,sans-serif;display:grid;place-items:center;padding:0 4px}
+/* Desk : nombre de salles + plus */
+@media(max-width:480px){#v-proj .icbtn:not(.plus){width:38px!important;min-width:38px;height:38px!important;min-height:38px!important;padding:0!important}#v-proj .icbtn svg{width:19px;height:19px}#pVisI .vi{width:30px;height:30px}}
+.dcount{display:flex;align-items:center;justify-content:space-between;margin:16px 0 2px}.dcount strong{font:700 19px "Space Grotesk",sans-serif}
+#projTiles .ptile.add{display:none}
+</style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")
 ext += "\n$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';\n"

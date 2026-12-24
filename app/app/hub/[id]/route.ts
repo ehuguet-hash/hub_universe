@@ -17,6 +17,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     supabase.from("profiles").select("prenom, nom, email_contact, telephone, linkedin").eq("id", user.id).maybeSingle(),
     supabase.from("memberships").select("organizations(id, nom, couleur)").eq("user_id", user.id).order("created_at"),
   ]);
+  // Univers : les salles et projets de mes autres hubs (pour les afficher en constellations et les relier)
+  const { data: otherDocs } = await supabase.from("hub_docs").select("org_id, data").eq("coll", "projects").eq("user_id", user.id).neq("org_id", id);
+  const projetsDe = (org: string) => {
+    const ps = (otherDocs || []).filter((d) => d.org_id === org).map((d) => d.data as { id: string; nom: string; parentId?: string | null });
+    const nm = new Map(ps.map((x) => [x.id, x.nom]));
+    return ps.map((x) => ({ nom: x.nom, parent: x.parentId ? nm.get(x.parentId) || null : null }));
+  };
   if (!hub) return NextResponse.redirect(new URL("/app", req.url));
   const mine = (members || []).find((m) => m.user_id === user.id);
   // Première visite : se présenter (nom, fonction) avant d'entrer
@@ -30,7 +37,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return { id: m.user_id, hub: true, prenom: p?.prenom || "", nom: p?.nom || "", poste: m.poste || "", rang: m.rang || "", entreprise: hub.nom, email: p?.email_contact || "", tel: p?.telephone || "", linkedin: p?.linkedin || "" };
   }).filter((t) => t.prenom || t.nom);
 
-  const ctx = { org: hub.id, hub: hub.nom, uid: user.id, prenom: me?.prenom || "", nom: me?.nom || "", poste: mine?.poste || "", rang: mine?.rang || "", admin: mine?.role === "admin", rangs: hub.rangs || [], hubs: ((myHubs || []) as unknown as { organizations: { id: string; nom: string; couleur: string } | null }[]).map((r) => r.organizations).filter(Boolean).map((o) => ({ id: o!.id, nom: o!.nom, couleur: o!.couleur || "#b8f5d0", href: `/app/hub/${o!.id}` })), email: me?.email_contact || user.email || "", tel: me?.telephone || "", linkedin: me?.linkedin || "", team };
+  const ctx = { org: hub.id, hub: hub.nom, uid: user.id, prenom: me?.prenom || "", nom: me?.nom || "", poste: mine?.poste || "", rang: mine?.rang || "", admin: mine?.role === "admin", rangs: hub.rangs || [], hubs: ((myHubs || []) as unknown as { organizations: { id: string; nom: string; couleur: string } | null }[]).map((r) => r.organizations).filter(Boolean).map((o) => ({ id: o!.id, nom: o!.nom, couleur: o!.couleur || "#b8f5d0", href: `/app/hub/${o!.id}`, projets: o!.id === id ? [] : projetsDe(o!.id) })), email: me?.email_contact || user.email || "", tel: me?.telephone || "", linkedin: me?.linkedin || "", team };
   const boot = `<script>window.HUB=${JSON.stringify(ctx).replace(/</g, "\\u003c")};</script><script src="/hub-shim.js"></script>`;
   const nav = `<nav class="hubnav"><a href="/app">Mes hubs</a><a href="/app/hub/${esc(hub.id)}/equipe">Équipe</a></nav>`;
   const html = template.replace("<!--HUB_BOOT-->", boot).replace("<!--HUB_NAV-->", nav);

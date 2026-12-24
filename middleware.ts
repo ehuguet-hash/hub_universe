@@ -32,5 +32,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/entreprises|api/oauth/meta|api/oauth/resource|hub-shim.js|mcp|oauth/token|oauth/register|\\.well-known).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/entreprises|api/oauth/meta|api/oauth/resource|hub-shim.js|sw.js|manifest.webmanifest|icon-|badge-|apple-touch-icon|api/push$|mcp|oauth/token|oauth/register|\\.well-known).*)"],
 };

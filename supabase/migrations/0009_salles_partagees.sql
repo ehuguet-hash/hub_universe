@@ -57,7 +57,8 @@ begin
     if o ? 'srv' and (o->>'srv') is distinct from (t->>'srv') and coalesce(t->>'srv', '-') <> coalesce(nullif(current_setting('hub.reponse', true), ''), '+') then
       t := t || jsonb_build_object('done', o->'done', 'doneAt', o->'doneAt', 'doneBy', o->'doneBy', 'srv', o->'srv');
     end if;
-    who := hub_who(new.org_id, t->>'responsable', new.data->'participants');
+    -- réunion tenue avec un jumeau IA : personne ne reçoit de tâche tant que la vraie personne n'a pas validé
+    who := case when new.data ? 'jumeau' and coalesce(new.data->'jumeau'->>'etat', '') <> 'valide' then null else hub_who(new.org_id, t->>'responsable', new.data->'participants') end;
     res := res || jsonb_build_array((t - 'respId') || jsonb_build_object('tid', tid) || case when who is null then '{}'::jsonb else jsonb_build_object('respId', who) end);
   end loop;
   new.data := jsonb_set(new.data, '{todo}', res);
@@ -137,7 +138,9 @@ $$;
 
 create or replace function public.hub_meeting_shared(p_org uuid, p_owner uuid, p_data jsonb) returns boolean
 language sql stable security definer set search_path = public as $$
-  select p_data->>'visibilite' = 'public' and not (p_data ? 'shared') and coalesce(p_data->>'projetId', '') <> ''
+  select p_data->>'visibilite' = 'public' and not (p_data ? 'shared')
+    -- un échange avec un jumeau IA ne se partage qu'une fois validé par la vraie personne
+    and (not (p_data ? 'jumeau') or coalesce(p_data->'jumeau'->>'etat', '') = 'valide') and coalesce(p_data->>'projetId', '') <> ''
     and hub_full_member(p_org, p_owner) and hub_project_shared(p_org, p_owner, p_data->>'projetId')
 $$;
 

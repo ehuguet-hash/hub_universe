@@ -43,6 +43,18 @@ npm run dev
 
 Puis ouvrez http://localhost:3000.
 
+### 4. Mise à jour du 24 décembre 2026 (équipe, connexions, jumeau, notifications)
+
+1. **Supabase › SQL Editor** : exécutez dans l'ordre `0009_salles_partagees.sql`, `0010_connexions.sql`, `0011_jumeaux.sql` et `0012_push.sql`.
+   Après `0009`, les salles et réunions déjà marquées « Équipe » (anciennement « Public ») deviennent réellement visibles par les membres du hub.
+2. **Notifications sur téléphone et ordinateur** (facultatif) :
+   - créez une paire de clés avec `npx web-push generate-vapid-keys` ;
+   - dans Vercel › Environment Variables : `NEXT_PUBLIC_VAPID_KEY`, `VAPID_PRIVATE_KEY` et `PUSH_SECRET` (un long code au hasard), puis redéployez ;
+   - dans Supabase, enregistrez l'adresse et le même code : `insert into app_reglages values ('push_url', 'https://www.hub-universe.fr/api/push'), ('push_secret', '<le même code>') on conflict (cle) do update set valeur = excluded.valeur;`
+3. **IA** : `ANTHROPIC_API_KEY` (synthèses, préparation, jumeau) et `OPENAI_API_KEY` (transcription audio) dans Vercel. Limite : 300 appels par personne et par jour.
+
+Aucune clé ne doit être écrite dans ce dépôt.
+
 ## Structure
 
 | Chemin | Rôle |

@@ -1164,6 +1164,7 @@ async function summarize(txt,dur){
     m.titre&&'Titre donné : '+m.titre,
     m.lieu&&'Lieu : '+m.lieu,
     m.projetId&&'Projet : '+pName(m.projetId),
+    m.prep&&m.prep.objectif&&'Objectif préparé : '+m.prep.objectif+((m.prep.ordre||[]).length?' ; ordre du jour : '+m.prep.ordre.join(' ; '):''),
     m.participants.length&&'Participants :\n'+m.participants.map(p=>'- '+[p.prenom,p.nom].filter(Boolean).join(' ')+(p.role?' ('+p.role+')':'')).join('\n'),
     m.motsCles.length&&'Mots-clés déjà choisis : '+m.motsCles.join(', ')
   ].filter(Boolean).join('\n');

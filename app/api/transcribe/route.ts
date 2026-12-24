@@ -12,6 +12,9 @@ export async function POST(req: NextRequest) {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return NextResponse.json({ error: "Transcription audio pas encore activée" }, { status: 501 });
 
+  // limite d'usage par personne et par jour (sans effet tant que la migration 0011 n'est pas installée)
+  const { data: reste, error: eq } = await supabase.rpc("ia_compter");
+  if (!eq && reste === false) return NextResponse.json({ error: "limite" }, { status: 429 });
   const type = req.headers.get("content-type") || "audio/webm";
   const buf = await req.arrayBuffer();
   if (buf.byteLength < 2000) return NextResponse.json({ error: "Enregistrement vide" }, { status: 400 });

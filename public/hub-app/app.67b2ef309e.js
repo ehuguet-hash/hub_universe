@@ -4895,6 +4895,59 @@ function pickFor(m){
 fileReport=function(m,then){const mine=S.meetings.find(x=>x.from&&x.from.mid===m.id);if(mine){then?then(mine):openMeet(mine);return}
   if(then){const pid=fileChoice[m.id];if(pid){doFile(m,pid);setTimeout(()=>{const c=S.meetings.find(x=>x.from&&x.from.mid===m.id);if(c)then(c)},300);return}pickFor(m);return}pickFor(m)};
 
+/* =====================================================================================
+   Page réunion épurée : photos de profil à la place des pictos, tâches modifiables
+   (date et heure), ajout de tâches aussi sur un compte rendu reçu, Public / Privé
+   ===================================================================================== */
+function avatarEl(name,cls){const me1=sameP(name||'',me());const a=h('span',{class:'pav '+(cls||'')});
+  if(me1&&A.photo){a.append(h('img',{src:A.photo,alt:''}))}else{a.style.background=faceCol(name||'?');a.textContent=initials2(name||'?')}return a}
+const fileVis={};
+function ensureCopy(m){const mine=S.meetings.find(x=>x.from&&x.from.mid===m.id);if(mine)return mine;
+  const pid=fileChoice[m.id]||(guessProject(m)||{}).id;if(!pid){pickFor(m);toast('Choisissez d\'abord le projet où ranger ce compte rendu');return null}
+  const c={...m,id:uid(),projetId:pid,from:{mid:m.id,owner:m.hs.owner||'',de:m.hs.from||''},visibilite:fileVis[m.id]||'public',valide:new Date().toISOString(),envoye:false,notes:[],tags:[],todo:(m.todo||[]).map(t=>({...t,tid:undefined,respId:undefined,src:'copie'}))};delete c.hs;
+  put('meetings',c);toast('Rangé dans « '+pName(pid)+' »');return S.meetings.find(x=>x.id===c.id)||c}
+doFile=function(m,pid){fileChoice[m.id]=pid;const c=ensureCopy(m);if(c)openMeet(c)};
+/* modifier une tâche : date et heure */
+{const _ets=editTaskSheet;editTaskSheet=function(mid,i,after){_ets(mid,i,after);const m=S.meetings.find(x=>x.id===mid);if(!m)return;const t=m.todo[i];
+  const dt=document.querySelector('.tked input[type=date]');if(!dt)return;const hr=h('input',{type:'time',value:t.heure||'','aria-label':'Heure'});dt.after(hr);
+  const ok=[...document.querySelectorAll('.hx-pop .btn.solid')].pop();ok&&ok.addEventListener('click',()=>{setTimeout(()=>{const mm=S.meetings.find(x=>x.id===mid);if(!mm||!mm.todo[i])return;if((mm.todo[i].heure||'')!==hr.value){put('meetings',{...mm,todo:mm.todo.map((x,j)=>j===i?{...x,heure:hr.value||undefined}:x)});if(curView&&curView.id===mid){curView=S.meetings.find(x=>x.id===mid);drawMeetTodo()}}},0)},true)}}
+{const _dmt=drawMeetTodo;drawMeetTodo=function(){_dmt();const m=curView;if(!m)return;const box=$('mTodo');
+  const rows=[...box.querySelectorAll('.tlist .act')];
+  const L=(m.todo||[]).map((x,i)=>({x,i,st:x.done?'fait':x.type==='valider'?'valider':'faire'})).sort((a,b)=>(a.st==='fait')-(b.st==='fait'));
+  rows.forEach((r,k)=>{const o=L[k];if(!o)return;const meta=r.querySelector('.m');
+    if(meta)[...meta.querySelectorAll('span')].forEach(sp=>{const t=sp.textContent;
+      if(/^👤 /.test(t)){const n=t.slice(3);sp.textContent='';sp.className='tresp';sp.append(avatarEl(n,'sm'),h('span',{text:n}))}
+      else if(/^📅 /.test(t)){sp.textContent='Échéance '+t.slice(3)+(o.x.heure?' à '+o.x.heure.replace(':','h'):'');sp.className='tech'}});
+    const ed=h('button',{type:'button',class:'tedit2','aria-label':'Modifier la tâche',title:'Modifier la tâche',onclick:()=>{const c=m.hs?ensureCopy(m):m;if(!c)return;if(m.hs){openMeet(c);setTimeout(()=>editTaskSheet(c.id,o.i,()=>{curView=S.meetings.find(x=>x.id===c.id);drawMeetTodo()}),350)}else editTaskSheet(c.id,o.i,()=>{curView=S.meetings.find(x=>x.id===c.id);drawMeetTodo()})}});
+    ed.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+    r.append(ed)});
+  if(m.hs){box.querySelector('.tadd')?.remove();
+    const ti=h('input',{placeholder:'Nouvelle tâche…','aria-label':'Nouvelle tâche'});
+    const add=()=>{const v=ti.value.trim();if(!v){ti.focus();return}const c=ensureCopy(m);if(!c)return;put('meetings',{...c,todo:[...(c.todo||[]),{tache:v,responsable:me(),echeance:'',type:'faire',done:false,manuel:true}]});openMeet(S.meetings.find(x=>x.id===c.id));toast('Tâche ajoutée à votre copie : touchez ✎ pour la date et l\'heure')};
+    ti.addEventListener('keydown',e=>{if(e.key==='Enter')add()});
+    box.append(h('div',{class:'tadd tadd2'},ti,h('button',{type:'button',class:'btn sm solid',text:'+ Ajouter',onclick:add})))}
+}}
+/* sans pictos : méta en texte, titres sans émojis, « De Emma » avec sa photo et le choix Public / Privé */
+{const _rm11=renderMeet;renderMeet=function(m){_rm11(m);
+  const d=new Date(m.date);$('mMeta').textContent=[fr(d,{weekday:'long',day:'numeric',month:'long'}),frT(d),m.lieu,m.dur?Math.max(1,Math.round(m.dur/60))+' min d\'enregistrement':''].filter(Boolean).join(' · ');
+  document.querySelectorAll('#v-meet .card>h3').forEach(x=>{x.textContent=x.textContent.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF]\uFE0F?\s*/u,'')});
+  const fb=document.querySelector('#mFile .mfbtns');if(fb)fb.querySelectorAll('.btn').forEach(b=>{b.textContent=b.textContent.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF]\uFE0F?\s*|^@\s*/u,'')});
+  const rg=$('mChips').querySelector('.mrng span');if(rg)rg.textContent=rg.textContent.replace(/^📂\s*/,'');
+  document.querySelectorAll('#mLinks .mlk').forEach(r=>{const ic=r.querySelector('.ic');const t=r.querySelector('strong').textContent;const pm=(m.participants||[]).map(p=>fullName(p)).find(n=>n&&(t.startsWith(n)||t.includes(' '+n+' ')));ic.textContent='';if(pm)ic.append(avatarEl(pm,'sm'));else ic.classList.add('dot')});
+  if(m.hs){const c=[...$('mChips').querySelectorAll('.chip')].find(x=>/^👥 De /.test(x.textContent));if(c){const who=m.hs.from||'';const v=fileVis[m.id]||'public';
+    const tg=h('button',{type:'button',class:'chip vist',onclick:()=>{fileVis[m.id]=v==='public'?'prive':'public';renderMeet(S.meetings.find(x=>x.id===m.id)||m)}},h('span',{text:v==='public'?'Public':'Privé'}),h('small',{text:v==='public'?'visible par l\'équipe du projet':'vous seul'}));
+    c.replaceWith(h('span',{class:'chip fromc'},avatarEl(who,'sm'),h('span',{text:'De '+who})),tg)}}
+  document.querySelectorAll('#mPeople .av, #mPeople [class*=av]').forEach(a=>{const row=a.closest('div');const n=row&&(row.querySelector('strong')||{}).textContent;if(n&&sameP(n,me())&&A.photo&&!a.querySelector('img')){a.textContent='';a.append(h('img',{src:A.photo,alt:''}))}});
+}}
+/* photo de profil : Paramètres › Mon compte */
+function photoPick(){const f=h('input',{type:'file',accept:'image/*',class:'hide'});document.body.append(f);
+  f.addEventListener('change',async()=>{const x=f.files[0];f.remove();if(!x)return;const img=new Image();img.src=URL.createObjectURL(x);await img.decode().catch(()=>{});
+    const c=document.createElement('canvas');c.width=c.height=192;const s=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,192,192);
+    saveAcct({...A,photo:c.toDataURL('image/jpeg',.82)});toast('Photo de profil enregistrée');if(view==='params')renderParams()});f.click()}
+{const _rp8=renderParams;renderParams=function(){_rp8();const g=[...$('v-params').querySelectorAll('.pgrp')].find(x=>/Mon compte/.test(x.querySelector('h3').textContent));if(!g)return;
+  const b=h('button',{type:'button',class:'prw',onclick:photoPick},A.photo?h('span',{class:'pi phi'},h('img',{src:A.photo,alt:''})):h('span',{class:'pi',text:'👤'}),h('span',{class:'t'},h('span',{text:'Photo de profil'}),h('small',{text:A.photo?'Touchez pour la changer':'Elle s\'affiche sur vos tâches et vos réunions'})),h('span',{class:'ch',text:'›'}));
+  g.querySelector('h3').after(b);if(!A.photo)pictoize(g)}}
+
 $('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';
 
 }

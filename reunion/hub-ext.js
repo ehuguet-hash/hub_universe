@@ -3857,3 +3857,5 @@ function photoPick(){const f=h('input',{type:'file',accept:'image/*',class:'hide
 {const _rp8=renderParams;renderParams=function(){_rp8();const g=[...$('v-params').querySelectorAll('.pgrp')].find(x=>/Mon compte/.test(x.querySelector('h3').textContent));if(!g)return;
   const b=h('button',{type:'button',class:'prw',onclick:photoPick},A.photo?h('span',{class:'pi phi'},h('img',{src:A.photo,alt:''})):h('span',{class:'pi',text:'👤'}),h('span',{class:'t'},h('span',{text:'Photo de profil'}),h('small',{text:A.photo?'Touchez pour la changer':'Elle s\'affiche sur vos tâches et vos réunions'})),h('span',{class:'ch',text:'›'}));
   g.querySelector('h3').after(b);if(!A.photo)pictoize(g)}}
+/* La carte « Synthèse validée » ne s'affiche plus une fois la synthèse validée */
+{const _rm12=renderMeet;renderMeet=function(m){_rm12(m);if(m.valide&&$('mVal'))$('mVal').classList.add('hide')}}

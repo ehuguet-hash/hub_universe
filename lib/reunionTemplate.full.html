@@ -4723,7 +4723,7 @@ const CONN_TUTO={
     steps:['Choisissez votre agenda ci-dessous.','Autorisez Hub Universe à lire vos événements (lecture seule).','C\'est tout : vos prochains rendez-vous arrivent dans l\'Agenda et en haut de l\'écran Réunions.']},
   mail:{t:'Connecter votre boîte mail',d:'Vos mails se rangent tout seuls par salle et par projet ; les pièces jointes peuvent partir dans votre Drive.',opts:[['outlook','Outlook / Microsoft 365','Lecture directe en temps réel.'],['gmail','Gmail','Par une adresse de transfert propre à ce hub (votre-hub@in.hub-universe.fr).'],['autre','IONOS, OVH, autre','Même principe : un transfert automatique vers l\'adresse de ce hub.']],
     steps:['Choisissez votre messagerie.','Outlook : connectez-vous. Gmail et autres : ajoutez une règle de transfert vers l\'adresse affichée.','Les nouveaux mails arrivent ici et sont classés automatiquement.']},
-  ia:{t:'Connecter votre IA',d:'Utilisez votre Claude, ChatGPT ou Gemini avec vos réunions, tâches, mails et contacts.',opts:[['claude','Claude',''],['chatgpt','ChatGPT',''],['gemini','Gemini',''],['autre','Autre IA (MCP)','']],steps:['Copiez l\'adresse de votre hub.','Dans votre IA : Réglages › Connecteurs › Ajouter, collez l\'adresse.','Connectez-vous avec votre compte Hub Universe.']},
+  ia:{t:'Connecter votre IA',d:'Demandez à votre Claude ou ChatGPT : « mes tâches de la semaine », « la synthèse de la dernière réunion LSVB »… Il lit vos réunions, tâches, salles et contacts, avec votre accord.',opts:[['claude','Claude','Fonctionne avec claude.ai, l\'appli Claude sur téléphone et ordinateur.'],['chatgpt','ChatGPT','Avec un abonnement payant et le « mode développeur » activé.'],['autre','Autre IA (MCP)','Toute IA qui accepte les connecteurs MCP.']],steps:['Copiez l\'adresse ci-dessous.','Dans Claude : Paramètres › Connecteurs › Ajouter un connecteur personnalisé. Collez l\'adresse, puis « Ajouter ».','Touchez « Se connecter » : la page Hub Universe s\'ouvre, touchez « Autoriser ». C\'est fait.']},
   drive:{t:'Connecter votre Drive',d:'Les pièces jointes et documents de vos salles sont rangés dans les bons dossiers.',opts:[['gdrive','Google Drive','Accès limité aux dossiers que vous choisissez.'],['onedrive','OneDrive / SharePoint','Connexion avec votre compte Microsoft.'],['dropbox','Dropbox','Bientôt.']],steps:['Choisissez votre Drive.','Autorisez l\'accès aux dossiers de votre choix.','Créez vos règles de rangement dans Mails › Règles.']},
   contacts:{t:'Importer vos contacts',d:'Les fiches pro se complètent toutes seules avec l\'annuaire officiel des entreprises.',opts:[['tel','Contacts du téléphone','Android : choix direct. iPhone : export en un fichier (20 secondes).'],['google','Google Contacts','Connexion avec votre compte Google.'],['outlook','Contacts Outlook','Connexion avec votre compte Microsoft.']],steps:['Choisissez la source.','Validez l\'import.','Triez les contacts : pro ou perso, en un geste.']},
   appels:{t:'Connecter vos appels',d:'Chaque appel pro arrive dans Appels pro, prêt à être classé et synthétisé.',opts:[['android','Journal d\'appels Android','L\'appli Hub Universe pour Android lit le journal (avec votre accord).'],['pro','Numéro pro Hub Universe','Un numéro dédié (iPhone et Android) : appels enregistrés et synthétisés. Option payante à la minute.'],['transfert','Transfert d\'appel','Renvoyez votre ligne pro vers votre numéro Hub Universe.']],steps:['Choisissez une méthode.','Android : autorisez l\'accès au journal. Numéro pro : choisissez votre numéro.','Les appels arrivent dans Appels pro et dans l\'agenda.']},
@@ -4738,8 +4738,7 @@ function connectSheet(k){
       h('div',{class:'aitabs'},...T.opts.map(([id,l])=>h('button',{type:'button','aria-pressed':String(cur===id),style:'--ac:#1f9d63',onclick:()=>{cur=id;draw()}},h('i'),h('span',{text:l})))),
       h('small',{class:'sub',text:(T.opts.find(o=>o[0]===cur)||[])[2]||''}),
       h('ol',{class:'tuto'},...T.steps.map(x=>h('li',{text:x}))));
-    if(k==='ia'&&!HUB.demo){body.append(h('div',{class:'draftnote',text:'Le connecteur Hub Universe pour Claude et ChatGPT est en cours de construction : l\'adresse à coller sera affichée ici dès qu\'il sera ouvert.'}))}
-    if(k==='ia'&&HUB.demo){const url='https://www.hub-universe.fr/mcp';body.append(h('div',{class:'lrow'},h('input',{value:url,readOnly:true,'aria-label':'Adresse du connecteur'}),h('button',{type:'button',class:'btn sm',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(url)}catch(e){}toast('Adresse copiée')}})))}
+    if(k==='ia'){const url='https://www.hub-universe.fr/mcp';body.append(h('div',{class:'lrow'},h('input',{value:url,readOnly:true,'aria-label':'Adresse du connecteur'}),h('button',{type:'button',class:'btn sm',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(url)}catch(e){}toast('Adresse copiée')}})))}
     if(k==='mail'&&cur!=='outlook'){const adr=slug(HUB.hub||'hub')+'@in.hub-universe.fr';body.append(h('div',{class:'lrow'},h('input',{value:adr,readOnly:true,'aria-label':'Adresse de transfert'}),h('button',{type:'button',class:'btn sm',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(adr)}catch(e){}toast('Adresse copiée')}})))}
     if(k==='agenda'&&(cur==='icloud'||cur==='ical'))body.append(h('input',{type:'url',placeholder:'Collez le lien de votre agenda (webcal:// ou https://…ics)',id:'cnLink'}));
   };
@@ -4748,6 +4747,7 @@ function connectSheet(k){
 }
 function doConnect(k,opt){
   const label=(CONN_TUTO[k].opts.find(o=>o[0]===opt)||[])[1]||'';
+  if(!HUB.demo&&k==='ia'){saveAcct({...A,aiConn:{l:label}});toast('Collez l\'adresse dans '+label+', puis touchez « Autoriser »');if(view==='params')renderParams();return}
   if(!HUB.demo&&!(k==='agenda'&&(opt==='ical'||opt==='icloud'))&&k!=='contacts'){toast(label+' : la connexion arrive très bientôt sur ce hub');return}
   if(k==='contacts'){go('contacts');setTimeout(()=>{const b=[...document.querySelectorAll('#ctBody .btn')].find(x=>/contacts du téléphone/.test(x.textContent));if(b)b.click()},200);return}
   const set={agenda:{agendas:[...(A.agendas||[]),{type:opt,url:($('cnLink')&&$('cnLink').value)||'demo'}],agendaVu:true},mail:{mailAcct:{type:opt,l:(A.emails||[])[0]||'erwan@holyshape.fr'}},ia:{aiConn:{l:label}},drive:{driveConn:{l:label}},appels:{callsConn:{l:label}},messages:{msgConn:{l:label}}}[k];
@@ -4800,7 +4800,7 @@ if(!CONN.some(c=>c[0]==='messages'))CONN.push(['messages','💬','Messageries','
 mailConnect=function(){connectSheet('mail')};
 
 /* Connecteur IA : pas encore ouvert sur le vrai site */
-{const _ai2=aiSheet;aiSheet=function(){if(HUB.demo)return _ai2();connectSheet('ia')}}
+{aiSheet=function(){connectSheet('ia')}}
 
 /* =====================================================================================
    V1.03 — Agenda Jour / Semaine / Mois, tâches du jour, invitations Google Agenda,
@@ -5105,6 +5105,9 @@ mailConnect=mailConnect103;
 {const _rm=renderMeet;renderMeet=function(m){_rm(m);document.getElementById('mJoin')?.remove();const d=$('mDraft');if(!d||m.status==='synthese')return;
   const b=lienBtn(m),row=h('div',{class:'row',id:'mJoin',style:'margin-bottom:14px'},b,guests(m).length?h('button',{type:'button',class:'btn sm',text:'👥 Présences'+(rsvpSum(m)?' · ✓ '+rsvpSum(m).oui:''),onclick:()=>presenceSheet(m)}):null);
   if(b||guests(m).length)d.before(row)}}
+/* Connecteur IA : retirer l'accès */
+{const _cs2=connectSheet;connectSheet=function(k){_cs2(k);if(k!=='ia'||!A.aiConn)return;const b=document.querySelector('.cnsheet');if(!b)return;
+  b.append(h('button',{type:'button',class:'btn sm',style:'justify-self:start',text:'Retirer l\'accès de mes IA',onclick:async()=>{if(!HUB.demo){try{const r=await fetch('/api/oauth/revoke',{method:'POST'});if(!r.ok)throw 0}catch(e){toast('Impossible pour le moment');return}}const a={...A};delete a.aiConn;saveAcct(a);document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();toast('Accès retiré : vos IA ne voient plus votre hub');if(view==='params')renderParams()}}))}}
 
 $('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';
 

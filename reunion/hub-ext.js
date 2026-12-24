@@ -2625,28 +2625,30 @@ function shareSheet(kind,obj){
   if(!HUB.demo)fetch('/api/share?'+new URLSearchParams({org:HUB.org,kind,ref:obj.id})).then(r=>r.ok?r.json():null).then(j=>{if(j){st=j;draw()}}).catch(()=>{});
 }
 
-/* ---- barre d'actions : salle / projet ---- */
-{const _rp3=renderProj;renderProj=function(){_rp3();const p=proj(curProj);document.getElementById('pTools')?.remove();if(!p)return;
-  const sh=p.shared||(p.parentId&&(proj(p.parentId)||{}).shared);
-  const bar=h('div',{id:'pTools',class:'ptools'});
-  if(sh)bar.append(h('span',{class:'pshr',text:'🔗 Partagé par '+(sh.from||'un membre')+' · '+(sh.role==='editeur'?'Éditeur':'Lecteur')+(sh.off?' · partage arrêté':'')}));
-  bar.append(h('button',{type:'button',class:'ptool',onclick:()=>respSheet(p.resp||'',n=>{put('projects',{...proj(p.id),resp:n||undefined});toast(n?n+' est responsable':'Responsable retiré');renderProj()},p.parentId?'ce projet':'cette salle')},h('span',{text:'👤'}),h('span',{text:p.resp?p.resp:'Responsable'})));
-  if(!sh){bar.append(h('button',{type:'button',class:'ptool',onclick:()=>moveProjSheet(p)},h('span',{text:'↪'}),h('span',{text:'Déplacer'})),
-    h('button',{type:'button',class:'ptool',onclick:()=>shareSheet('project',p)},h('span',{text:'🔗'}),h('span',{text:'Partager'})))}
-  $('pStats').before(bar);
+/* ---- pictos de la salle / du projet : R (responsable), ↪ (déplacer), partager ---- */
+const ICO_SHARE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+const icb=(cls,label,inner,fn,html)=>{const b=h('button',{type:'button',class:'icbtn '+cls,'aria-label':label,title:label,onclick:fn});if(html)b.innerHTML=inner;else b.append(inner);return b};
+{const _rp3=renderProj;renderProj=function(){_rp3();const p=proj(curProj);document.querySelectorAll('.xic,#pShr,#pResp').forEach(e=>e.remove());if(!p)return;
+  const sh=p.shared||(p.parentId&&(proj(p.parentId)||{}).shared),edit=$('pEdit');
+  const r=icb('xic ric'+(p.resp?' on':''),p.resp?'Responsable : '+p.resp:'Choisir le responsable',h('b',{text:'R'}),()=>respSheet(p.resp||'',n=>{put('projects',{...proj(p.id),resp:n||undefined});toast(n?n+' est responsable':'Responsable retiré');renderProj()},p.parentId?'ce projet':'cette salle'));
+  edit.before(r);
+  if(!sh){edit.before(icb('xic','Déplacer',h('span',{class:'mvi',text:'↪'}),()=>moveProjSheet(p)),icb('xic','Partager',ICO_SHARE,()=>shareSheet('project',p),true))}
+  const st=$('pStats');
+  if(p.resp)st.after(h('p',{id:'pResp',class:'sub presp',text:'👤 Responsable : '+p.resp}));
+  if(sh)st.after(h('p',{id:'pShr',class:'pshr',text:'🔗 Partagé par '+(sh.from||'un membre')+' · '+(sh.role==='editeur'?'Éditeur':'Lecteur')+(sh.off?' · partage arrêté':'')}));
   if(sh&&!p.parentId)shareRefresh(p.shared.token);
 }}
-/* ---- barre d'actions : réunion ---- */
+/* ---- pictos de la réunion ---- */
 {const _rm3=renderMeet;renderMeet=function(m){_rm3(m);document.getElementById('mTools')?.remove();
   const sh=m.shared,bar=h('div',{id:'mTools',class:'ptools on-hero'});
   if(sh)bar.append(h('span',{class:'pshr',text:'🔗 Partagée par '+(sh.from||'un membre')+' · '+(sh.role==='editeur'?'Éditeur':'Lecteur')}));
-  bar.append(h('button',{type:'button',class:'ptool',onclick:()=>respSheet(m.resp||'',n=>{const x={...(S.meetings.find(y=>y.id===m.id)||m),resp:n||undefined};put('meetings',x);curView=x;toast(n?n+' est responsable de la réunion':'Responsable retiré');renderMeet(x)},'cette réunion')},h('span',{text:'👤'}),h('span',{text:m.resp?m.resp:'Responsable'})));
-  if(!sh||sh.role==='editeur')bar.append(h('button',{type:'button',class:'ptool',onclick:()=>moveMeetSheet(m)},h('span',{text:'↪'}),h('span',{text:'Déplacer'})));
-  if(!sh)bar.append(h('button',{type:'button',class:'ptool',onclick:()=>shareSheet('meeting',m)},h('span',{text:'🔗'}),h('span',{text:'Partager'})));
+  bar.append(icb('xic ric'+(m.resp?' on':''),m.resp?'Responsable : '+m.resp:'Choisir le responsable',h('b',{text:'R'}),()=>respSheet(m.resp||'',n=>{const x={...(S.meetings.find(y=>y.id===m.id)||m),resp:n||undefined};put('meetings',x);curView=x;toast(n?n+' est responsable de la réunion':'Responsable retiré');renderMeet(x)},'cette réunion')));
+  if(!sh||sh.role==='editeur')bar.append(icb('xic','Déplacer',h('span',{class:'mvi',text:'↪'}),()=>moveMeetSheet(m)));
+  if(!sh)bar.append(icb('xic','Partager',ICO_SHARE,()=>shareSheet('meeting',m),true));
+  if(m.resp)bar.append(h('span',{class:'mresp',text:'👤 '+m.resp}));
   $('mChips').after(bar);
   if(sh&&sh.kind==='meeting')shareRefresh(sh.token);
 }}
-
 /* ---- recevoir un partage : importer, rafraîchir, écrire chez le propriétaire (Éditeur) ---- */
 let SYNCING=0;const shAt={};
 async function shareSnap(t){const r=await fetch('/api/share/'+t,{cache:'no-store'});if(r.status===404)return{off:true};if(!r.ok)throw 0;return r.json()}
@@ -2685,3 +2687,91 @@ async function shareImport(t){
   }catch(e){toast('Impossible de lire ce partage pour le moment')}
 }
 {const q=new URLSearchParams(location.search).get('import');if(q&&/^[0-9a-f]{20,80}$/.test(q)){history.replaceState(null,'',location.pathname);setTimeout(()=>shareImport(q),1800)}}
+
+/* =====================================================================================
+   Archives : une salle ou un projet « Archivé » quitte le desk et se retrouve dans
+   Paramètres › Mes archives, rangé par salle, projet et réunion
+   ===================================================================================== */
+let ARCH={projects:[],meetings:[]};
+function archSplit(){
+  const P=[...S.projects,...ARCH.projects.filter(a=>!S.projects.some(p=>p.id===a.id))],M=[...S.meetings,...ARCH.meetings.filter(a=>!S.meetings.some(m=>m.id===a.id))];
+  const byId=Object.fromEntries(P.map(p=>[p.id,p]));
+  const arcP=p=>!!p&&(!!p.archive||(!!p.parentId&&!!(byId[p.parentId]||{}).archive));
+  const aP=P.filter(arcP),ids=new Set(aP.map(p=>p.id));
+  const aM=M.filter(m=>m.archive||ids.has(m.projetId));const mids=new Set(aM.map(m=>m.id));
+  ARCH={projects:aP,meetings:aM};
+  if(aP.length!==0||S.projects.length!==P.length-aP.length){S.projects=P.filter(p=>!ids.has(p.id));S.meetings=M.filter(m=>!mids.has(m.id));cache()}
+}
+{const _rf=refresh;refresh=function(){archSplit();_rf()}}
+archSplit();
+function setArchive(p,on){
+  const base=ARCH.projects.find(x=>x.id===p.id)||proj(p.id)||p;const n={...base};if(on)n.archive=new Date().toISOString();else delete n.archive;
+  if(!on){ARCH.projects=ARCH.projects.filter(x=>x.id!==p.id)}
+  put('projects',n);
+  if(!on){const back=ARCH.meetings.filter(m=>m.projetId===p.id||(!p.parentId&&ARCH.projects.some(k=>k.parentId===p.id&&k.id===m.projetId)));
+    ARCH.projects.filter(k=>k.parentId===p.id&&!k.archive).forEach(k=>{ARCH.projects=ARCH.projects.filter(x=>x.id!==k.id);S.projects.push(k)});
+    back.forEach(m=>{ARCH.meetings=ARCH.meetings.filter(x=>x.id!==m.id);if(!S.meetings.some(x=>x.id===m.id))S.meetings.push(m)});cache()}
+  archSplit();
+}
+/* Modifier : défilement et statut Publié / Archivé */
+{let stEd='publie';
+  $('pEdit').addEventListener('click',()=>{const p=proj(curProj);if(!p)return;stEd='publie';document.getElementById('edtSt')?.remove();
+    const seg=h('div',{class:'edtst',role:'radiogroup'},...[['publie','🟢 Publié','Visible dans le desk'],['archive','🗄 Archivé','Rangé dans Paramètres › Mes archives']].map(([k,l,d])=>h('button',{type:'button',role:'radio','aria-checked':String(stEd===k),onclick:e=>{stEd=k;seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',String(b===e.currentTarget)))}},h('strong',{text:l}),h('small',{text:d}))));
+    $('edtVis').parentElement.after(h('div',{id:'edtSt',style:'display:grid;gap:6px'},h('span',{style:'font-weight:600;font-size:15px',text:'Statut'}),seg))});
+  $('edtOk').addEventListener('click',()=>{if(stEd!=='archive')return;const p=proj(curProj);if(!p)return;const par=p.parentId;setArchive(p,true);toast('« '+p.nom+' » archivé : retrouvez-le dans Paramètres › Mes archives');if(par&&proj(par))openProj(par);else go('desk')});
+}
+/* Paramètres › Mes archives */
+function archivesView(){
+  archSplit();const body=h('div',{class:'arch'});
+  const P=ARCH.projects,M=ARCH.meetings;
+  if(!P.length&&!M.length){body.append(h('p',{class:'sub',text:'Rien d\'archivé pour l\'instant. Pour archiver une salle ou un projet : ouvrez-le, touchez Modifier, puis « Archivé ».'}));popup('🗄 Mes archives',body,()=>{},'Fermer');return}
+  const all=[...S.projects,...P],byId=Object.fromEntries(all.map(p=>[p.id,p]));
+  const roots=[...new Set(P.map(p=>p.parentId&&!P.some(x=>x.id===p.parentId)&&byId[p.parentId]&&!byId[p.parentId].archive?p.parentId:(p.parentId&&P.some(x=>x.id===p.parentId)?p.parentId:p.id)))];
+  const meetRow=m=>h('div',{class:'arm'},h('span',{text:'🗓'}),h('span',{class:'t'},h('strong',{text:m.titre||'Réunion'}),h('small',{text:fr(m.date,{day:'numeric',month:'short',year:'numeric'})+(m.status==='synthese'?' · synthèse':'')})));
+  roots.forEach(rid=>{const r=byId[rid];if(!r)return;const live=!r.archive;
+    const grp=h('details',{class:'arg',open:true},h('summary',{},h('span',{class:'sq',style:'width:16px;height:16px;border-radius:5px;background:'+r.couleur}),h('strong',{text:r.nom}),h('small',{text:live?'salle active':'salle archivée'})));
+    const restore=p=>h('button',{type:'button',class:'btn sm',text:'Restaurer',onclick:e=>{e.preventDefault();setArchive(p,false);document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();toast('« '+p.nom+' » est de retour dans le desk');renderDesk&&view==='desk'&&renderDesk();archivesView()}});
+    if(!live)grp.append(h('div',{class:'arr'},h('small',{text:'Archivée le '+fr(r.archive,{day:'numeric',month:'long'})}),restore(r)));
+    M.filter(m=>m.projetId===rid).forEach(m=>grp.append(meetRow(m)));
+    P.filter(k=>k.parentId===rid).forEach(k=>{const sub=h('div',{class:'arp'},h('div',{class:'arr'},h('span',{class:'t'},h('strong',{text:'↳ '+k.nom}),h('small',{text:M.filter(m=>m.projetId===k.id).length+' réunion(s)'})),k.archive?restore(k):null));
+      M.filter(m=>m.projetId===k.id).forEach(m=>sub.append(meetRow(m)));grp.append(sub)});
+    body.append(grp)});
+  popup('🗄 Mes archives',body,()=>{},'Fermer');
+}
+{const _rp6=renderParams;renderParams=function(){_rp6();const g=[...$('v-params').querySelectorAll('.pgrp')].find(x=>/Mes données/.test(x.querySelector('h3').textContent));if(!g)return;
+  const n=ARCH.projects.length;
+  const b=h('button',{type:'button',class:'prw',onclick:archivesView},h('span',{class:'pi',text:'📁'}),h('span',{class:'t'},h('span',{text:'Mes archives'}),h('small',{text:n?n+' salle'+(n>1?'s':'')+' ou projet'+(n>1?'s':'')+' archivé'+(n>1?'s':''):'Salles et projets archivés'})),h('span',{class:'ch',text:'›'}));
+  g.querySelector('h3').after(b);pictoize(g)}}
+
+/* =====================================================================================
+   Tâches : toucher une tâche pour la modifier (texte, responsable, échéance, infos)
+   ===================================================================================== */
+const isoOfEch=t=>{const m=(t.echeance||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''};
+function editTaskSheet(mid,i,after){
+  const m=S.meetings.find(x=>x.id===mid);if(!m||!m.todo||!m.todo[i])return;const t=m.todo[i];
+  const tx=h('textarea',{rows:2,text:t.tache});tx.value=t.tache||'';
+  const L=peopleNames();const rs=h('select',{},h('option',{value:'',text:'Personne'}),...L.map(n=>h('option',{value:n,text:n})),...(t.responsable&&!L.includes(t.responsable)?[h('option',{value:t.responsable,text:t.responsable})]:[]));rs.value=t.responsable||'';
+  const dt=h('input',{type:'date',value:isoOfEch(t)});
+  const ech=h('input',{placeholder:'ou en toutes lettres : vendredi, fin du mois…',value:isoOfEch(t)?'':(t.echeance||'')});
+  const st=h('div',{class:'shrole',role:'radiogroup'});let cur=stOf(t);
+  [['faire','À faire'],['valider','À valider'],['fait','Fait']].forEach(([k,l])=>st.append(h('button',{type:'button',role:'radio','aria-checked':String(cur===k),onclick:e=>{cur=k;st.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',String(b===e.currentTarget)))}},h('strong',{text:l}))));
+  st.style.gridTemplateColumns='repeat(3,1fr)';
+  const note=h('textarea',{rows:3,placeholder:'Infos, liens, détails…'});note.value=t.note||'';
+  const body=h('div',{class:'tked'},h('label',{text:'Tâche'},tx),h('label',{text:'Responsable'},rs),h('label',{text:'Échéance'},dt,ech),h('div',{style:'display:grid;gap:6px'},h('span',{style:'font-weight:600',text:'État'}),st),h('label',{text:'Informations'},note),
+    h('button',{type:'button',class:'btn sm',style:'justify-self:start',text:'Supprimer la tâche',onclick:()=>{const mm=S.meetings.find(x=>x.id===mid);put('meetings',{...mm,todo:mm.todo.filter((_,j)=>j!==i)});document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();toast('Tâche supprimée');after&&after()}}),
+    h('small',{class:'sub',text:'Dans la réunion « '+(m.titre||'Réunion')+' » · '+fr(m.date,{day:'numeric',month:'short'})}));
+  dt.addEventListener('change',()=>{if(dt.value)ech.value=''});
+  popup('Modifier la tâche',body,()=>{const v=tx.value.trim();if(!v){toast('La tâche ne peut pas être vide');return false}
+    const d=dt.value?dt.value.split('-').reverse().join('/'):ech.value.trim();
+    const mm=S.meetings.find(x=>x.id===mid);
+    put('meetings',{...mm,todo:mm.todo.map((x,j)=>j!==i?x:{...x,tache:v,responsable:rs.value,echeance:d,note:note.value.trim()||undefined,type:cur==='valider'?'valider':'faire',done:cur==='fait',doneAt:cur==='fait'?(x.doneAt||new Date().toISOString()):null})});
+    toast('Tâche modifiée');after&&after()},'Enregistrer');
+}
+{const _tb=tasksBlock;tasksBlock=function(acts,onChange){const box=_tb(acts,onChange);
+  const rows=[...box.querySelectorAll('.act')];
+  rows.forEach((r,k)=>{const a=acts[k];if(!a)return;const t=r.querySelector('.t');if(!t)return;
+    t.classList.add('tedit');t.setAttribute('role','button');t.tabIndex=0;t.title='Modifier la tâche';
+    t.addEventListener('click',()=>editTaskSheet(a.m.id,a.i,onChange));
+    if(a.t.note)t.after(h('div',{class:'tnote',text:a.t.note}));
+    t.append(h('span',{class:'tpen','aria-hidden':'true',text:' ✎'}))});
+  return box}}

@@ -911,6 +911,19 @@ input.tg:checked::after{transform:translateX(20px)!important}
 .mbsw .mb em{font-style:normal;font-size:11px;background:#1f9d63;color:#fff;border-radius:999px;padding:1px 7px}
 .mbsw .mb.add{width:40px;justify-content:center;padding:8px 0;font-size:18px;border-style:dashed}
 .mswap{animation:mswap .28s ease}
+.ptools{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}.ptools.on-hero{margin:12px 0 0}
+.ptool{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;max-width:100%}
+.ptool span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ptool:active{transform:scale(.97)}
+.on-hero .ptool{background:color-mix(in srgb,var(--on1) 12%,transparent);color:var(--on1);border-color:transparent}
+.pshr{display:inline-flex;align-items:center;border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px;background:#e0e7ff;color:#3730a3}
+.rsp{display:grid;gap:8px}.rsp .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex:none}.rsp .dsc{display:flex;gap:10px;align-items:center}
+.copt.sub{margin-left:22px}.copt.on{border-color:#1f9d63;background:#f2fcf6}
+.shs{display:grid;gap:10px}.shwhat{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:var(--soft)}.shwhat>span{font-size:28px}.shwhat div{display:grid}.shwhat small{color:var(--mute)}
+.shopt{display:flex;gap:12px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:16px;padding:12px;cursor:pointer}
+.shopt.on{border-color:#1f9d63;background:#f2fcf6}.shopt .shic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:17px;flex:none}.shopt .ct2{flex:1;display:grid}.shopt small{color:var(--mute)}
+.shopt .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none}.shopt.on .ck{border-color:#1f9d63;background:#1f9d63 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/14px no-repeat}
+.shrole{display:grid;grid-template-columns:1fr 1fr;gap:8px}.shrole button{display:grid;gap:2px;justify-items:start;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 12px;cursor:pointer}
+.shrole button[aria-checked=true]{border-color:#1f9d63;background:#f2fcf6;box-shadow:0 0 0 3px #1f9d6322}.shrole small{color:var(--mute);font-size:12px}
 .aiBtn.on{border-color:#4ade80!important}.aiBtn .aidot{width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px #4ade8033;flex:none}
 .shr{display:grid;gap:12px;justify-items:center}.shrn{display:grid;justify-items:center;padding:18px 26px;border-radius:22px;background:linear-gradient(160deg,#ecfdf3,#f8fafc);border:1px solid var(--line)}.shrn b{font:800 46px/1 'Space Grotesk',sans-serif;color:#0a7a4b}.shrn span{color:var(--mute);font-weight:600}
 #v-proj .row:has(#pName){flex-wrap:wrap!important;row-gap:10px}#v-proj .row:has(#pName)>div:has(#pName){flex:1 1 calc(100% - 40px)!important;min-width:0}#pName{overflow-wrap:anywhere}#v-proj .row:has(#pName)>#pVisI{margin-left:34px}
@@ -5169,6 +5182,130 @@ function aiLinked(){const L=aiNames();
       h('p',{class:'sub',style:'margin:0;text-align:center',text:(nouv<list.length?(list.length-nouv)+' déjà présent'+(list.length-nouv>1?'s':'')+', '+nouv+' nouveau'+(nouv>1?'x':'')+'. ':'')+'Ils restent privés : seul vous les voyez dans « '+(HUB.hub||'')+' ». Les fiches pro se complètent avec l\'annuaire officiel des entreprises.'}));
     popup('Partager vos contacts ?',body,()=>{_add(list)},'Partager '+list.length+' contact'+(list.length>1?'s':''));
   }}
+
+/* =====================================================================================
+   Projets : responsable, déplacer (sous-projet), partager par lien comme Google Drive
+   ===================================================================================== */
+function peopleNames(){const seen=new Set(),out=[];[{prenom:A.prenom,nom:A.nom},...(HUB.team||[]),...(A.team||[])].forEach(t=>{const n=fullName(t).trim();if(!n||seen.has(normN(n)))return;seen.add(normN(n));out.push(n)});return out}
+function respSheet(cur,onPick,quoi){
+  const body=h('div',{class:'rsp'});const L=peopleNames();
+  const row=n=>h('button',{type:'button',class:'dsc'+(cur===n?' on':''),'aria-pressed':String(cur===n),onclick:()=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();onPick(n)}},h('span',{class:'av',style:'background:'+faceCol(n),text:initials2(n)}),h('span',{class:'t'},h('strong',{text:n}),h('small',{text:normN(n)===normN(me())?'Moi':'Équipe'})),h('span',{class:'ck'}));
+  body.append(h('p',{class:'sub',style:'margin:0',text:'Qui est responsable de '+quoi+' ? Cette personne suit l\'avancement et reçoit les relances.'}),...L.map(row));
+  const inp=h('input',{placeholder:'Autre personne (nom)…'});
+  body.append(h('div',{class:'lrow'},inp,h('button',{type:'button',class:'btn sm',text:'Choisir',onclick:()=>{const v=inp.value.trim();if(!v)return;document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();onPick(v)}})));
+  if(cur)body.append(h('button',{type:'button',class:'btn sm',style:'justify-self:start',text:'Retirer le responsable',onclick:()=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();onPick('')}}));
+  popup('👤 Responsable',body,()=>{},'Fermer');
+}
+function moveProjSheet(p){
+  const salles=S.projects.filter(x=>isEsp(x)&&x.id!==p.id&&!/^ecoute/.test(x.id)&&!x.shared);
+  const ks=kids(p.id),body=h('div',{class:'rsp'});
+  body.append(h('p',{class:'sub',style:'margin:0',text:'Choisissez où ranger « '+p.nom+' ». Dans une salle, il devient un projet de cette salle'+(ks.length?' (ses '+ks.length+' projets suivent avec lui)':'')+'. Ses réunions restent avec lui.'}));
+  const go2=t=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();
+    if(t){ks.forEach(k=>put('projects',{...k,parentId:t.id}));put('projects',{...p,parentId:t.id});toast('« '+p.nom+' » est maintenant un projet de « '+t.nom+' »');openProj(t.id)}
+    else{const n={...p};delete n.parentId;put('projects',n);toast('« '+p.nom+' » est maintenant une salle');openProj(p.id)}};
+  if(p.parentId)body.append(h('button',{type:'button',class:'copt',onclick:()=>go2(null)},h('span',{class:'ci',text:'⬆︎'}),h('span',{class:'ct2'},h('strong',{text:'En faire une salle'}),h('small',{text:'Au premier niveau de votre desk'}))));
+  salles.filter(s=>s.id!==p.parentId).forEach(s=>body.append(h('button',{type:'button',class:'copt',onclick:()=>go2(s)},h('span',{class:'sq',style:'width:18px;height:18px;border-radius:5px;background:'+s.couleur}),h('span',{class:'ct2'},h('strong',{text:s.nom}),h('small',{text:kids(s.id).length+' projet'+(kids(s.id).length>1?'s':'')})))));
+  popup('↪ Déplacer',body,()=>{},'Fermer');
+}
+function moveMeetSheet(m){
+  const body=h('div',{class:'rsp'},h('p',{class:'sub',style:'margin:0',text:'Dans quelle salle ou quel projet ranger cette réunion ?'}));
+  const go2=id=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();const n={...m,projetId:id};put('meetings',n);curView=n;toast('Réunion déplacée dans « '+pName(id)+' »');openMeet(n)};
+  S.projects.filter(x=>isEsp(x)&&!/^ecoute/.test(x.id)).sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(s=>{
+    body.append(h('button',{type:'button',class:'copt'+(m.projetId===s.id?' on':''),onclick:()=>go2(s.id)},h('span',{class:'sq',style:'width:18px;height:18px;border-radius:5px;background:'+s.couleur}),h('span',{class:'ct2'},h('strong',{text:s.nom}))));
+    kids(s.id).sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(k=>body.append(h('button',{type:'button',class:'copt sub'+(m.projetId===k.id?' on':''),onclick:()=>go2(k.id)},h('span',{class:'ci',text:'↳'}),h('span',{class:'ct2'},h('strong',{text:k.nom})))))});
+  popup('↪ Déplacer la réunion',body,()=>{},'Fermer');
+}
+
+/* ---- partage par lien ---- */
+function shareSheet(kind,obj){
+  const quoi=kind==='project'?(obj.parentId?'le projet':'la salle')+' « '+obj.nom+' »':'la réunion « '+(obj.titre||'Réunion')+' »';
+  const ids=kind==='project'?[obj.id,...kids(obj.id).map(k=>k.id)]:[];
+  const nM=kind==='project'?S.meetings.filter(m=>ids.includes(m.projetId)).length:1;
+  let st={token:null,role:'lecteur',active:false},busy=false;
+  const body=h('div',{class:'shs'});
+  const url=()=>'https://www.hub-universe.fr/partage/'+st.token;
+  const save=async(patch)=>{if(busy)return;busy=true;const nx={...st,...patch};
+    try{if(HUB.demo){st={...nx,token:st.token||'demo'+uid().replace(/[^a-z0-9]/gi,'').slice(0,12)}}
+      else{const r=await fetch('/api/share',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({org:HUB.org,kind,ref:obj.id,role:nx.role,active:nx.active})});if(!r.ok)throw 0;st=await r.json()}}
+    catch(e){toast('Partage impossible pour le moment')}busy=false;draw()};
+  const draw=()=>{body.textContent='';
+    body.append(h('div',{class:'shwhat'},h('span',{text:kind==='project'?'🗂️':'🗓️'}),h('div',{},h('strong',{text:quoi.charAt(0).toUpperCase()+quoi.slice(1)}),h('small',{text:kind==='project'?(ids.length>1?(ids.length-1)+' sous-projet'+(ids.length>2?'s':'')+' · ':'')+nM+' réunion'+(nM>1?'s':'')+', synthèses et tâches comprises':'Synthèse, décisions et tâches comprises'}))));
+    body.append(h('small',{class:'prh',text:'Accès général'}));
+    const opt=(on,ic,t,d,fn)=>h('button',{type:'button',class:'shopt'+(on?' on':''),'aria-pressed':String(on),onclick:fn},h('span',{class:'shic',text:ic}),h('span',{class:'ct2'},h('strong',{text:t}),h('small',{text:d})),h('span',{class:'ck'}));
+    body.append(opt(!st.active,'🔒','Privé','Vous seul y avez accès',()=>save({active:false})),
+      opt(st.active,'🔗','Toute personne ayant le lien','Elle l\'ajoute dans son hub, avec son compte Hub Universe',()=>save({active:true})));
+    if(st.active&&st.token){
+      body.append(h('small',{class:'prh',text:'Cette personne peut'}),
+        h('div',{class:'shrole',role:'radiogroup'},...[['lecteur','👁 Lecteur','Consulter'],['editeur','✏️ Éditeur','Modifier les réunions']].map(([k,l,d])=>h('button',{type:'button',role:'radio','aria-checked':String(st.role===k),onclick:()=>save({role:k})},h('strong',{text:l}),h('small',{text:d})))),
+        h('div',{class:'lrow'},h('input',{value:url(),readOnly:true,'aria-label':'Lien de partage'}),h('button',{type:'button',class:'btn sm solid',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(url())}catch(e){}toast('Lien copié')}})));
+      if(navigator.share)body.append(h('button',{type:'button',class:'btn',text:'📤 Envoyer le lien…',onclick:()=>navigator.share({title:obj.nom||obj.titre||'Hub Universe',text:me()+' vous partage '+quoi+' sur Hub Universe',url:url()}).catch(()=>{})}));
+      body.append(h('p',{class:'sub',style:'margin:0;font-size:13px',text:'La personne voit toujours la version à jour. Repassez en « Privé » pour couper l\'accès à tout moment.'}));
+    }
+  };
+  draw();popup('Partager',body,()=>{},'Terminé');
+  if(!HUB.demo)fetch('/api/share?'+new URLSearchParams({org:HUB.org,kind,ref:obj.id})).then(r=>r.ok?r.json():null).then(j=>{if(j){st=j;draw()}}).catch(()=>{});
+}
+
+/* ---- barre d'actions : salle / projet ---- */
+{const _rp3=renderProj;renderProj=function(){_rp3();const p=proj(curProj);document.getElementById('pTools')?.remove();if(!p)return;
+  const sh=p.shared||(p.parentId&&(proj(p.parentId)||{}).shared);
+  const bar=h('div',{id:'pTools',class:'ptools'});
+  if(sh)bar.append(h('span',{class:'pshr',text:'🔗 Partagé par '+(sh.from||'un membre')+' · '+(sh.role==='editeur'?'Éditeur':'Lecteur')+(sh.off?' · partage arrêté':'')}));
+  bar.append(h('button',{type:'button',class:'ptool',onclick:()=>respSheet(p.resp||'',n=>{put('projects',{...proj(p.id),resp:n||undefined});toast(n?n+' est responsable':'Responsable retiré');renderProj()},p.parentId?'ce projet':'cette salle')},h('span',{text:'👤'}),h('span',{text:p.resp?p.resp:'Responsable'})));
+  if(!sh){bar.append(h('button',{type:'button',class:'ptool',onclick:()=>moveProjSheet(p)},h('span',{text:'↪'}),h('span',{text:'Déplacer'})),
+    h('button',{type:'button',class:'ptool',onclick:()=>shareSheet('project',p)},h('span',{text:'🔗'}),h('span',{text:'Partager'})))}
+  $('pStats').before(bar);
+  if(sh&&!p.parentId)shareRefresh(p.shared.token);
+}}
+/* ---- barre d'actions : réunion ---- */
+{const _rm3=renderMeet;renderMeet=function(m){_rm3(m);document.getElementById('mTools')?.remove();
+  const sh=m.shared,bar=h('div',{id:'mTools',class:'ptools on-hero'});
+  if(sh)bar.append(h('span',{class:'pshr',text:'🔗 Partagée par '+(sh.from||'un membre')+' · '+(sh.role==='editeur'?'Éditeur':'Lecteur')}));
+  bar.append(h('button',{type:'button',class:'ptool',onclick:()=>respSheet(m.resp||'',n=>{const x={...(S.meetings.find(y=>y.id===m.id)||m),resp:n||undefined};put('meetings',x);curView=x;toast(n?n+' est responsable de la réunion':'Responsable retiré');renderMeet(x)},'cette réunion')},h('span',{text:'👤'}),h('span',{text:m.resp?m.resp:'Responsable'})));
+  if(!sh||sh.role==='editeur')bar.append(h('button',{type:'button',class:'ptool',onclick:()=>moveMeetSheet(m)},h('span',{text:'↪'}),h('span',{text:'Déplacer'})));
+  if(!sh)bar.append(h('button',{type:'button',class:'ptool',onclick:()=>shareSheet('meeting',m)},h('span',{text:'🔗'}),h('span',{text:'Partager'})));
+  $('mChips').after(bar);
+  if(sh&&sh.kind==='meeting')shareRefresh(sh.token);
+}}
+
+/* ---- recevoir un partage : importer, rafraîchir, écrire chez le propriétaire (Éditeur) ---- */
+let SYNCING=0;const shAt={};
+async function shareSnap(t){const r=await fetch('/api/share/'+t,{cache:'no-store'});if(r.status===404)return{off:true};if(!r.ok)throw 0;return r.json()}
+function shareApply(t,s,into){
+  const mark={token:t,role:s.role,from:s.owner,hub:s.hub,kind:s.kind};SYNCING++;
+  try{
+    s.projects.forEach(p=>{const old=proj(p.id);put('projects',{...p,shared:mark,resp:p.resp})});
+    s.meetings.forEach(m=>{const old=S.meetings.find(x=>x.id===m.id);put('meetings',{...m,projetId:s.kind==='meeting'?(old?old.projetId:into):m.projetId,shared:mark})});
+  }finally{SYNCING--}
+}
+async function shareRefresh(t){if(HUB.demo||Date.now()-(shAt[t]||0)<60e3)return;shAt[t]=Date.now();
+  try{const s=await shareSnap(t);if(s.off){S.projects.filter(p=>p.shared&&p.shared.token===t&&!p.shared.off).forEach(p=>{SYNCING++;put('projects',{...p,shared:{...p.shared,off:true}});SYNCING--});return}
+    const before=JSON.stringify(S.meetings.filter(m=>m.shared&&m.shared.token===t));shareApply(t,s);
+    if(JSON.stringify(S.meetings.filter(m=>m.shared&&m.shared.token===t))!==before){if(view==='proj')renderProj();toast('Contenu partagé mis à jour')}}catch(e){}}
+{const _put=put;put=function(kind,obj){
+  if(kind==='meetings'&&!SYNCING){
+    const pp=proj(obj.projetId),psh=pp&&(pp.shared||(pp.parentId&&(proj(pp.parentId)||{}).shared));
+    const sh=obj.shared||(psh&&psh.kind==='project'?psh:null);
+    if(sh){
+      if(sh.role!=='editeur'){toast('Lecture seule : '+(sh.from||'le propriétaire')+' vous a partagé ce contenu en Lecteur');return}
+      obj={...obj,shared:sh};
+      if(!HUB.demo&&!sh.off)fetch('/api/share/'+sh.token+'/meeting',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(obj)}).then(r=>{if(!r.ok)toast('Modification gardée chez vous : le propriétaire n\'a pas pu la recevoir')}).catch(()=>{});
+    }
+  }
+  return _put(kind,obj)}}
+async function shareImport(t){
+  try{const s=await shareSnap(t);if(s.off){toast('Ce lien de partage n\'est plus actif');return}
+    if(s.self){toast('C\'est votre propre partage');return}
+    const finish=into=>{shareApply(t,s,into);const top=s.projects.find(p=>!p.parentId)||s.projects[0];
+      toast((s.kind==='project'?'Projet « '+(top?top.nom:'')+' »':'Réunion')+' ajouté à « '+(HUB.hub||'')+' »');
+      if(s.kind==='project'&&top)openProj(top.id);else if(s.meetings[0])openMeet(S.meetings.find(m=>m.id===s.meetings[0].id)||s.meetings[0])};
+    if(s.kind==='project'){finish();return}
+    const body=h('div',{class:'rsp'},h('p',{class:'sub',style:'margin:0',text:(s.owner||'Un membre')+' vous partage la réunion « '+((s.meetings[0]||{}).titre||'Réunion')+' ». Dans quelle salle la ranger ?'}));
+    S.projects.filter(x=>isEsp(x)&&!/^ecoute/.test(x.id)).forEach(p=>body.append(h('button',{type:'button',class:'copt',onclick:()=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();finish(p.id)}},h('span',{class:'sq',style:'width:18px;height:18px;border-radius:5px;background:'+p.couleur}),h('span',{class:'ct2'},h('strong',{text:p.nom})))));
+    popup('Ajouter la réunion',body,()=>{const p=newProject('Partagés avec moi','#c7d2fe','prive');finish(p.id)},'Ranger dans « Partagés avec moi »');
+  }catch(e){toast('Impossible de lire ce partage pour le moment')}
+}
+{const q=new URLSearchParams(location.search).get('import');if(q&&/^[0-9a-f]{20,80}$/.test(q)){history.replaceState(null,'',location.pathname);setTimeout(()=>shareImport(q),1800)}}
 
 $('mTeamLink').href='equipe.html?hub='+(HUB.key||'hs');document.getElementById('navTeam').href='equipe.html?hub='+(HUB.key||'hs');document.title=HUB.hub+' — maquette';
 

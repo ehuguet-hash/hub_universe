@@ -151,7 +151,7 @@ rep("</style>", """.prow{display:flex;align-items:center;gap:16px;margin:4px 0 6
 
 # ---------- Écran d'applis, Agenda, Messages ----------
 APPS_HTML = """<section id="v-apps" class="wrap hide">
-  <div class="appsTop"><h2 id="appsHub">Mon hub</h2><p class="sub">Vos applications professionnelles, réunies dans votre hub.</p></div>
+  <div class="appsTop"><h2>Mes applications</h2><p class="sub" id="appsHub">Toutes vos applications professionnelles, au même endroit.</p></div>
   <div id="appGrid"></div>
   <div class="plans"><span><i style="background:#1f9d63"></i>Gratuit</span><span><i style="background:#2563eb"></i>Starter</span><span><i style="background:#7c3aed"></i>Premium</span></div>
 </section>
@@ -229,6 +229,16 @@ rep("#homeBtns{flex-wrap:wrap}", """#homeBtns{flex-wrap:wrap}
 .ctfbox{gap:8px;padding:12px 16px}.ctfbox h3{margin:0;font-size:16px}.cttabs.sm{margin:0}.cttabs.sm button{padding:5px 12px;font-size:13px}.cttabs.sm button[aria-pressed=true]{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
 .ctsoc{display:flex;gap:6px;margin-top:4px}.ctsoc a{line-height:0}.ctsoc svg{width:22px;height:22px}.ctweb{font-size:18px;line-height:1!important;text-decoration:none}
 .hx-pop a.btn,a.btn{text-decoration:none}
+.amenu{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;animation:amf .18s ease}
+@keyframes amf{from{opacity:0}}
+.asheet{width:min(520px,100%);background:var(--bg);border-radius:26px 26px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:ams .22s ease}
+@keyframes ams{from{transform:translateY(40px)}}
+.ahead{display:flex;align-items:center;gap:12px;margin-bottom:14px}.ahead strong{flex:1;font:700 18px "Space Grotesk",sans-serif}.ahead .x{width:40px;flex:none}
+.agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.aq{aspect-ratio:1;max-height:112px;border:1px solid var(--line);background:var(--soft);border-radius:18px;display:grid;place-items:center;align-content:center;gap:6px;padding:8px;cursor:pointer;color:var(--ink);text-align:center}
+.aq span{font-size:12.5px;font-weight:700;line-height:1.15}.aq:hover{border-color:var(--ink)}.aq:active{transform:scale(.96)}
+.aq.acc{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+@media(min-width:700px){.agrid{grid-template-columns:repeat(4,minmax(0,1fr))}.asheet{border-radius:26px;margin-bottom:110px}}
 .tuto{margin:0;padding-left:20px;display:grid;gap:8px}.tuto li{line-height:1.45}#ctTabs .nb{background:#e5484d;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}#ctTabs .nb:empty{display:none}
 .crm{gap:4px}.crmh{display:flex;gap:12px;align-items:center;padding-bottom:6px}.crmh .t{flex:1;display:grid}.crmh small{color:var(--mute);font-size:13px}
 .srcb{font-size:11px;font-weight:700;color:#0a7a4b;background:#dcfce7;border-radius:999px;padding:3px 8px;white-space:nowrap}
@@ -243,6 +253,59 @@ rep("#homeBtns{flex-wrap:wrap}", """#homeBtns{flex-wrap:wrap}
 .cav.big{width:84px;height:84px;font-size:28px}
 .cands{display:grid;gap:8px;width:100%;margin-top:8px}.cand{display:grid;gap:2px;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;cursor:pointer;color:var(--ink)}.cand[aria-pressed=true]{border-color:#1f9d63;box-shadow:inset 0 0 0 1px #1f9d63}.cand small{color:var(--mute);font-size:12px}.cand em{font-size:12px;color:#92400e;font-style:normal}
 .swbtns{display:flex;justify-content:center;gap:16px;margin-top:18px}.sw{width:62px;height:62px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:24px;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.1);color:var(--ink)}.sw.no{color:#e5484d}.sw.yes{color:#1f9d63}.sw.later{color:#2563eb}.sw.ref{width:50px;height:50px;align-self:center}""",1)
+
+rep("</style>", """
+/* ===== Passe UX/UI : rythme, lisibilité, cibles tactiles ===== */
+body{line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;padding-bottom:calc(128px + env(safe-area-inset-bottom))}
+:focus-visible{outline:2.5px solid var(--c3);outline-offset:2px}
+.wrap{padding:12px 20px 32px}
+.wrap>h2:first-child,.wrap>.row:first-child h2,.appsTop h2{font-size:30px;line-height:1.15;margin:8px 0 4px}
+.sub{font-size:15px;line-height:1.45}
+h3.sec{font-size:19px;margin:30px 0 12px}
+.btn{min-height:46px;font-size:15px}.btn.sm{min-height:40px;padding:8px 14px;font-size:14px}
+.row{gap:10px}
+.chip{font-size:13px;padding:4px 11px}
+.srcb,.stb{font-size:12px}
+.card{padding:18px}
+.mlist{display:grid;gap:12px}
+/* Mes applications */
+.appsTop{margin-bottom:18px}
+.appi span,.appi .nm{font-size:13px;font-weight:600;line-height:1.2}
+/* Réunions : boutons d'action bien espacés */
+#homeBtns{gap:12px!important}
+/* Mon desk */
+.tiles{gap:14px}
+@media(max-width:560px){
+  .wrap{padding:10px 16px 28px}
+  .wrap>h2:first-child,.wrap>.row:first-child h2,.appsTop h2{font-size:27px}
+  .tiles{gap:12px}
+  .ptile{padding:18px 14px 14px;min-height:0}
+  .ptile .top{font-size:15.5px;line-height:1.2;align-items:flex-start}
+  .ptile .top>span:nth-child(2){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:normal}
+  .ptile .top>span:nth-child(3){position:absolute;top:9px;right:10px;font-size:13px!important;margin:0!important}
+  .ptile .n{font-size:30px}
+  .ptile .s{font-size:13px;line-height:1.35}
+}
+/* Mes tâches : anneau net + filtres alignés */
+.prow{padding:16px;gap:16px}
+.prow>.ring2{flex:none!important}
+.prow .pinfo{flex:1}
+.prow .ring2 b{font-size:13px!important;font-weight:700}
+.fbar{gap:10px;margin:18px 0}
+.fbar select{flex:1 1 160px;min-height:44px;border-radius:12px}
+.fbar .seg button{min-height:38px;padding:6px 14px}
+/* Onglets / filtres contacts */
+.cttabs{gap:8px}.cttabs button{min-height:40px;padding:8px 16px}
+.chipf{min-height:36px;padding:7px 14px;font-size:14px}
+.ctr{padding:12px 0;gap:12px}
+/* Agenda */
+.agbar{gap:10px;margin:12px 0}
+/* Popups : respiration et lecture */
+.dlg>*{line-height:1.5}
+.hx-pop .btn+.btn{margin-left:0}
+/* Menu des applis : carrés lisibles */
+.aq span{font-size:13px}
+</style>""")
 
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")

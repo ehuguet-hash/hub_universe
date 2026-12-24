@@ -80,7 +80,11 @@ button{font:inherit;color:inherit}
   const SCREENS=[
     {id:'connexion',l:'Connexion',f:'connexion.html',u:'www.hub-universe.fr/connexion'},
     {id:'hubs',l:'Mes hubs',f:'hubs.html',u:'www.hub-universe.fr/app'},
-    {id:'reunions',l:'Réunions',f:'app.html',u:'www.hub-universe.fr/app/hub/…'},
+    {id:'applis',l:'Mes applications',f:'app.html',u:'www.hub-universe.fr/app/hub/…',open:'apps'},
+    {id:'reunions',l:'Réunions',f:'app.html',u:'www.hub-universe.fr/app/hub/…',open:'rec'},
+    {id:'contacts',l:'Contacts',f:'app.html',u:'www.hub-universe.fr/app/hub/…',open:'contacts'},
+    {id:'agenda',l:'Agenda',f:'app.html',u:'www.hub-universe.fr/app/hub/…',open:'agenda'},
+    {id:'messages',l:'Messages',f:'app.html',u:'www.hub-universe.fr/app/hub/…',open:'chat'},
     {id:'univers',l:'Mon univers',f:'app.html',u:'www.hub-universe.fr/app/hub/…',open:'univ'},
     {id:'taches',l:'Mes tâches',f:'app.html',u:'www.hub-universe.fr/app/hub/…',open:'acts'},
     {id:'compte',l:'Mon compte',f:'app.html',u:'www.hub-universe.fr/app/hub/…',open:'acct'},
@@ -90,12 +94,12 @@ button{font:inherit;color:inherit}
   const VIEWS=[{id:'full',l:'Plein écran'},{id:'both',l:'Ordinateur et téléphone'},{id:'d',l:'Ordinateur'},{id:'m',l:'Téléphone'}];
   const ff=document.getElementById('ff'),fd=document.getElementById('fd'),fm=document.getElementById('fm'),vp=document.getElementById('vp'),area=document.getElementById('area'),fold=document.getElementById('fold');
   const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-  let cur='reunions',view=get('mq.view')||'full';
+  let cur='applis',view=get('mq.view')||'full';
   if(!VIEWS.some(x=>x.id===view))view='full';
   const frames=()=>view==='full'?[ff]:view==='d'?[fd]:view==='m'?[fm]:[fd,fm];
   const pills=(el,list,val,onPick)=>{el.innerHTML=list.map(x=>'<button type="button" data-id="'+x.id+'" aria-pressed="'+(x.id===val)+'">'+x.l+'</button>').join('');el.onclick=e=>{const b=e.target.closest('button');if(b)onPick(b.dataset.id)}};
   function openIn(fr,s){
-    fr.onload=()=>{if(!s.open)return;try{const doc=fr.contentDocument;let n=0;const t=setInterval(()=>{const fab=doc.getElementById('fab'),tile=doc.querySelector('#v-menu [data-go="'+s.open+'"]');if(fab&&tile){fab.click();setTimeout(()=>tile.click(),200);clearInterval(t)}if(++n>30)clearInterval(t)},100)}catch(e){}};
+    fr.onload=()=>{if(!s.open)return;try{let n=0;const t=setInterval(()=>{const w=fr.contentWindow;if(w&&w.hubGo){w.hubGo(s.open);clearInterval(t)}if(++n>40)clearInterval(t)},100)}catch(e){}};
     fr.src=s.f+'?v='+Date.now();
   }
   function fit(){if(!vp.clientWidth)return;const k=vp.clientWidth/1280;fd.style.transform='scale('+k+')';vp.style.height=(800*k)+'px'}

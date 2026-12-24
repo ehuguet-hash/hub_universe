@@ -430,7 +430,7 @@ function renderApps(){
   sec('Vos applications',APPS.filter(isOpen));
   sec('À débloquer',APPS.filter(a=>!isOpen(a)&&a.plan!=='soon'));
   sec('Bientôt dans votre hub',APPS.filter(a=>a.plan==='soon'));
-  $('appsHub').textContent=HUB.hub||'Mon hub';
+  $('appsHub').textContent=(HUB.hub||'Mon hub')+' · toutes vos applications pro au même endroit.';
 }
 function appIcon(a){
   const open=isOpen(a),b=h('button',{type:'button',class:'appi'+(open?'':' locked'),'aria-label':a.l+(open?'':' · '+PLAN[a.plan].l)});
@@ -793,3 +793,58 @@ function openContact(c,justKept){
 }
 $('ctTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ctTab=b.dataset.t;renderContacts()}});
 const _go3=go;go=function(v){_go3(v);if(v==='contacts')renderContacts()};
+
+/* =====================================================================================
+   MENU PROPRE À CHAQUE APPLI (bouton ⋮⋮⋮) : petits carrés, sans défilement, on revient où l'on était
+   ===================================================================================== */
+const APP_OF={rec:'reu',busy:'reu',create:'reu',meet:'reu',menu:'reu',desk:'desk',proj:'desk',univ:'univ',acts:'taches',agenda:'agenda',chat:'msg',contacts:'contacts',acct:'equipe',apps:'apps'};
+const I=(p)=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const IC={
+  apps:'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/></svg>',
+  mic:I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),plus:I('<path d="M12 5v14M5 12h14"/>'),bolt:I('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+  phone:I('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),grid:I('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'),
+  check:I('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'),orbit:I('<circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-25 12 12)"/>'),
+  search:I('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),cal:I('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),today:I('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="2" fill="currentColor"/>'),
+  link:I('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),pause:I('<path d="M9 5v14M15 5v14"/>'),
+  imp:I('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'),exp:I('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'),
+  swipe:I('<rect x="6" y="4" width="12" height="16" rx="3"/><path d="M2 12h2M20 12h2"/>'),list:I('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),ref:I('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>'),
+  user:I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),team:I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>'),
+  tpl:I('<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 8h14M8 3v14"/>'),out:I('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'),
+  hub:I('<circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9"/>'),video:I('<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/>'),star:I('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
+};
+let menuFrom=null;
+function scrollToEl(id){const e=$(id);if(e)setTimeout(()=>e.scrollIntoView({behavior:'smooth',block:'start'}),60)}
+function menuItems(app){
+  const T=(ic,l,fn,acc)=>({ic,l,fn,acc});
+  const M={
+    reu:[T('mic','Enregistrer',()=>go('rec')),T('plus','Préparer une réunion',()=>{editingId=null;go('create')}),T('bolt','Écoute rapide',()=>{go('rec');setTimeout(()=>$('hQuick').click(),100)}),T('phone','Appel / visio',()=>{go('rec');setTimeout(callSheet,100)}),T('grid','Mon desk',()=>go('desk')),T('check','Mes tâches',()=>go('acts')),T('cal','Agenda',()=>go('agenda')),T('orbit','Mon univers',()=>go('univ'))],
+    desk:[T('plus','Nouvelle salle',()=>{go('desk');setTimeout(()=>{const b=[...document.querySelectorAll('#v-desk button')].find(x=>/Nouvelle salle/.test(x.textContent));if(b)b.click()},80)}),T('search','Rechercher',()=>{go('desk');setTimeout(()=>$('search').focus(),80)}),T('orbit','Mon univers',()=>go('univ')),T('mic','Réunions',()=>go('rec')),T('check','Mes tâches',()=>go('acts')),T('cal','Agenda',()=>go('agenda'))],
+    univ:[T('pause','Pause / animer',()=>{go('univ');$('univPause').click()}),T('grid','Mon desk',()=>go('desk')),T('plus','Nouvelle salle',()=>menuItems('desk')[0].fn()),T('check','Mes tâches',()=>go('acts')),T('mic','Réunions',()=>go('rec'))],
+    taches:[T('check','En cours',()=>{actF={...actF,st:'ouvert'};go('acts')}),T('star','À valider',()=>{actF={...actF,st:'valider'};go('acts')}),T('list','Toutes',()=>{actF={st:'tout',salle:'',resp:''};go('acts')}),T('grid','Mon desk',()=>go('desk')),T('mic','Réunions',()=>go('rec')),T('cal','Agenda',()=>go('agenda'))],
+    agenda:[T('today','Aujourd\'hui',()=>{go('agenda');$('agToday').click()}),T('plus','Nouveau rendez-vous',()=>{editingId=null;go('create')}),T('link','Connecter un agenda',()=>{go('agenda');setTimeout(agChooser,80)}),T('mic','Réunions',()=>go('rec')),T('check','Mes tâches',()=>go('acts'))],
+    msg:[T('list','Discussions',()=>{chCur=null;go('chat')}),T('video','Visio',()=>proGate('visio','Visio')()),T('phone','Appel de groupe',()=>proGate('appels','Appel')()),T('star','Messages Pro',()=>paywall(APPS.find(a=>a.id==='msgpro'))),T('team','Équipe',()=>go('acct'))],
+    contacts:[T('imp','Importer des contacts',()=>{ctTab='tous';go('contacts');setTimeout(()=>{const b=[...document.querySelectorAll('#ctBody .btn')].find(x=>/Importer un fichier/.test(x.textContent));if(b)b.click()},100)}),T('list','Classés',()=>{ctTab='crm';go('contacts')}),T('swipe','À trier',()=>{ctTab='tri';go('contacts')}),T('user','Tous les contacts',()=>{ctTab='tous';go('contacts')}),T('ref','Relancer la recherche',()=>{go('contacts');enrichAll(Object.values(CT),false)}),T('team','Mes équipes',()=>{go('acct');scrollToEl('col-team')})],
+    equipe:[T('user','Ma fiche entreprise',()=>{go('acct');window.scrollTo(0,0)}),T('team','Mes équipes',()=>{go('acct');scrollToEl('col-team')}),T('tpl','Modèle Excel',()=>{go('acct');$('tTpl').click()}),T('imp','Importer Excel',()=>{go('acct');$('tImpBtn').click()}),T('exp','Exporter l\'équipe',()=>{go('acct');$('tExp').click()}),T('hub','Membres du hub',()=>{location.href=$('mTeamLink').href})],
+    apps:[T('hub','Mes hubs',()=>{location.href=document.querySelector('header .hubnav a')?.href||'/app'}),T('team','Membres du hub',()=>{location.href=$('mTeamLink').href}),T('user','Mon compte',()=>go('acct')),T('mic','Réunions',()=>go('rec'))],
+  };
+  const l=(M[app]||M.reu).slice(0,8);
+  if(app!=='apps')l.unshift(T('apps','Mes applications',()=>go('apps'),true));
+  else l.push(T('out','Se déconnecter',()=>{location.href=document.querySelector('a[href*="deconnexion"],a[href="connexion.html"]')?.href||'/deconnexion'}));
+  return l;
+}
+function openAppMenu(){
+  const old=document.querySelector('.amenu');if(old){old.remove();return}
+  const app=APP_OF[view]||'reu',a=APPS.find(x=>x.id===app)||{l:'Mes applications',bg:'#111',g:IC.apps};
+  const wrap=h('div',{class:'amenu',role:'dialog','aria-modal':'true','aria-label':'Menu '+a.l});
+  const close=()=>wrap.remove();
+  wrap.addEventListener('click',e=>{if(e.target===wrap)close()});
+  wrap.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  const ic=h('span',{class:'ico',style:'background:'+a.bg+';width:40px;height:40px;border-radius:12px'});ic.innerHTML=a.g||IC.apps;ic.querySelector('svg')?.setAttribute('width','22');
+  const grid=h('div',{class:'agrid'});
+  menuItems(app).forEach(it=>{const b=h('button',{type:'button',class:'aq'+(it.acc?' acc':'')});b.innerHTML=IC[it.ic]||'';b.append(h('span',{text:it.l}));b.addEventListener('click',()=>{close();it.fn()});grid.append(b)});
+  wrap.append(h('div',{class:'asheet'},h('div',{class:'ahead'},ic,h('strong',{text:app==='apps'?(HUB.hub||'Mon hub'):a.l}),h('button',{type:'button',class:'x','aria-label':'Fermer le menu',text:'×',onclick:close})),grid));
+  document.body.append(wrap);grid.querySelector('button')?.focus();
+}
+{const f=$('fab'),n=f.cloneNode(true);f.replaceWith(n);n.addEventListener('click',openAppMenu);n.setAttribute('aria-label','Menu de l\'application')}
+/* accès pour la maquette (ouvrir un écran précis) */
+window.hubGo=v=>{document.querySelector('.amenu')?.remove();go(v)};

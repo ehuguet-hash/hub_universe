@@ -4954,6 +4954,49 @@ function photoPick(){const f=h('input',{type:'file',accept:'image/*',class:'hide
 /* La carte « Synthèse validée » ne s'affiche plus une fois la synthèse validée */
 {const _rm12=renderMeet;renderMeet=function(m){_rm12(m);if(m.valide&&$('mVal'))$('mVal').classList.add('hide')}}
 
+/* =====================================================================================
+   Pièces jointes : lecteur sur la page de la réunion (PDF, images) et liste des fichiers à côté
+   ===================================================================================== */
+function miniPdf(lines){ // petit PDF valide, pour la démo
+  const esc=t=>t.replace(/[\\()]/g,m=>'\\'+m).replace(/[^\x20-\x7e]/g,c=>({'é':'e','è':'e','ê':'e','à':'a','â':'a','ç':'c','ô':'o','û':'u','ù':'u','î':'i','É':'E','’':"'",'«':'"','»':'"','€':'EUR'})[c]||' ');
+  const txt='BT /F1 22 Tf 60 760 Td ('+esc(lines[0])+') Tj /F1 13 Tf '+lines.slice(1).map(l=>'0 -26 Td ('+esc(l)+') Tj').join(' ')+' ET';
+  const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>','<< /Length '+txt.length+' >>\nstream\n'+txt+'\nendstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  let out='%PDF-1.4\n';const off=[];objs.forEach((o,i)=>{off.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+  const x=out.length;out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF';
+  return new Blob([out],{type:'application/pdf'});
+}
+const demoSvg=(t,c1,c2,sub)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="600" height="800" fill="url(#g)"/><circle cx="460" cy="180" r="120" fill="#fff" opacity=".18"/><text x="50" y="560" font-family="Arial" font-weight="700" font-size="64" fill="#fff">${t}</text><text x="50" y="620" font-family="Arial" font-size="28" fill="#fff" opacity=".85">${sub}</text></svg>`);
+function demoPj(m){
+  if(!HUB.demo)return [];
+  if(m.id==='hs-m1')return [{nom:'Affiche campagne janvier.png',type:'image',url:demoSvg('JANVIER','#0ea5e9','#7c3aed','Les Sables Vendée Basket')},{nom:'Brief campagne.pdf',type:'pdf',pdf:['Brief - Campagne de janvier','Lancement : 4 janvier','Cibles : familles, abonnes, partenaires','Budget reseaux sociaux : 1 200 EUR (a valider)','Visuels : affiche, 3 posts, 1 story par semaine']},{nom:'Planning publications.pdf',type:'pdf',pdf:['Planning des publications','Lundi : visuel du match','Mercredi : coulisses','Vendredi : rappel billetterie']}];
+  if(/match du 10 janvier/i.test(m.titre||''))return [{nom:'Plan de salle VIP.png',type:'image',url:demoSvg('VIP','#16a34a','#0f766e','Plan de table - 10 janvier')},{nom:'Point billetterie.pdf',type:'pdf',pdf:['Point billetterie - match du 10 janvier','1 800 billets vendus','Objectif : 2 400','2e caisse a l\'entree nord']}];
+  return [];
+}
+const pjUrl=new Map();
+function pjSrc(f){if(f.url)return f.url;const k=f.nom+'|'+(f.pdf||[]).join('/');if(!pjUrl.has(k))pjUrl.set(k,URL.createObjectURL(miniPdf(f.pdf||[f.nom])));return pjUrl.get(k)}
+const pjSel={};
+function pjCard(m){
+  const L=[...(m.pj||[]),...demoPj(m)];
+  const card=h('div',{id:'mPj',class:'card mpj'},h('div',{class:'pjhead'},h('h3',{text:'Pièces jointes · '+L.length}),h('button',{type:'button',class:'btn sm',text:'+ Ajouter',onclick:()=>pjAdd(m)})));
+  if(!L.length)return h('div',{id:'mPj',class:'pjempty'},h('button',{type:'button',class:'btn sm',text:'+ Ajouter une pièce jointe',onclick:()=>pjAdd(m)}));
+  let cur=Math.min(pjSel[m.id]||0,L.length-1);
+  const view=h('div',{class:'pjview'}),list=h('div',{class:'pjlist',role:'listbox','aria-label':'Fichiers'});
+  const show=()=>{const f=L[cur];view.textContent='';pjSel[m.id]=cur;
+    if(f.type==='image')view.append(h('img',{src:pjSrc(f),alt:f.nom}));
+    else if(f.type==='pdf')view.append(h('iframe',{src:pjSrc(f)+'#toolbar=0&view=FitH',title:f.nom}));
+    else view.append(h('div',{class:'pjother'},h('b',{text:(f.nom.split('.').pop()||'').toUpperCase()}),h('span',{text:'Aperçu indisponible'})));
+    view.append(h('div',{class:'pjbar'},h('span',{text:f.nom}),h('a',{href:pjSrc(f),target:'_blank',rel:'noopener',download:f.nom,text:'Ouvrir'})));
+    [...list.children].forEach((b,i)=>b.setAttribute('aria-selected',String(i===cur)))};
+  L.forEach((f,i)=>list.append(h('button',{type:'button',role:'option',class:'pjit',onclick:()=>{cur=i;show()}},f.type==='image'?h('img',{src:pjSrc(f),alt:''}):h('span',{class:'pjic',text:f.type==='pdf'?'PDF':(f.nom.split('.').pop()||'').slice(0,4).toUpperCase()}),h('span',{class:'pjn',text:f.nom}))));
+  card.append(h('div',{class:'pjwrap'},view,list));show();
+  return card;
+}
+function pjAdd(m){const f=h('input',{type:'file',accept:'image/*,application/pdf',class:'hide'});document.body.append(f);
+  f.addEventListener('change',()=>{const x=f.files[0];f.remove();if(!x)return;if(x.size>1.5e6){toast('Fichier trop lourd pour l\'instant (1,5 Mo maximum)');return}
+    const r=new FileReader();r.onload=()=>{const cur=m.hs?ensureCopy(m):(S.meetings.find(y=>y.id===m.id)||m);if(!cur)return;
+      const n={...cur,pj:[...(cur.pj||[]),{nom:x.name,type:/pdf/.test(x.type)?'pdf':/^image/.test(x.type)?'image':'autre',url:r.result,at:new Date().toISOString()}]};put('meetings',n);curView=n;openMeet(n);toast('Fichier ajouté')};r.readAsDataURL(x)});f.click()}
+{const _rm13=renderMeet;renderMeet=function(m){_rm13(m);document.getElementById('mPj')?.remove();const c=pjCard(m);const anchor=$('mKeys')||$('mBody');anchor.before(c)}}
+
 $('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';
 
 }

@@ -133,6 +133,16 @@ rep("</style>", """.prow{display:flex;align-items:center;gap:16px;margin:4px 0 6
 .univ .empty{position:absolute;left:10%;right:10%;bottom:12%;text-align:center;color:#cfe;font-size:15px}
 .paused .orb,.paused .planet{animation-play-state:paused}
 #univLeg .lg{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}#univLeg .dot{width:12px;height:12px;border-radius:50%}
+#homeBtns{flex-wrap:wrap}
+.cnotif{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 20px));z-index:60;background:var(--bg);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.25);padding:14px 16px;display:grid;gap:10px;animation:cnin .35s ease}
+@keyframes cnin{from{opacity:0;transform:translate(-50%,-20px)}}
+.cnotif .cn-h{display:flex;gap:12px;align-items:center}.cnotif .cn-h>div{flex:1;display:grid}.cnotif .cn-h small{color:var(--mute);font-size:13px}.cnotif .cn-i{font-size:26px}.cnotif .x{width:40px;flex:none}
+.cnotif .cn-q{margin:0;font-weight:600}
+.callSheet{gap:10px}
+.copt{display:flex;gap:14px;align-items:center;text-align:left;width:100%;padding:14px 16px;border-radius:16px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;color:var(--ink)}
+.copt:hover{border-color:var(--ink)}.copt .ci{font-size:26px;flex:none;width:36px;text-align:center}.copt .ct2{display:grid;gap:2px}.copt strong{font-size:16px}.copt small{color:var(--mute);font-size:13px;line-height:1.35}
+.crec{font:700 40px "Space Grotesk",sans-serif;letter-spacing:.02em}
+.cdot{width:16px;height:16px;border-radius:50%;background:#e5484d;animation:cdp 1.2s infinite}@keyframes cdp{50%{opacity:.3}}
 @keyframes uorb{to{transform:translate(-50%,-50%) rotate(calc(var(--s) + 360deg))}}
 @keyframes uorbp{from{transform:translate(-50%,-50%) rotate(calc(-1 * var(--s)))}to{transform:translate(-50%,-50%) rotate(calc(-1 * var(--s) - 360deg))}}
 @media (prefers-reduced-motion:reduce){.univ .orb,.univ .planet{animation:none}}

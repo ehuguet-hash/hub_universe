@@ -315,3 +315,75 @@ function renderUniv(){
 }
 const initials2=s=>String(s).split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 $('univPause').addEventListener('click',()=>{const on=$('v-univ').classList.toggle('paused');$('univPause').textContent=on?'▶ Animer':'❚❚ Pause'});
+
+/* ===================== Appel / visio : démarrer, enregistrer, synthétiser en un geste ===================== */
+const DEMO_CALL="Bonjour à tous, merci d'être là. On fait le point sur le match du 24 janvier. Paul, où en est la billetterie ? On est à 1 450 places vendues, il nous reste un mois. Il faudrait lancer le tarif famille cette semaine. D'accord, je m'en occupe d'ici vendredi. Emma, tu peux préparer l'affiche et la publier lundi ? Oui, je l'envoie pour validation à Erwan avant. Côté partenaires, Trichet Loué Energies veut un stand dans le hall : il faut réserver l'emplacement. On valide aussi l'animation de mi-temps avec l'école de basket. Parfait, on se revoit dans quinze jours.";
+function callSheet(){
+  const wrap=h('div',{class:'dlg',role:'dialog','aria-modal':'true','aria-label':'Enregistrer un appel ou une visio'});
+  const box=h('div',{class:'card hx-pop callSheet'});const close=()=>wrap.remove();
+  wrap.addEventListener('click',e=>{if(e.target===wrap)close()});
+  const opt=(ico,t,d,fn,off)=>{const b=h('button',{type:'button',class:'copt'+(off?' off':'')},h('span',{class:'ci',text:ico}),h('span',{class:'ct2'},h('strong',{text:t}),h('small',{text:d})));b.addEventListener('click',()=>{close();fn()});return b};
+  const demo=!!HUB.demo;
+  box.append(
+    h('div',{class:'row',style:'justify-content:space-between;flex-wrap:nowrap'},h('h3',{text:'Appel ou visio'}),h('button',{class:'x',type:'button','aria-label':'Fermer',text:'×',style:'width:44px;flex:none',onclick:close})),
+    h('p',{class:'sub',text:'Un geste : la réunion est créée, l\'enregistrement démarre, et la synthèse avec la to-do list arrive à la fin.'}),
+    opt('📞','Appel téléphonique','Mettez l\'appel en haut-parleur et posez votre téléphone à côté : l\'appli écoute les deux voix.',()=>{toast('Haut-parleur activé ? C\'est parti.');setTimeout(()=>$('hQuick').click(),400)}),
+    opt('💻','Visio sur cet ordinateur','Zoom, Teams, Meet… L\'appli enregistre le son de l\'onglet de la visio et votre micro.',()=>demo?fakeRec('Visio'):soon('L\'enregistrement d\'une visio')),
+    opt('📁','Importer un enregistrement','Un fichier audio : enregistrement d\'appel de votre téléphone, de Zoom ou de Teams.',()=>demo?fakeImport():soon('L\'import d\'un fichier audio')),
+    opt('📋','Coller une transcription','La transcription fournie par Teams, Zoom ou Meet : la synthèse est immédiate.',pasteTx));
+  wrap.append(box);document.body.append(wrap);
+}
+const soon=what=>toast(what+' arrive dans une prochaine version');
+function fakeRec(kind){
+  let t=0;const tm=h('div',{class:'crec',text:'00:00'});
+  const wrap=h('div',{class:'dlg',role:'dialog','aria-modal':'true'}),box=h('div',{class:'card hx-pop',style:'text-align:center;justify-items:center'});
+  const iv=setInterval(()=>{t++;tm.textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')},1000);
+  box.append(h('span',{class:'cdot'}),h('h3',{text:kind+' en cours d\'enregistrement'}),tm,h('p',{class:'sub',text:'Maquette : l\'enregistrement est simulé. Dans l\'appli, le son de la visio et votre micro sont captés.'}),
+    h('div',{class:'row',style:'justify-content:center'},
+      h('button',{class:'btn solid',type:'button',text:'Terminer et synthétiser',onclick:()=>{clearInterval(iv);wrap.remove();summarize(DEMO_CALL,Math.max(t,1260))}}),
+      h('button',{class:'btn',type:'button',text:'Annuler',onclick:()=>{clearInterval(iv);wrap.remove()}})));
+  wrap.append(box);document.body.append(wrap);
+}
+function fakeImport(){
+  const inp=h('input',{type:'file',accept:'audio/*,video/*,.m4a,.mp3,.wav,.mp4'});
+  inp.addEventListener('change',()=>{const f=inp.files[0];if(!f)return;toast('Transcription de « '+f.name+' »…');setTimeout(()=>summarize(DEMO_CALL,1500),900)});
+  inp.click();
+}
+function pasteTx(){
+  const ta=h('textarea',{placeholder:'Collez ici la transcription de l\'appel ou de la visio',style:'min-height:180px'});
+  popup('Coller une transcription',h('div',{style:'display:grid;gap:10px'},ta),()=>{const v=ta.value.trim();if(v.length<20){toast('Collez d\'abord la transcription');return false}summarize(v,0)},'Synthétiser');
+}
+{
+  const b=h('button',{class:'btn',type:'button',id:'hCall',text:'📞 Appel / visio'});b.addEventListener('click',callSheet);
+  $('homeBtns').insertBefore(b,$('hQuick'));
+}
+
+/* ===================== Après un appel : notification pour le classer ===================== */
+function callNotif(c){
+  const old=document.querySelector('.cnotif');if(old)old.remove();
+  const sal=S.projects.filter(p=>!p.id.startsWith('ecoute')).sort((a,b)=>{const la=Math.max(0,...S.meetings.filter(m=>m.projetId===a.id).map(m=>+new Date(m.date))),lb=Math.max(0,...S.meetings.filter(m=>m.projetId===b.id).map(m=>+new Date(m.date)));return lb-la}).slice(0,6);
+  const sug=c.suggest&&proj(c.suggest);
+  const card=h('div',{class:'cnotif',role:'alertdialog','aria-label':'Appel terminé'});
+  const close=()=>card.remove();
+  const file=pid=>{
+    const p=proj(pid),m={id:uid(),titre:'Appel avec '+c.nom,lieu:'Téléphone',date:new Date(Date.now()-c.min*6e4).toISOString(),projetId:pid,motsCles:['appel'],
+      participants:[{prenom:'Erwan',nom:'Huguet',role:HUB.rang||''},{prenom:c.nom.split(' ')[0],nom:c.nom.split(' ').slice(1).join(' '),role:c.role||''}],status:'brouillon',dur:c.min*60};
+    put('meetings',m);close();toast('Appel classé dans '+pName(pid));refresh();
+  };
+  card.append(
+    h('div',{class:'cn-h'},h('span',{class:'cn-i',text:'📞'}),h('div',{},h('strong',{text:'Appel terminé · '+c.nom}),h('small',{text:c.min+' min · '+(c.role||'')+' · à l\'instant'})),
+      h('button',{type:'button',class:'x','aria-label':'Ignorer',text:'×',onclick:close})),
+    h('p',{class:'cn-q',text:'Classer ce coup de fil dans…'}),
+    sug?h('button',{type:'button',class:'salle',style:'background:'+deep(sug.couleur)+';justify-self:start',text:'★ '+pName(sug.id)+' (suggéré)',onclick:()=>file(sug.id)}):null,
+    h('div',{class:'row',style:'gap:6px'},sal.filter(p=>!sug||p.id!==sug.id).map(p=>h('button',{type:'button',class:'salle off',style:'border-color:'+deep(p.couleur)+';color:'+deep(p.couleur),text:p.nom,onclick:()=>file(p.id)}))),
+    h('div',{class:'row',style:'gap:8px'},
+      h('button',{type:'button',class:'btn sm solid',text:'Classer et synthétiser',onclick:()=>{const pid=(sug&&sug.id)||(sal[0]&&sal[0].id);close();summarize(DEMO_CALL,c.min*60);setTimeout(()=>toast('Synthèse rangée dans '+pName(pid)),300)}}),
+      h('button',{type:'button',class:'btn sm',text:'Plus tard',onclick:close})));
+  document.body.append(card);
+}
+if(HUB.demo){
+  let shown=false;try{shown=sessionStorage.getItem('cnotif.'+HUB.org)==='1'}catch(e){}
+  if(!shown)setTimeout(()=>{try{sessionStorage.setItem('cnotif.'+HUB.org,'1')}catch(e){}
+    const c=(HUB.key==='lsvb')?{nom:'Marc Trichet',role:'Trichet Loué Energies',min:12,suggest:'l-tle'}:{nom:'Marc Trichet',role:'Trichet Loué Energies',min:12,suggest:'p-tle'};
+    callNotif(c)},6000);
+}

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ROLE_LABEL, initials } from "@/lib/types";
 import HubsMenu from "@/components/HubsMenu";
+import assets from "@/lib/hubAssets.json";
 
 // Accueil : la liste de mes hubs, en cartes avec leurs indicateurs
 type Todo = { tache?: string; done?: boolean } | null;
@@ -63,6 +64,10 @@ export default async function MesHubs() {
 
   return (
     <main className="wrap" style={{ maxWidth: 820 }}>
+      {/* précharge l'appli pendant qu'on choisit son hub : l'entrée dans un hub est quasi instantanée */}
+      <link rel="prefetch" href={assets.js} as="script" />
+      <link rel="prefetch" href={assets.css} as="style" />
+      <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} />
       <div className="top">
         <div className="brand"><i />Hub Universe</div>
         <a href="/deconnexion">Se déconnecter</a>

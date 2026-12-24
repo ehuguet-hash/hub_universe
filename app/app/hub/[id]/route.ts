@@ -11,14 +11,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.redirect(new URL("/connexion?next=" + encodeURIComponent(`/app/hub/${id}`), req.url));
 
-  const [{ data: hub }, { data: members }, { data: me }, { data: myHubs }] = await Promise.all([
+  const [{ data: hub }, { data: members }, { data: me }, { data: myHubs }, { data: otherDocs }] = await Promise.all([
     supabase.from("organizations").select("id, nom, rangs").eq("id", id).maybeSingle(),
     supabase.from("memberships").select("user_id, poste, rang, role").eq("org_id", id),
     supabase.from("profiles").select("prenom, nom, email_contact, telephone, linkedin").eq("id", user.id).maybeSingle(),
     supabase.from("memberships").select("organizations(id, nom, couleur)").eq("user_id", user.id).order("created_at"),
+    // Univers : les salles et projets de mes autres hubs (constellations et liens), chargés en même temps
+    supabase.from("hub_docs").select("org_id, data").eq("coll", "projects").eq("user_id", user.id).neq("org_id", id),
   ]);
-  // Univers : les salles et projets de mes autres hubs (pour les afficher en constellations et les relier)
-  const { data: otherDocs } = await supabase.from("hub_docs").select("org_id, data").eq("coll", "projects").eq("user_id", user.id).neq("org_id", id);
   const projetsDe = (org: string) => {
     const ps = (otherDocs || []).filter((d) => d.org_id === org).map((d) => d.data as { id: string; nom: string; parentId?: string | null });
     const nm = new Map(ps.map((x) => [x.id, x.nom]));
@@ -28,10 +28,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const mine = (members || []).find((m) => m.user_id === user.id);
   // Première visite : se présenter (nom, fonction) avant d'entrer
   if (!mine?.poste && !me?.prenom) return NextResponse.redirect(new URL(`/app/hub/${id}/equipe?bienvenue=1`, req.url));
-  await supabase.from("profiles").update({ active_org_id: id }).eq("id", user.id);
+  // mémoriser le hub actif sans faire attendre l'affichage
+  const remember = supabase.from("profiles").update({ active_org_id: id }).eq("id", user.id);
 
   const others = (members || []).filter((m) => m.user_id !== user.id);
-  const { data: people } = others.length ? await supabase.from("profiles").select("id, prenom, nom, email_contact, telephone, linkedin").in("id", others.map((m) => m.user_id)) : { data: [] };
+  const [{ data: people }] = await Promise.all([others.length ? supabase.from("profiles").select("id, prenom, nom, email_contact, telephone, linkedin").in("id", others.map((m) => m.user_id)) : Promise.resolve({ data: [] as { id: string; prenom: string | null; nom: string | null; email_contact: string | null; telephone: string | null; linkedin: string | null }[] }), remember]);
   const team = others.map((m) => {
     const p = (people || []).find((x) => x.id === m.user_id);
     return { id: m.user_id, hub: true, prenom: p?.prenom || "", nom: p?.nom || "", poste: m.poste || "", rang: m.rang || "", entreprise: hub.nom, email: p?.email_contact || "", tel: p?.telephone || "", linkedin: p?.linkedin || "" };

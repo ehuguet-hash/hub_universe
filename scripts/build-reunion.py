@@ -943,6 +943,31 @@ tail = "\n}\n</script>\n</body>"
 assert s.count(tail) == 1, "fin de script introuvable"
 s = s.replace(tail, "\n" + ext + tail)
 
+# version complète (un seul fichier) pour la maquette
+(root / "lib/reunionTemplate.full.html").write_text(s, encoding="utf-8")
+# ---------- performance : styles et script dans des fichiers mis en cache par le navigateur ----------
+import hashlib, re as _re
+styles = _re.findall(r"<style>(.*?)</style>", s, _re.S)
+css = "\n".join(styles)
+first = s.index("<style>")
+s2 = _re.sub(r"<style>.*?</style>", "", s, flags=_re.S)
+s2 = s2[:first] + "<!--HUB_CSS-->" + s2[first:]
+js_start = s2.rindex("<script>")
+js_end = s2.rindex("</script>")
+js = s2[js_start + len("<script>"):js_end]
+s2 = s2[:js_start] + "<!--HUB_JS-->" + s2[js_end + len("</script>"):]
+hc = hashlib.sha1(css.encode()).hexdigest()[:10]
+hj = hashlib.sha1(js.encode()).hexdigest()[:10]
+outdir = root / "public/hub-app"
+outdir.mkdir(parents=True, exist_ok=True)
+for old_f in outdir.glob("app.*"):
+    old_f.unlink()
+(outdir / f"app.{hc}.css").write_text(css, encoding="utf-8")
+(outdir / f"app.{hj}.js").write_text(js, encoding="utf-8")
+s2 = s2.replace("<!--HUB_CSS-->", f'<link rel="stylesheet" href="/hub-app/app.{hc}.css">', 1)
+s2 = s2.replace("<!--HUB_JS-->", f'<script src="/hub-app/app.{hj}.js"></script>', 1)
+(root / "lib/hubAssets.json").write_text(json.dumps({"css": f"/hub-app/app.{hc}.css", "js": f"/hub-app/app.{hj}.js"}), encoding="utf-8")
+s = s2
 (root / "lib/reunionTemplate.ts").write_text(
     "// Fichier généré par scripts/build-reunion.py — ne pas modifier à la main\nconst html: string = " + json.dumps(s, ensure_ascii=False) + ";\nexport default html;\n",
     encoding="utf-8")

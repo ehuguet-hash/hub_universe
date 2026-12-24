@@ -4713,7 +4713,8 @@ function connectSheet(k){
       h('div',{class:'aitabs'},...T.opts.map(([id,l])=>h('button',{type:'button','aria-pressed':String(cur===id),style:'--ac:#1f9d63',onclick:()=>{cur=id;draw()}},h('i'),h('span',{text:l})))),
       h('small',{class:'sub',text:(T.opts.find(o=>o[0]===cur)||[])[2]||''}),
       h('ol',{class:'tuto'},...T.steps.map(x=>h('li',{text:x}))));
-    if(k==='ia'){const url=(HUB.demo?'https://www.hub-universe.fr':location.origin)+'/mcp';body.append(h('div',{class:'lrow'},h('input',{value:url,readOnly:true,'aria-label':'Adresse du connecteur'}),h('button',{type:'button',class:'btn sm',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(url)}catch(e){}toast('Adresse copiée')}})))}
+    if(k==='ia'&&!HUB.demo){body.append(h('div',{class:'draftnote',text:'Le connecteur Hub Universe pour Claude et ChatGPT est en cours de construction : l\'adresse à coller sera affichée ici dès qu\'il sera ouvert.'}))}
+    if(k==='ia'&&HUB.demo){const url='https://www.hub-universe.fr/mcp';body.append(h('div',{class:'lrow'},h('input',{value:url,readOnly:true,'aria-label':'Adresse du connecteur'}),h('button',{type:'button',class:'btn sm',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(url)}catch(e){}toast('Adresse copiée')}})))}
     if(k==='mail'&&cur!=='outlook'){const adr=slug(HUB.hub||'hub')+'@in.hub-universe.fr';body.append(h('div',{class:'lrow'},h('input',{value:adr,readOnly:true,'aria-label':'Adresse de transfert'}),h('button',{type:'button',class:'btn sm',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(adr)}catch(e){}toast('Adresse copiée')}})))}
     if(k==='agenda'&&(cur==='icloud'||cur==='ical'))body.append(h('input',{type:'url',placeholder:'Collez le lien de votre agenda (webcal:// ou https://…ics)',id:'cnLink'}));
   };
@@ -4772,6 +4773,9 @@ if(!CONN.some(c=>c[0]==='messages'))CONN.push(['messages','💬','Messageries','
   fix();new MutationObserver(fix).observe(w,{childList:true,subtree:true})}}
 /* Agenda et Mails : leurs boutons « connecter » ouvrent aussi le tutoriel */
 mailConnect=function(){connectSheet('mail')};
+
+/* Connecteur IA : pas encore ouvert sur le vrai site */
+{const _ai2=aiSheet;aiSheet=function(){if(HUB.demo)return _ai2();connectSheet('ia')}}
 
 $('mTeamLink').href='equipe.html?hub='+(HUB.key||'hs');document.getElementById('navTeam').href='equipe.html?hub='+(HUB.key||'hs');document.title=HUB.hub+' — maquette';
 

@@ -2388,7 +2388,7 @@ window._drawLien=function(){
     if(!fLien.mode)fLien.mode=fLien.val&&!/meet\.google/.test(fLien.val)?'autre':'meet';
     if(/meet\.jit\.si/.test(fLien.val||'')){fLien.val='';fLien.mode='meet'}
     const opts=[['meet','Google Meet','Le lien est créé par Google Agenda avec l\'invitation.'],['app','Dans Hub Universe','La visio s\'ouvre ici, sans quitter l\'appli.'+(HUB.demo?'':' Bientôt.')],['autre','Autre lien','Zoom, Teams…']];
-    box.append(h('div',{class:'vopts'},...opts.map(([k,l,d])=>h('button',{type:'button','aria-pressed':String(fLien.mode===k),disabled:!HUB.demo&&k==='app'?true:null,onclick:()=>{fLien={type:'visio',mode:k,val:k==='app'?'hub:'+uid():''};window._drawLien()}},h('span',{class:'vi vi-'+k}),h('strong',{text:l}),h('small',{text:d})))));
+    box.append(h('div',{class:'vopts'},...opts.map(([k,l,d])=>h('button',{type:'button','aria-pressed':String(fLien.mode===k),disabled:!HUB.demo&&k==='app'?true:null,onclick:()=>{fLien={type:'visio',mode:k,val:k==='app'?'hub:'+uid():''};window._drawLien()}},h('span',{class:'vico vico-'+k}),h('strong',{text:l}),h('small',{text:d})))));
     if(fLien.mode==='meet'){const inp=h('input',{type:'url',placeholder:'Lien Meet (facultatif)',value:fLien.val,oninput:e=>{fLien.val=e.target.value.trim()}});
       box.append(h('div',{class:'lrow'},inp,h('button',{type:'button',class:'btn sm',text:'Créer un Meet',onclick:()=>{window.open('https://meet.google.com/new','_blank','noopener');toast('Copiez le lien du Meet puis collez-le ici')}})),
         h('small',{class:'sub',text:'Laissez vide : Google Agenda ajoute le Meet quand vous envoyez les invitations.'}))}

@@ -1003,6 +1003,11 @@ rep("</style>", """/* V1.03 : agenda Jour/Semaine/Mois, présences, invitations,
 .tagl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tagc{background:#e0e7ff;color:#3730a3;border-radius:999px;padding:4px 10px;font-weight:700;font-size:13px}
 .mnote{border-left:3px solid #1f9d63;padding:4px 0 4px 12px;margin:10px 0}.mnote p{margin:0;white-space:pre-wrap}.mnote small{color:var(--mute)}
 #mNotes{margin-bottom:20px}
+header .hbell{width:46px!important;height:46px!important;transition:transform .35s ease}header .hbell svg{width:26px!important;height:26px!important}header .hbell b{top:4px!important;right:2px!important}
+body.onUniv header .hbell{transform:translateY(calc(-50% + 62px))!important}
+.htodo{display:none;position:absolute;left:50%;top:calc(50% + 62px + 26px);transform:translateX(-50%);border:0;border-radius:999px;padding:5px 12px;background:color-mix(in srgb,#ffffff 14%,transparent);color:inherit;font:600 13.5px/1.2 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;backdrop-filter:blur(6px)}
+.htodo b{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:#d92d3a;color:#fff;font-size:12px;margin-right:4px;padding:0 6px}
+body.onUniv .htodo:not(.hide){display:inline-flex;align-items:center}
 #mMeta{display:flex;flex-wrap:wrap;gap:4px 14px}#mMeta .mm{display:inline-flex;gap:5px;align-items:center}#mMeta .mm i{font-style:normal}
 .chip.mrng{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--on1) 12%,transparent);color:var(--on1)}
 #mVis.avst{display:inline-flex;align-items:center;padding:3px 10px 3px 4px;gap:0}#mVis .avs{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:10.5px;font-weight:800;border:2px solid var(--c1);margin-left:-8px;position:relative}#mVis .avs:first-child{margin-left:0}#mVis b{margin-left:6px;font-size:13px}

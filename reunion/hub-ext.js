@@ -3750,3 +3750,6 @@ function crossLinks(m){
   if(L.length){const c=h('div',{id:'mLinks',class:'card mlinks'},h('h3',{text:'🔗 Liens trouvés'}),...L.map(x=>h('div',{class:'mlk'},h('span',{class:'ic',text:x.ic}),h('span',{class:'t'},h('strong',{text:x.t}),x.s?h('small',{text:x.s}):null),x.act?h('button',{type:'button',class:'btn sm',text:x.act[0],onclick:x.act[1]}):null)));
     ($('mKeys')||$('mBody')).before(c)}
 }}
+/* Cloche : un peu plus grande, alignée sur le nom du hub, et « N éléments à traiter » sous le nom dans l'Univers */
+{const pill=h('button',{type:'button',class:'htodo hide',onclick:()=>notifSheet()});document.querySelector('header').append(pill);
+  const _db=drawBell;drawBell=function(){_db();const n=TEAM.notifs.filter(x=>!x.lu).length;pill.classList.toggle('hide',!n);pill.textContent='';if(n)pill.append(h('b',{text:String(n)}),h('span',{text:' élément'+(n>1?'s':'')+' à traiter'}))};drawBell()}

@@ -3672,7 +3672,7 @@ function keyFigures(m){
 function fileReport(m,then){
   const mine=S.meetings.find(x=>x.from&&x.from.mid===m.id);if(mine){then?then(mine):openMeet(mine);return}
   const body=h('div',{class:'rsp'},h('p',{class:'sub',style:'margin:0',text:'Dans quelle salle ou quel projet ranger « '+(m.titre||'Réunion')+' » ?'}));
-  const make=pid=>{fermeDlg();const c={...m,id:uid(),projetId:pid,from:{mid:m.id,owner:m.hs.owner||'',de:m.hs.from||''},visibilite:'prive',valide:true,envoye:true,notes:[],tags:[],todo:(m.todo||[]).map(t=>({...t,tid:undefined,respId:undefined,src:'copie'}))};delete c.hs;
+  const make=pid=>{fermeDlg();const c={...m,id:uid(),projetId:pid,from:{mid:m.id,owner:m.hs.owner||'',de:m.hs.from||''},visibilite:'prive',valide:new Date().toISOString(),envoye:false,notes:[],tags:[],todo:(m.todo||[]).map(t=>({...t,tid:undefined,respId:undefined,src:'copie'}))};delete c.hs;
     put('meetings',c);toast('Rangé dans « '+pName(pid)+' »');if(then)setTimeout(()=>then(S.meetings.find(x=>x.id===c.id)||c),250);else openMeet(c)};
   S.projects.filter(x=>isEsp(x)&&!/^ecoute/.test(x.id)).sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(s=>{
     body.append(h('button',{type:'button',class:'copt',onclick:()=>make(s.id)},h('span',{class:'sq',style:'width:18px;height:18px;border-radius:5px;background:'+s.couleur}),h('span',{class:'ct2'},h('strong',{text:s.nom}))));
@@ -3750,6 +3750,53 @@ function crossLinks(m){
   if(L.length){const c=h('div',{id:'mLinks',class:'card mlinks'},h('h3',{text:'🔗 Liens trouvés'}),...L.map(x=>h('div',{class:'mlk'},h('span',{class:'ic',text:x.ic}),h('span',{class:'t'},h('strong',{text:x.t}),x.s?h('small',{text:x.s}):null),x.act?h('button',{type:'button',class:'btn sm',text:x.act[0],onclick:x.act[1]}):null)));
     ($('mKeys')||$('mBody')).before(c)}
 }}
-/* Cloche : un peu plus grande, alignée sur le nom du hub, et « N éléments à traiter » sous le nom dans l'Univers */
+/* Cloche : un peu plus grande, alignée sur le nom du hub ; « N éléments à traiter » = notifications pas encore ouvertes une à une */
 {const pill=h('button',{type:'button',class:'htodo hide',onclick:()=>notifSheet()});document.querySelector('header').append(pill);
-  const _db=drawBell;drawBell=function(){_db();const n=TEAM.notifs.filter(x=>!x.lu).length;pill.classList.toggle('hide',!n);pill.textContent='';if(n)pill.append(h('b',{text:String(n)}),h('span',{text:' élément'+(n>1?'s':'')+' à traiter'}))};drawBell()}
+  const bellB=document.querySelector('header .hbell');
+  const done=()=>new Set(A.nfDone||[]);
+  const upd=()=>{const D=done(),n=(TEAM.notifs||[]).filter(x=>!D.has(String(x.id))).length;pill.classList.toggle('hide',!n);pill.textContent='';if(n)pill.append(h('b',{text:String(n)}),h('span',{text:' élément'+(n>1?'s':'')+' à traiter'}));
+    if(bellB){const b=bellB.querySelector('b');if(n){if(b){if(b.textContent!==String(n))b.textContent=n>9?'9+':String(n)}else bellB.append(h('b',{text:n>9?'9+':String(n)}))}else if(b)b.remove();bellB.setAttribute('aria-label',n?n+' élément'+(n>1?'s':'')+' à traiter':'Notifications')}};
+  document.addEventListener('click',e=>{const b=e.target.closest('.nfs .nf');if(!b)return;const t=(b.querySelector('strong')||{}).textContent;const n=(TEAM.notifs||[]).find(x=>x.texte===t);if(n){saveAcct({...A,nfDone:[...new Set([...(A.nfDone||[]),String(n.id)])].slice(-300)});setTimeout(upd,50)}},true);
+  if(bellB)new MutationObserver(()=>setTimeout(upd,0)).observe(bellB,{childList:true});
+  window.__updTodo=upd;upd();setInterval(upd,4000)}
+
+/* Compte rendu reçu : « Projet » à choisir (deviné en lisant), synthèse, valider et ranger ; liens trouvés tout en bas */
+function guessProject(m){
+  const txt=normN([m.titre,m.synthese,...(m.motsCles||[]),...(m.points||[]).map(x=>typeof x==='string'?x:x.titre||''),...(m.decisions||[])].join(' '));
+  const words=new Set(txt.split(/[^a-z0-9]+/).filter(w=>w.length>3));
+  let best=null,bs=0;
+  S.projects.filter(p=>!p.hs&&!/^ecoute/.test(p.id)).forEach(p=>{let sc=0;normN(p.nom).split(/[^a-z0-9]+/).filter(w=>w.length>3).forEach(w=>{if(words.has(w))sc+=3});
+    S.meetings.filter(x=>!x.hs&&x.projetId===p.id).forEach(x=>{(x.motsCles||[]).forEach(k=>{if(txt.includes(normN(k)))sc+=1});(x.participants||[]).forEach(pp=>{if((m.participants||[]).some(q=>sameP(fullName(q),fullName(pp))))sc+=.5})});
+    if(sc>bs){bs=sc;best=p}});
+  return bs>=1.5?best:null;
+}
+const fileChoice={};
+{const _rm10=renderMeet;renderMeet=function(m){_rm10(m);document.getElementById('mSyn')?.remove();document.getElementById('mValFile')?.remove();
+  const L=document.getElementById('mLinks');if(L)$('v-meet').append(L);
+  if(!m.hs)return;
+  const mine=S.meetings.find(x=>x.from&&x.from.mid===m.id);
+  const g=fileChoice[m.id]?proj(fileChoice[m.id]):guessProject(m);if(g&&!fileChoice[m.id])fileChoice[m.id]=g.id;
+  const chip=$('mChips').querySelector('.mrng');
+  if(chip){chip.textContent='';chip.append(h('span',{text:'📂 Projet : '+(mine?pName(mine.projetId):g?pName(g.id)+' (suggéré)':'à choisir')}),h('span',{class:'mchev',text:'›'}));
+    chip.onclick=()=>mine?openMeet(mine):pickFor(m)}
+  const fc=$('mFile');
+  if(fc&&m.synthese)fc.after(h('div',{id:'mSyn',class:'card msyn'},h('h3',{text:'📝 Synthèse'}),h('p',{text:m.synthese}),(m.decisions||[]).length?h('ul',{class:'plain'},...m.decisions.map(d=>h('li',{text:'✓ '+d}))):null));
+  if(!mine){const pid=fileChoice[m.id];
+    $('v-meet').append(h('div',{id:'mValFile',class:'mvalf'},h('button',{type:'button',class:'btn solid',text:pid?'✓ Valider et ranger dans « '+pName(pid)+' »':'✓ Valider : choisir le projet',onclick:()=>{const p2=fileChoice[m.id];if(!p2){pickFor(m);return}doFile(m,p2)}}),
+      pid?h('button',{type:'button',class:'btn',text:'Changer de projet',onclick:()=>pickFor(m)}):null));
+    if(L)$('v-meet').append(L)}
+}}
+function doFile(m,pid){const c={...m,id:uid(),projetId:pid,from:{mid:m.id,owner:m.hs.owner||'',de:m.hs.from||''},visibilite:'prive',valide:new Date().toISOString(),envoye:false,notes:[],tags:[],todo:(m.todo||[]).map(t=>({...t,tid:undefined,respId:undefined,src:'copie'}))};delete c.hs;put('meetings',c);toast('Compte rendu validé et rangé dans « '+pName(pid)+' »');openMeet(c)}
+function pickFor(m){
+  const g=guessProject(m),body=h('div',{class:'rsp'},h('p',{class:'sub',style:'margin:0',text:'Dans quel projet ranger « '+(m.titre||'Réunion')+' » ?'}));
+  const set=pid=>{fermeDlg();fileChoice[m.id]=pid;renderMeet(S.meetings.find(x=>x.id===m.id)||m);toast('Projet choisi : '+pName(pid)+' · touchez « Valider » pour enregistrer')};
+  if(g)body.append(h('small',{class:'prh',text:'Suggéré en lisant le compte rendu'}),h('button',{type:'button',class:'copt on',onclick:()=>set(g.id)},h('span',{class:'ci',text:'✨'}),h('span',{class:'ct2'},h('strong',{text:pName(g.id)}))),h('small',{class:'prh',text:'Tous mes projets'}));
+  S.projects.filter(x=>isEsp(x)&&!x.hs&&!/^ecoute/.test(x.id)).sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(sx=>{
+    body.append(h('button',{type:'button',class:'copt',onclick:()=>set(sx.id)},h('span',{class:'sq',style:'width:18px;height:18px;border-radius:5px;background:'+sx.couleur}),h('span',{class:'ct2'},h('strong',{text:sx.nom}))));
+    kids(sx.id).forEach(k=>body.append(h('button',{type:'button',class:'copt sub',onclick:()=>set(k.id)},h('span',{class:'ci',text:'↳'}),h('span',{class:'ct2'},h('strong',{text:k.nom})))))});
+  const nn=h('input',{placeholder:'Ou créer un projet : nom…'});
+  body.append(h('div',{class:'lrow'},nn,h('button',{type:'button',class:'btn sm',text:'Créer',onclick:()=>{const p=newProject(nn.value,null,'prive');if(!p){toast('Donnez un nom');return}set(p.id)}})));
+  popup('📂 Choisir le projet',body,()=>{},'Fermer');
+}
+fileReport=function(m,then){const mine=S.meetings.find(x=>x.from&&x.from.mid===m.id);if(mine){then?then(mine):openMeet(mine);return}
+  if(then){const pid=fileChoice[m.id];if(pid){doFile(m,pid);setTimeout(()=>{const c=S.meetings.find(x=>x.from&&x.from.mid===m.id);if(c)then(c)},300);return}pickFor(m);return}pickFor(m)};

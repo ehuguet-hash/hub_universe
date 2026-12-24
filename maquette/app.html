@@ -5583,7 +5583,7 @@ function editTaskSheet(mid,i,after){
    avec ce qui range leur résultat (univers, desk, tâches, équipe).
    Rien n'est effacé : pour rouvrir une appli, ajoutez son identifiant dans APPS_ON.
    ===================================================================================== */
-const APPS_ON=['reu','jumeau','agenda','contacts','univ','desk','taches','equipe'];
+const APPS_ON=['reu','jumeau','agenda','contacts','univ','desk','taches','equipe','mail'];
 const appOn=id=>APPS_ON.includes(id);
 {const _io=isOpen;isOpen=a=>appOn(a.id)&&_io(a)}
 renderApps=function(){
@@ -6594,6 +6594,102 @@ function pjAdd(m){const f=h('input',{type:'file',accept:'image/*,application/pdf
 {const _rm13=renderMeet;renderMeet=function(m){_rm13(m);document.getElementById('mPj')?.remove();const c=pjCard(m);const anchor=$('mKeys')||$('mBody');anchor.before(c)}}
 /* Bandeau de la réunion : sans les mots-clés en « # » */
 {const _rm14=renderMeet;renderMeet=function(m){_rm14(m);$('mChips').querySelectorAll('.chip').forEach(c=>{if(/^#\s/.test(c.textContent.trim()))c.remove()})}}
+
+/* =====================================================================================
+   MAILS EN VRAI : Gmail connecté au hub (lecture seule). Chaque mail reçu arrive en
+   notification dans l'Univers ; en l'ouvrant, une page comme un compte rendu :
+   synthèse, chiffres clés, tâches, pièces jointes, projet deviné, « Valider et ranger ».
+   ===================================================================================== */
+const GM={conf:null,boxes:[],mails:[],t:0,busy:false};
+const GM_SYN=(()=>{try{return JSON.parse(localStorage.getItem('hu.gmsyn')||'{}')}catch(e){return{}}})();
+const gmSynSave=()=>{try{const k=Object.keys(GM_SYN);if(k.length>150)k.slice(0,k.length-150).forEach(x=>delete GM_SYN[x]);localStorage.setItem('hu.gmsyn',JSON.stringify(GM_SYN))}catch(e){}};
+const gmUrl=(f,m)=>'/api/google/mail/piece?'+new URLSearchParams({org:HUB.org,boite:m.boite,id:m.id,att:f.att,mime:f.mime,nom:f.nom});
+function gmSplitName(n){const p=String(n||'').trim().split(/\s+/);return{prenom:p[0]||'',nom:p.slice(1).join(' ')}}
+function gmMeeting(x){
+  const s=GM_SYN['gm-'+x.id]||null;
+  return{id:'gm-'+x.id,titre:x.sujet,date:x.date,lieu:'Mail',status:'synthese',visibilite:'prive',projetId:'',dur:0,motsCles:[],
+    participants:[{...gmSplitName(x.de),email:x.mail,role:''}],
+    synthese:s?s.synthese:(x.texte||x.extrait||'').replace(/\n{3,}/g,'\n\n').slice(0,900),
+    decisions:s?(s.decisions||[]):[],chiffres:s?(s.chiffres||[]):undefined,
+    todo:s?(s.taches||[]).map(t=>({tid:uid(),tache:t.tache,responsable:t.responsable||me(),echeance:t.echeance||'',type:'faire',done:false,src:'mail'})):[],
+    pj:(x.pj||[]).map(f=>({nom:f.nom,type:/pdf/.test(f.mime)?'pdf':/^image\//.test(f.mime)?'image':'autre',url:gmUrl(f,x)})),
+    hs:{owner:'mail:'+x.boite,from:x.de||x.mail,mail:x.mail,gmail:true},mailTexte:x.texte,mailSyn:!!s}
+}
+async function gmSynth(x){
+  const k='gm-'+x.id;if(GM_SYN[k]||x._syn)return;x._syn=1;
+  const proj=S.projects.filter(p=>!p.hs&&!/^ecoute/.test(p.id)).map(p=>p.nom).slice(0,60);
+  const prompt='Tu es l\'assistant de Hub Universe. Lis ce mail reçu par '+me()+' et réponds uniquement en JSON : {"synthese":"3 à 5 phrases claires en français","decisions":["points importants ou décisions"],"taches":[{"tache":"action concrète à faire","responsable":"nom ou vide","echeance":"date ou vide"}],"chiffres":[{"v":"valeur avec unité","l":"ce que c\'est"}]}. Ne mets des chiffres que s\'ils sont vraiment dans le mail. Projets existants : '+proj.join(', ')+'.\n\nDe : '+x.de+' <'+x.mail+'>\nObjet : '+x.sujet+'\nPièces jointes : '+((x.pj||[]).map(f=>f.nom).join(', ')||'aucune')+'\n\n'+(x.texte||x.extrait).slice(0,7000);
+  try{const r=await fetch('/api/synthese',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,json:true})});
+    if(!r.ok){GM.noAi=r.status===503;return}const j=(await r.json()).json;if(!j||!j.synthese)return;
+    GM_SYN[k]={synthese:String(j.synthese),decisions:(j.decisions||[]).map(String).slice(0,6),taches:(j.taches||[]).filter(t=>t&&t.tache).slice(0,8),chiffres:(j.chiffres||[]).filter(c=>c&&c.v&&c.l).slice(0,6)};gmSynSave();
+    if(view==='meet'&&curView&&curView.id===k)renderMeet(curView=gmMeeting(x))}catch(e){}
+}
+function gmOpen(x){const m=gmMeeting(x);openMeet(m);if(!m.mailSyn)gmSynth(x);
+  saveAcct({...A,nfDone:[...new Set([...(A.nfDone||[]),'gm-'+x.id])].slice(-300),mailRead:{...(A.mailRead||{}),['gm:'+x.id]:1}});window.__updTodo&&window.__updTodo()}
+function gmNotifs(){const D=new Set(A.nfDone||[]);
+  return GM.mails.filter(x=>x.nonLu&&Date.now()-new Date(x.date)<7*864e5).slice(0,20).map(x=>({id:'gm-'+x.id,kind:'mail',texte:x.sujet,de:x.de||x.mail,reunion:'Mail · '+x.boite,le:x.date,lu:D.has('gm-'+x.id),gm:x.id}))}
+function gmApply(){
+  if(HUB.demo)return;
+  A.mailAccts=GM.boxes.map(b=>({type:'gmail',l:b.email,ok:b.ok}));A.mailAcct=A.mailAccts[0]||null;
+  if(typeof TEAM!=='undefined'){TEAM.notifs=[...(TEAM.notifs||[]).filter(n=>n.kind!=='mail'),...gmNotifs()].sort((a,b)=>new Date(b.le)-new Date(a.le));drawBell();window.__updTodo&&window.__updTodo()}
+  if(view==='mail')renderMail();
+}
+async function gmLoad(){
+  if(HUB.demo||GM.busy||document.hidden)return;GM.busy=true;
+  try{const r=await fetch('/api/google/mail?org='+encodeURIComponent(HUB.org),{cache:'no-store'});if(r.ok){const d=await r.json();GM.conf=!!d.configured;GM.boxes=d.boxes||[];
+    const av=new Set(GM.mails.map(x=>x.id));GM.mails=(d.mails||[]).sort((a,b)=>new Date(b.date)-new Date(a.date));GM.t=Date.now();
+    const nv=GM.t&&av.size?GM.mails.filter(x=>x.nonLu&&!av.has(x.id)):[];if(nv.length)toast(nv.length>1?nv.length+' nouveaux mails':'Nouveau mail de '+(nv[0].de||nv[0].mail));
+    gmApply();GM.mails.filter(x=>x.nonLu).slice(0,6).forEach(x=>gmSynth(x))}}
+  catch(e){}GM.busy=false;
+}
+/* les notifications « mail » ne disparaissent pas quand l'équipe est relue */
+{const _ts=teamSet;teamSet=function(d){_ts(d);if(!HUB.demo&&GM.mails.length){const L=gmNotifs();if(nfVus===null)nfVus=new Set();L.forEach(n=>nfVus.add(n.id));TEAM.notifs=[...TEAM.notifs,...L].sort((a,b)=>new Date(b.le)-new Date(a.le))}}}
+{const fixNf=()=>{const M=new Map((TEAM.notifs||[]).filter(n=>n.kind==='mail').map(n=>[n.texte,n]));
+  document.querySelectorAll('.nfs .nf').forEach(b=>{const n=M.get((b.querySelector('strong')||{}).textContent);if(!n)return;const sm=b.querySelectorAll('small');if(sm[0])sm[0].textContent='Mail de '+n.de;if(sm[1])sm[1].textContent=fr(n.le,{day:'numeric',month:'short'})+' à '+frT(n.le);const ic=b.querySelector('.ic');if(ic){ic.textContent='';ic.append(avatarEl(n.de,'sm'))}})};new MutationObserver(()=>{if(document.querySelector('.nfs')&&!document.querySelector('.nfs').dataset.gm){document.querySelector('.nfs').dataset.gm=1;fixNf()}}).observe(document.body,{childList:true,subtree:false})}
+{const _no=notifOpen;notifOpen=function(n){if(n.kind==='mail'){const x=GM.mails.find(y=>y.id===n.gm);if(x){gmOpen(x);return}toast('Ce mail n\'est plus dans la boîte de réception');return}_no(n)}}
+/* liste « Mails » : les vrais mails, rangés par projet deviné */
+{const _ms=mailSet;mailSet=function(){if(HUB.demo)return _ms();
+  const L=GM.mails.map(x=>{const mm=gmMeeting(x);const g=guessProject(mm);return{id:'gm:'+x.id,gm:x,de:x.de||x.mail,mail:x.mail,sujet:x.sujet,extrait:x.extrait,t:new Date(x.date).getTime(),auto:g?g.id:'',pj:(x.pj||[]).length,lu:!x.nonLu,box:x.box}});
+  MAILS=mbCur==='all'?L:L.filter(m=>m.box===mbCur)}}
+{const _om=openMail;openMail=function(m){if(m&&m.gm){gmOpen(m.gm);return}_om(m)}}
+/* connecter une boîte : Gmail ouvre la page Google (connexion + autorisation) */
+{const _mc=mailConnect103;mailConnect103=function(){if(HUB.demo)return _mc();
+  const go2=()=>{location.href='/api/google/connect?org='+encodeURIComponent(HUB.org)};
+  const body=h('div',{style:'display:grid;gap:10px'},h('p',{class:'sub',style:'margin:0',text:'Choisissez la boîte à connecter à « '+(HUB.hub||'')+' ». Vous pourrez en ajouter d\'autres ensuite.'}),
+    h('button',{type:'button',class:'copt',onclick:go2},h('span',{class:'ci',style:'color:#ea4335',text:'●'}),h('span',{class:'ct2'},h('strong',{text:'Gmail · Google Workspace'}),h('small',{text:'La page Google s\'ouvre : connectez-vous et autorisez la lecture des mails'}))),
+    ...[['Outlook / Microsoft 365','#0078d4'],['iCloud Mail','#111'],['IONOS, OVH, autre','#64748b']].map(([l,c])=>h('div',{class:'copt off',style:'opacity:.55'},h('span',{class:'ci',style:'color:'+c,text:'●'}),h('span',{class:'ct2'},h('strong',{text:l}),h('small',{text:'Bientôt'})))),
+    h('div',{class:'cnhub',text:'🔒 Lecture seule : Hub Universe lit vos mails pour les résumer et les ranger. Il n\'envoie rien, ne supprime rien et ne voit jamais votre mot de passe.'}));
+  popup('Connecter une boîte mail',body,()=>{},'Plus tard');
+  if(GM.conf===false)setTimeout(()=>toast('La connexion Gmail sera ouverte dès que les clés Google seront ajoutées au site'),300)}}
+mailConnect=function(){connectSheet('mail')};
+/* déconnecter une boîte (Paramètres › Connexions › Mail, ou appui long sur la pastille) */
+async function gmDisconnect(email){if(!confirm('Déconnecter '+email+' de « '+(HUB.hub||'')+' » ?'))return;
+  await fetch('/api/google/disconnect',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({org:HUB.org,email})}).catch(()=>{});
+  GM.boxes=GM.boxes.filter(b=>b.email!==email);GM.mails=GM.mails.filter(x=>x.boite!==email);mbCur=0;gmApply();toast(email+' déconnectée')}
+{const _rm=renderMail;renderMail=function(){_rm();if(HUB.demo)return;const v=$('v-mail');
+  v.querySelectorAll('.mbsw .mb:not(.all):not(.add)').forEach((b,i)=>{const bx=GM.boxes[i];if(!bx)return;b.title='Appui long : déconnecter';let t;b.addEventListener('pointerdown',()=>{t=setTimeout(()=>gmDisconnect(bx.email),700)});['pointerup','pointerleave'].forEach(e=>b.addEventListener(e,()=>clearTimeout(t)))});
+  const bad=GM.boxes.filter(b=>!b.ok);if(bad.length)v.querySelector('.mhead').after(h('button',{type:'button',class:'mrules',onclick:()=>{location.href='/api/google/connect?org='+encodeURIComponent(HUB.org)+'&hint='+encodeURIComponent(bad[0].email)}},h('span',{text:'⚠️ Reconnecter '+bad[0].email}),h('small',{text:'Google demande de renouveler l\'autorisation'}),h('b',{text:'›'})));
+  const rules=v.querySelector('.mrules:not(:first-child)');void rules;
+  if(GM.boxes.length&&!GM.mails.length&&GM.t)v.append(h('p',{class:'clinfo',text:'Aucun mail ces 30 derniers jours dans la boîte de réception.'}))}}
+/* page d'un mail : textes adaptés, mail d'origine en dépliant */
+{const _rm=renderMeet;renderMeet=function(m){_rm(m);document.querySelectorAll('#v-meet .gmhide').forEach(x=>x.classList.remove('hide','gmhide'));if(!m.hs||!m.hs.gmail)return;
+  const f=document.querySelector('#mFile h3');if(f&&/Ranger ce compte rendu/.test(f.textContent))f.textContent='Ranger ce mail';
+  const p=document.querySelector('#mFile p.sub');if(p)p.textContent='Mail de '+m.hs.from+(m.hs.mail&&m.hs.mail!==m.hs.from?' ('+m.hs.mail+')':'')+'. Rangez-le dans un projet : il rejoint son fil, avec ses pièces jointes.';
+  [...$('mChips').querySelectorAll('.chip')].forEach(c=>{if(/^(🔒|👥)?\s*(Privée|Équipe)/.test(c.textContent.trim())&&!c.classList.contains('vist'))c.remove()});
+  [...document.querySelectorAll('#v-meet button'),document.getElementById('mTxtBox')].filter(Boolean).forEach(b=>{if(b.id==='mTxtBox'||/^Copier le compte rendu$/.test(b.textContent.trim()))b.classList.add('hide','gmhide')});
+  $('mMeta').textContent=['Mail reçu le '+fr(new Date(m.date),{weekday:'long',day:'numeric',month:'long'}),frT(new Date(m.date))].join(' à ');
+  const syn=document.getElementById('mSyn');
+  if(syn&&!m.mailSyn){const st=h('small',{class:'sub',text:GM.noAi?'Début du mail (le résumé par l\'IA arrive dès que la clé IA est ajoutée au site)':'Résumé en cours de rédaction…'});syn.querySelector('h3').after(st)}
+  if(m.mailTexte&&!document.getElementById('mOrig'))(document.getElementById('mLinks')||null)?$('v-meet').insertBefore(h('details',{id:'mOrig',class:'card morig'},h('summary',{text:'Lire le mail d\'origine'}),h('pre',{text:m.mailTexte})),document.getElementById('mLinks')):$('v-meet').append(h('details',{id:'mOrig',class:'card morig'},h('summary',{text:'Lire le mail d\'origine'}),h('pre',{text:m.mailTexte})))}}
+{const _rm=renderMeet;renderMeet=function(m){document.getElementById('mOrig')?.remove();_rm(m)}}
+/* retour de la page Google */
+{const q=new URLSearchParams(location.search).get('gmail');if(q&&!HUB.demo){try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
+  setTimeout(()=>{if(q==='ok'){toast('Gmail connecté : vos mails arrivent');go('mail')}
+    else if(q==='config')popup('Connexion Gmail',h('p',{class:'sub',text:'La connexion à Gmail est prête dans l\'application, mais les clés Google ne sont pas encore ajoutées au site. Dès qu\'elles le sont, ce bouton ouvre la page Google.'}),()=>{},'Compris');
+    else if(q==='droits')toast('Cochez la case « Lire vos e-mails » sur la page Google pour que vos mails arrivent');
+    else if(q!=='annule')toast('Google n\'a pas pu connecter la boîte : réessayez')},1300)}}
+if(!HUB.demo){setTimeout(gmLoad,900);setInterval(gmLoad,120e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-GM.t>60e3)gmLoad()})}
+document.head.append(h('style',{text:'.morig summary{cursor:pointer;font-weight:600}.morig pre{white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.5;color:var(--ink);margin:10px 0 0;max-height:60vh;overflow:auto}'}));
 
 $('mTeamLink').href='equipe.html?hub='+(HUB.key||'hs');document.getElementById('navTeam').href='equipe.html?hub='+(HUB.key||'hs');document.title=HUB.hub+' — maquette';
 

@@ -821,6 +821,64 @@ input.tg:checked::after{transform:translateX(20px)!important}
 .dsc .k{flex:none;font-size:11px;font-weight:800;border-radius:999px;padding:3px 8px;background:var(--soft)}.dsc .k-salle{background:#e0f2fe;color:#075985}.dsc .k-projet{background:#f1e8ff;color:#6d28d9}.dsc .k-reunion{background:#fff4d6;color:#8a5a00}.dsc .k-hub{background:#dcfce7;color:#0a7a4b}
 .dsc .ck{width:22px;height:22px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);flex:none;display:grid;place-items:center}
 .dsc.on .ck{background:#1f9d63;border-color:#1f9d63}.dsc.on .ck::after{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2.4px 2.4px;transform:translateY(-1px) rotate(-45deg)}
+/* V1.03 : agenda Jour/Semaine/Mois, présences, invitations, visio, boîtes mail */
+.agmode{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin:12px auto 0;max-width:340px;background:var(--soft);border-radius:999px;padding:4px;isolation:isolate}
+.agmode::before{content:"";position:absolute;z-index:-1;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:999px;background:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.12);transform:translateX(calc(var(--i,1)*100%));transition:transform .32s cubic-bezier(.3,1.3,.5,1)}
+.agmode button{border:0;background:none;padding:9px 0;font-weight:700;font-size:14px;color:var(--mute);cursor:pointer;border-radius:999px}.agmode button[aria-selected=true]{color:var(--ink)}
+#agGrid[data-mode=semaine] .agc{min-height:64px}#agGrid{transition:opacity .2s}
+.agev .t .rsvp{display:flex;gap:5px;margin-top:4px}.rsvp i{font-style:normal;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 7px}
+.rsvp .ok{background:#dcfce7;color:#166534}.rsvp .no{background:#eef0f3;color:#475569}.rsvp .wt{background:#fef3c7;color:#92400e}
+.agth{margin-top:18px!important}
+.agtk{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-left:5px solid #1f9d63;border-radius:12px;padding:10px 12px;background:var(--bg);cursor:pointer}
+.agtk.late{border-left-color:#f59e0b}.agtk input{width:22px;height:22px;accent-color:#1f9d63;flex:none}.agtk .t{display:grid}.agtk small{color:var(--mute)}
+.prs{display:grid;gap:8px}.prh{font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-top:6px}
+.prp{display:flex;gap:10px;align-items:center;padding:6px 0}.prp .av,.inv .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex:none}
+.prp .t{display:grid;flex:1;min-width:0}.prp small{color:var(--mute)}.prp b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px}
+.prp.st-oui b{background:#dcfce7;color:#166534}.prp.st-non b{background:#eef0f3;color:#475569}.prp.st-att b{background:#fef3c7;color:#92400e}
+.inv{display:grid;gap:8px}.inv .dsc{display:flex;gap:10px;align-items:center}.inv .dsc[disabled]{opacity:.55}
+.stepper{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}.stepper>li{position:relative;padding-left:38px;display:grid;gap:2px}
+.stepper>li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:#e7f8ef;color:#0a7a4b;font-weight:800;display:grid;place-items:center;font-size:13px}
+.stepper>li small{color:var(--mute)}
+.stepper.big>li{padding-left:0;display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:16px;padding:12px;transition:border-color .2s,background .2s}.stepper.big>li::before{display:none}
+.stepper.big .n{width:28px;height:28px;border-radius:50%;background:#e7f8ef;color:#0a7a4b;font-weight:800;display:grid;place-items:center;flex:none;transition:background .2s}
+.stepper.big .c{display:grid;gap:8px;flex:1;min-width:0}.stepper.big .c .btn{justify-self:start}
+.stepper.big li.done{border-color:#1f9d63;background:#f2fcf6}.stepper.big li.done .n{background:#1f9d63;color:transparent;position:relative}.stepper.big li.done .n::after{content:"✓";color:#fff;position:absolute}
+.agtuto{display:grid;gap:12px}.agstat{font-weight:700;font-size:13px;color:#0a7a4b}.agstat:empty{display:none}
+.vopts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vopts button{display:grid;gap:3px;justify-items:start;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:10px;cursor:pointer;color:var(--ink)}
+.vopts button[aria-pressed=true]{border-color:#1f9d63;background:#f2fcf6;box-shadow:0 0 0 3px #1f9d6322}.vopts button[disabled]{opacity:.5;cursor:default}
+.vopts strong{font-size:13.5px}.vopts small{font-size:11.5px;color:var(--mute);line-height:1.3}
+.vi{width:28px;height:28px;border-radius:9px;display:block;background-size:18px;background-position:center;background-repeat:no-repeat}
+.vi-meet{background-color:#e8f0fe;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='6' width='13' height='12' rx='2.5' fill='%2300832d'/%3E%3Cpath d='M15 10l6-4v12l-6-4z' fill='%23fbbc04'/%3E%3C/svg%3E")}
+.vi-app{background:linear-gradient(135deg,#b8f5d0,#1f9d63)}.vi-autre{background-color:#eef0f3;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'/%3E%3C/svg%3E")}
+@media(max-width:480px){.vopts{grid-template-columns:1fr}.vopts button{grid-template-columns:auto 1fr;align-items:center;column-gap:10px}.vopts .vi{grid-row:span 2}}
+#invBox{margin:6px 0 2px}
+.vroom{position:fixed;inset:0;z-index:300;background:radial-gradient(120% 90% at 50% 0%,#0f2a1e,#030806 70%);color:#fff;display:grid;grid-template-rows:auto 1fr auto;padding:max(14px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));animation:vin .3s ease}
+@keyframes vin{from{opacity:0;transform:scale(1.03)}}
+.vtop{display:flex;align-items:center;gap:10px;font-size:15px}.vtop strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vclk{font-variant-numeric:tabular-nums;opacity:.8}
+.vrec{display:none;font-size:11px;font-weight:800;background:#ffffff1f;border-radius:999px;padding:3px 8px;color:#ffb4b4}.vroom.recording .vrec{display:inline-block;animation:blink 1.4s infinite}@keyframes blink{50%{opacity:.35}}
+.vgrid{display:grid;gap:10px;margin:14px 0;align-content:center;grid-template-columns:1fr 1fr}.vgrid.n1{grid-template-columns:1fr}.vgrid.n2{grid-template-columns:1fr}
+@media(min-width:800px){.vgrid{grid-template-columns:repeat(3,1fr)}.vgrid.n2{grid-template-columns:1fr 1fr}}
+.vt{position:relative;aspect-ratio:4/3;border-radius:18px;background:#ffffff10;overflow:hidden;display:grid;place-items:center;border:2px solid transparent;animation:spk 4.2s var(--d,0s) infinite}
+@keyframes spk{0%,70%,100%{border-color:transparent}78%,92%{border-color:#4ade80}}.vt.me{animation:none}
+.vt video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.vt.nocam video{display:none}
+.vav{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;color:#fff}
+.vn{position:absolute;left:10px;bottom:8px;font-size:12.5px;font-weight:700;background:#0008;border-radius:8px;padding:2px 8px}
+.vbar{display:flex;justify-content:center;gap:12px}
+.vb{width:54px;height:54px;border-radius:50%;border:0;background:#ffffff1f;color:#fff;font-size:21px;cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(8px)}
+.vb.off{background:#ffffffe6;filter:grayscale(1)}.vb.on{background:#ffffff38;box-shadow:0 0 0 2px #fca5a5 inset}.vb.hang{background:#fff;color:#030806;font-weight:900}
+.mhero{display:grid;justify-items:center;text-align:center;gap:10px;padding:34px 18px;border-radius:24px;background:linear-gradient(160deg,#ecfdf3,#f8fafc);border:1px solid var(--line);margin-top:8px}
+.mhero .mic{font-size:38px;width:76px;height:76px;border-radius:24px;display:grid;place-items:center;background:#fff;box-shadow:0 8px 24px rgba(16,80,50,.14)}
+.mhero h3{margin:4px 0 0;font-size:22px}.mhero .sub{max-width:420px;margin:0}.mhero .mgo{font-size:16px;padding:14px 22px;margin-top:6px}
+.mprov{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.mprov span{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;background:#fff;border:1px solid var(--line);color:var(--c)}
+.mbsw{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:4px 0 6px;scrollbar-width:none;scroll-snap-type:x proximity}.mbsw::-webkit-scrollbar{display:none}
+.mbsw .mb{flex:none;display:flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font-weight:700;font-size:13.5px;cursor:pointer;scroll-snap-align:center;transition:background .2s,border-color .2s,transform .15s}
+.mbsw .mb:active{transform:scale(.96)}.mbsw .mb i{width:10px;height:10px;border-radius:50%;flex:none}
+.mbsw .mb[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mbsw .mb em{font-style:normal;font-size:11px;background:#1f9d63;color:#fff;border-radius:999px;padding:1px 7px}
+.mbsw .mb.add{width:40px;justify-content:center;padding:8px 0;font-size:18px;border-style:dashed}
+.mswap{animation:mswap .28s ease}
+.univ .core.haslogo{background:#0b1230!important;padding:0}.univ .core.haslogo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:50%;background:transparent;transform:scale(1.08)}@keyframes mswap{from{opacity:0;transform:translateX(14px)}}
 </style>
 </head>
 <body>
@@ -2847,7 +2905,7 @@ function renderUniv(){
   const world=h('div',{class:'uworld'});sky.append(world);
   const all=allActs(),salles=S.projects.filter(isEsp).sort((a,b)=>(a.created||'').localeCompare(b.created||''));
   const core=h('button',{type:'button',class:'core','aria-label':'Mon desk',onclick:()=>go('desk')});
-  if(A.logo)core.append(h('img',{src:A.logo,alt:''}));else core.append(h('span',{text:initials2(HUB.hub||A.entreprise||'Hub')}));
+  if(A.logo){core.classList.add('haslogo');core.append(h('img',{src:A.logo,alt:''}))}else core.append(h('span',{text:initials2(HUB.hub||A.entreprise||'Hub')}));
   world.append(core);
   const n=salles.length;
   if(!n){sky.append(h('p',{class:'empty',text:'Créez une salle de réunion (Menu › Mon desk) : elle apparaîtra ici comme une planète.'}));}
@@ -4654,7 +4712,7 @@ function aiAnswer(q,R){
 }}
 
 /* Version */
-const HUB_VERSION='1.02';
+const HUB_VERSION='1.03';
 {const _rpv=renderParams;renderParams=function(){_rpv();$('v-params').append(h('p',{class:'sub',style:'text-align:center;margin:18px 0 8px;font-size:12.5px',text:'Hub Universe · version '+HUB_VERSION}))}}
 
 /* =====================================================================================
@@ -4743,6 +4801,310 @@ mailConnect=function(){connectSheet('mail')};
 
 /* Connecteur IA : pas encore ouvert sur le vrai site */
 {const _ai2=aiSheet;aiSheet=function(){if(HUB.demo)return _ai2();connectSheet('ia')}}
+
+/* =====================================================================================
+   V1.03 — Agenda Jour / Semaine / Mois, tâches du jour, invitations Google Agenda,
+   présences, visio (Google Meet ou dans l'appli), boîtes mail multiples
+   ===================================================================================== */
+const V103=true;
+/* ---------- lecture réelle des agendas iCal (côté serveur) ---------- */
+let ICAL=[],icalAt=0;
+async function loadIcal(force){
+  if(HUB.demo)return;
+  const L=agConn().filter(x=>/^https?:/i.test(x.url||''));if(!L.length)return;
+  if(!force&&Date.now()-icalAt<5*60e3)return;icalAt=Date.now();
+  const all=[];
+  await Promise.all(L.map(async a=>{try{const r=await fetch('/api/ical?u='+encodeURIComponent(a.url));if(!r.ok)return;const j=await r.json();(j.events||[]).forEach(e=>all.push({...e,src:a.type}))}catch(e){}}));
+  ICAL=all;if(view==='agenda')renderAgenda();
+}
+const _extEvents=extEvents;
+extEvents=function(){
+  if(HUB.demo)return _extEvents();
+  const mine=new Set(S.meetings.map(m=>m.invite&&m.invite.key).filter(Boolean));
+  return ICAL.filter(e=>!mine.has(icKey(e.titre,e.debut))).map(e=>{const c=(CALS[e.src]||CALS.autre);return{m:{id:'ic-'+e.uid+e.debut,titre:e.titre||'(sans titre)',lieu:e.lieu,status:'externe',date:e.debut},d:new Date(e.debut),c:c.c,ext:c.l,ic:e}});
+};
+const icKey=(t,d)=>normN(t)+'|'+Math.round(new Date(d)/6e4);
+
+/* ---------- présences ---------- */
+const pKey=p=>(p.email||'').toLowerCase()||normN((p.prenom||'')+' '+(p.nom||''));
+function guests(m){const mine=new Set((A.emails||[]).map(x=>x.toLowerCase())),moi=normN(me());return (m.participants||[]).filter(p=>!p.owner&&(p.prenom||p.nom||p.email)&&!mine.has((p.email||'').toLowerCase())&&normN((p.prenom||'')+' '+(p.nom||''))!==moi)}
+function rsvpOf(m,p){
+  const k=pKey(p);
+  if(!HUB.demo&&m.invite){const e=ICAL.find(e=>icKey(e.titre,e.debut)===m.invite.key);const g=e&&e.invites.find(x=>x.email===(p.email||'').toLowerCase());if(g)return g.rep}
+  if((m.rsvp||{})[k])return m.rsvp[k];
+  if(HUB.demo&&(m.invite||new Date(m.date)>Date.now())){let x=0;for(const c of m.id+k)x=(x*31+c.charCodeAt(0))%997;return x%10<6?'oui':x%10<8?'non':'att'}
+  return m.invite?'att':'';
+}
+function rsvpSum(m){const G=guests(m);if(!G.length)return null;const c={oui:0,non:0,att:0};let any=false;G.forEach(p=>{const r=rsvpOf(m,p);if(r){c[r]++;any=true}});return any?c:null}
+function presencePills(m){const c=rsvpSum(m);if(!c)return null;
+  return h('span',{class:'rsvp'},c.oui?h('i',{class:'ok',text:'✓ '+c.oui}):null,c.non?h('i',{class:'no',text:'✕ '+c.non}):null,c.att?h('i',{class:'wt',text:'? '+c.att}):null)}
+function presenceSheet(m){
+  const G=guests(m),body=h('div',{class:'prs'});
+  body.append(h('p',{class:'sub',style:'margin:0',text:fr(m.date,{weekday:'long',day:'numeric',month:'long'})+' · '+frT(m.date)+(m.lieu?' · '+m.lieu:'')}));
+  if(!G.length)body.append(h('p',{class:'sub',text:'Aucun invité pour cette réunion.'}));
+  const lab={oui:'Présent',non:'Absent',att:'En attente'};
+  ['oui','att','non',''].forEach(st=>{const L=G.filter(p=>rsvpOf(m,p)===st);if(!L.length)return;
+    body.append(h('small',{class:'prh',text:st?lab[st]+' · '+L.length:'Pas encore invité · '+L.length}));
+    L.forEach(p=>{const n=((p.prenom||'')+' '+(p.nom||'')).trim()||p.email;body.append(h('div',{class:'prp st-'+(st||'none')},h('span',{class:'av',style:'background:'+faceCol(n),text:initials2(n)}),h('span',{class:'t'},h('strong',{text:n}),h('small',{text:p.email||'Pas d\'adresse mail'})),h('b',{text:st==='oui'?'✓':st==='non'?'✕':st==='att'?'…':''})))})});
+  if(!HUB.demo&&m.invite&&!agConn().some(a=>a.type==='google'))body.append(h('div',{class:'draftnote',text:'Pour voir les réponses ici, connectez votre Google Agenda (2 minutes, sans mot de passe).'}),h('button',{type:'button',class:'btn sm',text:'📅 Connecter mon Google Agenda',onclick:()=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();agTuto('google')}}));
+  body.append(h('div',{class:'row'},lienBtn(m),
+    h('button',{type:'button',class:'btn sm',text:m.invite?'📨 Relancer les invitations':'📨 Envoyer les invitations',onclick:()=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();inviteSheet(m)}})));
+  popup(m.titre||'Réunion',body,()=>{if(m.status==='synthese')openMeet(m);else{openCreate(m);go('create')}},m.status==='synthese'?'Ouvrir la synthèse':'Ouvrir la réunion');
+}
+
+/* ---------- invitations Google Agenda ---------- */
+const gDate=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+function gcalUrl(m,emails){
+  const s=new Date(m.date),e=new Date(+s+(m.dureeMin||60)*6e4);
+  const salle=[pName(m.projetId)].filter(Boolean).join('');
+  const lien=m.lien&&m.lien.val?(m.lien.type==='tel'?'Téléphone : '+m.lien.val:'Visio : '+m.lien.val):'';
+  const det=[salle?'Salle : '+salle:'',lien,'','Organisée avec Hub Universe — www.hub-universe.fr'].filter((x,i)=>x||i===2).join('\n');
+  const q=new URLSearchParams({action:'TEMPLATE',text:m.titre||('Réunion '+(salle||HUB.hub||'')),dates:gDate(s)+'/'+gDate(e),details:det,location:m.lieu||(m.lien&&m.lien.type==='visio'&&m.lien.val)||''});
+  if(emails.length)q.set('add',emails.join(','));
+  return 'https://calendar.google.com/calendar/render?'+q.toString();
+}
+function inviteSheet(m){
+  const G=guests(m),sel=new Set(G.filter(p=>p.email).map(p=>p.email));
+  const body=h('div',{class:'inv'});
+  const draw=()=>{body.textContent='';
+    body.append(h('ol',{class:'stepper'},
+      h('li',{},h('strong',{text:'Google Agenda s\'ouvre avec la réunion déjà remplie'}),h('small',{text:'Titre, date, heure, lieu et invités.'})),
+      h('li',{},h('strong',{text:m.lien&&m.lien.mode==='meet'&&!m.lien.val?'Cliquez « Ajouter une visioconférence Google Meet »':'Vérifiez, puis « Enregistrer »'}),h('small',{text:m.lien&&m.lien.mode==='meet'&&!m.lien.val?'Puis « Enregistrer ».':'Le lien de la réunion est déjà dans la description.'})),
+      h('li',{},h('strong',{text:'Choisissez « Envoyer » quand Google le propose'}),h('small',{text:'Chaque invité reçoit l\'invitation dans son agenda et répond Oui ou Non. Les réponses remontent ici.'}))));
+    body.append(h('small',{class:'prh',text:'Invités'}));
+    G.forEach(p=>{const n=((p.prenom||'')+' '+(p.nom||'')).trim()||p.email;const on=p.email&&sel.has(p.email);
+      body.append(h('button',{type:'button',class:'dsc'+(on?' on':''),disabled:p.email?null:true,'aria-pressed':String(!!on),onclick:()=>{if(!p.email)return;on?sel.delete(p.email):sel.add(p.email);draw()}},
+        h('span',{class:'av',style:'background:'+faceCol(n),text:initials2(n)}),h('span',{class:'t'},h('strong',{text:n}),h('small',{text:p.email||'Pas d\'adresse mail : ajoutez-la dans sa fiche'})),h('span',{class:'ck'})))});
+    if(!G.length)body.append(h('p',{class:'sub',text:'Ajoutez d\'abord des participants à la réunion.'}));
+  };
+  draw();
+  popup('📨 Inviter par Google Agenda',body,()=>{
+    const em=[...sel];if(!em.length){toast('Choisissez au moins un invité qui a une adresse mail');return false}
+    window.open(gcalUrl(m,em),'_blank','noopener');
+    const nm={...m,invite:{at:new Date().toISOString(),to:em,via:'google',key:icKey(m.titre||('Réunion '+(pName(m.projetId)||HUB.hub||'')),m.date)}};
+    put('meetings',nm);if(view==='agenda')renderAgenda();
+    toast(HUB.demo?'Invitations envoyées (démo) : les réponses arrivent dans l\'agenda':'Terminez dans Google Agenda : « Enregistrer » puis « Envoyer »');
+    if(!HUB.demo)setTimeout(()=>loadIcal(true),60e3);
+  },'Ouvrir Google Agenda');
+}
+
+/* ---------- Agenda : Jour / Semaine / Mois ---------- */
+let agMode=A.agMode||'semaine';
+const DAYS=['lun.','mar.','mer.','jeu.','ven.','sam.','dim.'];
+const agStart=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+function echDate(t,m){ // échéance écrite librement → date
+  const s=normN(t.echeance||'');if(!s)return null;const base=new Date(m.date||Date.now());
+  let x=s.match(/^(\d{1,2})[ \/.-](\d{1,2})(?:[ \/.-](\d{2,4}))?$/);if(x){const y=x[3]?(+x[3]<100?2000+ +x[3]:+x[3]):base.getFullYear();return new Date(y,+x[2]-1,+x[1])}
+  x=s.match(/^(\d{1,2}) ([a-z]+)(?: (\d{4}))?$/);if(x){const mi=MOIS.findIndex(n=>normN(n)===x[2]);if(mi>=0){let y=x[3]?+x[3]:base.getFullYear();const d=new Date(y,mi,+x[1]);if(!x[3]&&d<base-30*864e5)d.setFullYear(y+1);return d}}
+  const wd=JOURS.findIndex(n=>s===n||s===normN(n));if(wd>=0){const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()+1);while(d.getDay()!==wd)d.setDate(d.getDate()+1);return d}
+  if(s==='fin du mois')return new Date(base.getFullYear(),base.getMonth()+1,0);
+  if(s==='demain')return new Date(base.getFullYear(),base.getMonth(),base.getDate()+1);
+  return null;
+}
+function dayTasks(day){
+  const today=new Date(),isToday=sameDay(day,today),out=[];
+  S.meetings.forEach(m=>(m.todo||[]).forEach((t,i)=>{if(t.done)return;const d=echDate(t,m);if(!d)return;
+    if(sameDay(d,day))out.push({m,t,i,d,late:false});else if(isToday&&d<new Date(today.getFullYear(),today.getMonth(),today.getDate()))out.push({m,t,i,d,late:true})}));
+  return out.sort((a,b)=>a.late===b.late?a.d-b.d:a.late?-1:1);
+}
+function evRow(e){
+  const pr=!e.ext&&presencePills(e.m);
+  return h('button',{type:'button',class:'agev',style:'border-left-color:'+e.c,onclick:()=>e.call?openCall(e.call):e.ext?toast('Événement de '+e.ext+' (lecture seule)'):presenceSheet(e.m)},
+    h('b',{text:e.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}),
+    h('span',{class:'t'},h('strong',{text:e.m.titre||'Réunion'}),h('small',{text:[e.ext?'':pName(e.m.projetId),e.m.lieu].filter(Boolean).join(' · ')}),pr),
+    h('span',{class:'st',text:e.ext?e.ext:e.m.status==='synthese'?'Synthèse':e.m.lien&&e.m.lien.type==='visio'?'📹 Visio':'À venir'}));
+}
+const _renderAgenda103=renderAgenda;
+renderAgenda=function(){
+  _renderAgenda103();
+  const E=evs(),grid=$('agGrid'),today=new Date();
+  grid.dataset.mode=agMode;
+  const cell=dt=>{const es=E.filter(e=>sameDay(e.d,dt));return h('button',{type:'button',class:'agc'+(sameDay(dt,today)?' today':'')+(sameDay(dt,agSel)?' sel':''),'aria-label':fr(dt,{weekday:'long',day:'numeric',month:'long'})+(es.length?', '+es.length+' événement'+(es.length>1?'s':''):''),onclick:()=>{agSel=dt;agM=new Date(dt.getFullYear(),dt.getMonth(),1);renderAgenda()}},h('b',{text:String(dt.getDate())}),h('span',{class:'dots'},es.slice(0,4).map(e=>h('i',{style:'background:'+e.c}))))};
+  if(agMode==='semaine'){const s=agStart(agSel);grid.textContent='';DAYS.forEach(d=>grid.append(h('span',{class:'agd',text:d})));for(let i=0;i<7;i++)grid.append(cell(new Date(s.getFullYear(),s.getMonth(),s.getDate()+i)));
+    const e6=new Date(s.getFullYear(),s.getMonth(),s.getDate()+6);$('agTitle').textContent=s.getMonth()===e6.getMonth()?s.getDate()+' – '+e6.getDate()+' '+MOIS[e6.getMonth()]:s.getDate()+' '+MOIS[s.getMonth()].slice(0,4)+'. – '+e6.getDate()+' '+MOIS[e6.getMonth()].slice(0,4)+'.'}
+  else if(agMode==='jour'){grid.textContent='';$('agTitle').textContent=fr(agSel,{weekday:'long',day:'numeric',month:'long'})}
+  grid.classList.toggle('hide',agMode==='jour');
+  $('agPrev').setAttribute('aria-label',{jour:'Jour précédent',semaine:'Semaine précédente',mois:'Mois précédent'}[agMode]);$('agNextM').setAttribute('aria-label',{jour:'Jour suivant',semaine:'Semaine suivante',mois:'Mois suivant'}[agMode]);
+  // sélecteur sous le calendrier
+  let sw=$('agModeSw');if(!sw){sw=h('div',{class:'agmode',id:'agModeSw',role:'tablist','aria-label':'Affichage'});grid.after(sw)}
+  sw.textContent='';[['jour','Jour'],['semaine','Semaine'],['mois','Mois']].forEach(([k,l])=>sw.append(h('button',{type:'button',role:'tab','aria-selected':String(agMode===k),text:l,onclick:()=>{agMode=k;saveAcct({...A,agMode:k});renderAgenda()}})));
+  sw.style.setProperty('--i',['jour','semaine','mois'].indexOf(agMode));
+  // liste du jour choisi avec présences et tâches
+  const list=$('agList');list.textContent='';
+  list.append(h('h3',{text:sameDay(agSel,today)?'Aujourd\'hui · '+fr(agSel,{day:'numeric',month:'long'}):fr(agSel,{weekday:'long',day:'numeric',month:'long'}),style:'text-transform:capitalize'}));
+  const es=E.filter(e=>sameDay(e.d,agSel)).sort((a,b)=>a.d-b.d);
+  if(!es.length)list.append(h('p',{class:'sub',text:'Aucun rendez-vous ce jour-là.'}));
+  es.forEach(e=>list.append(evRow(e)));
+  const T=dayTasks(agSel);
+  if(agMode==='jour'||T.length){
+    list.append(h('h3',{class:'agth',text:'✓ Tâches à faire'+(T.length?' · '+T.length:'')}));
+    if(!T.length)list.append(h('p',{class:'sub',text:'Aucune tâche prévue ce jour-là.'}));
+    T.forEach(a=>{const cb=h('input',{type:'checkbox','aria-label':'Tâche faite'});cb.addEventListener('change',()=>{const m=S.meetings.find(x=>x.id===a.m.id);if(!m)return;put('meetings',{...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:true,doneAt:new Date().toISOString()}:t)});toast('Tâche faite');renderAgenda()});
+      list.append(h('label',{class:'agtk'+(a.late?' late':'')},cb,h('span',{class:'t'},h('strong',{text:a.t.tache}),h('small',{text:[a.late?'En retard · prévue '+fr(a.d,{day:'numeric',month:'short'}):'',a.t.responsable,pName(a.m.projetId)].filter(Boolean).join(' · ')}))))});
+  }
+  loadIcal();
+};
+{ // flèches : avancer d'un jour, d'une semaine ou d'un mois selon l'affichage
+  const mv=k=>{if(agMode==='mois'){agM=new Date(agM.getFullYear(),agM.getMonth()+k,1);agSel=new Date(agM)}else{agSel=new Date(agSel.getFullYear(),agSel.getMonth(),agSel.getDate()+(agMode==='jour'?1:7)*k);agM=new Date(agSel.getFullYear(),agSel.getMonth(),1)}renderAgenda()};
+  ['agPrev','agNextM'].forEach((id,i)=>{const o=$(id),n=o.cloneNode(true);o.replaceWith(n);n.addEventListener('click',()=>mv(i?1:-1))});
+}
+
+/* ---------- Création de réunion : visio Google Meet ou dans l'appli, invitations ---------- */
+window._drawLien=function(){
+  const box=$('lienBox');if(!box)return;box.textContent='';
+  const seg=h('div',{class:'lseg',role:'radiogroup','aria-label':'Lien de la réunion'});
+  [['','Sur place'],['visio','📹 Visio'],['tel','📞 Téléphone']].forEach(([k,l])=>seg.append(h('button',{type:'button',role:'radio','aria-checked':String(fLien.type===k),text:l,onclick:()=>{fLien=k===fLien.type?fLien:{type:k,val:'',mode:k==='visio'?'meet':''};window._drawLien()}})));
+  box.append(h('span',{class:'llab',text:'Comment on se retrouve ?'}),seg);
+  if(fLien.type==='visio'){
+    if(!fLien.mode)fLien.mode=fLien.val&&!/meet\.google/.test(fLien.val)?'autre':'meet';
+    if(/meet\.jit\.si/.test(fLien.val||'')){fLien.val='';fLien.mode='meet'}
+    const opts=[['meet','Google Meet','Le lien est créé par Google Agenda avec l\'invitation.'],['app','Dans Hub Universe','La visio s\'ouvre ici, sans quitter l\'appli.'+(HUB.demo?'':' Bientôt.')],['autre','Autre lien','Zoom, Teams…']];
+    box.append(h('div',{class:'vopts'},...opts.map(([k,l,d])=>h('button',{type:'button','aria-pressed':String(fLien.mode===k),disabled:!HUB.demo&&k==='app'?true:null,onclick:()=>{fLien={type:'visio',mode:k,val:k==='app'?'hub:'+uid():''};window._drawLien()}},h('span',{class:'vi vi-'+k}),h('strong',{text:l}),h('small',{text:d})))));
+    if(fLien.mode==='meet'){const inp=h('input',{type:'url',placeholder:'Lien Meet (facultatif)',value:fLien.val,oninput:e=>{fLien.val=e.target.value.trim()}});
+      box.append(h('div',{class:'lrow'},inp,h('button',{type:'button',class:'btn sm',text:'Créer un Meet',onclick:()=>{window.open('https://meet.google.com/new','_blank','noopener');toast('Copiez le lien du Meet puis collez-le ici')}})),
+        h('small',{class:'sub',text:'Laissez vide : Google Agenda ajoute le Meet quand vous envoyez les invitations.'}))}
+    else if(fLien.mode==='autre')box.append(h('input',{type:'url',placeholder:'Collez le lien Zoom ou Teams',value:fLien.val,oninput:e=>{fLien.val=e.target.value.trim()}}));
+    else box.append(h('small',{class:'sub',text:'Vos invités rejoignent depuis leur téléphone ou leur ordinateur, sans compte à créer. La réunion peut être enregistrée et synthétisée.'}));
+  }else if(fLien.type==='tel'){
+    box.append(h('input',{type:'tel',inputmode:'tel',placeholder:'Numéro à appeler, ex. 06 12 34 56 78',value:fLien.val,oninput:e=>{fLien.val=e.target.value.trim()}}),
+      h('small',{class:'sub',text:'À l\'heure du rendez-vous, un bouton « Appeler » apparaît. L\'appel rejoint ensuite Appels pro et l\'agenda.'}));
+  }
+  // invitations
+  let ib=$('invBox');if(!ib){ib=h('label',{class:'ck',id:'invBox'},h('input',{type:'checkbox',id:'fInv',checked:true}),h('span',{text:'📨 Envoyer les invitations sur l\'agenda Google des participants (ils répondent Oui / Non)'}));$('saveOnly').closest('.row').before(ib)}
+};
+window._drawLien();
+openCreate=function(m){_openCreate(m);fLien=m&&m.lien?{...m.lien}:{type:'',val:''};window._drawLien();const c=$('fInv');if(c)c.checked=!(m&&m.invite)};
+lienBtn=function(m){if(!m||!m.lien||!m.lien.val)return null;const t=m.lien.type;
+  if(t==='visio'&&m.lien.mode==='app')return h('button',{type:'button',class:'btn sm lien',text:'📹 Rejoindre',onclick:()=>inAppVisio(m)});
+  const v=t==='tel';return h('a',{class:'btn sm lien',href:v?'tel:'+m.lien.val.replace(/\s/g,''):m.lien.val,target:v?null:'_blank',rel:'noopener',text:v?'📞 Appeler':'📹 Rejoindre'})};
+let lastForm=null;
+const _readForm103=readForm;
+readForm=function(){const m=_readForm103();if(fLien&&fLien.type)m.lien={...fLien};else delete m.lien;lastForm=m;return m};
+$('saveOnly').addEventListener('click',()=>{const m=lastForm;const c=$('fInv');if(m&&c&&c.checked&&guests(m).some(p=>p.email))setTimeout(()=>inviteSheet(S.meetings.find(x=>x.id===m.id)||m),350)});
+
+/* ---------- Visio dans l'appli ---------- */
+function inAppVisio(m){
+  document.querySelector('.vroom')?.remove();
+  const G=guests(m).filter(p=>rsvpOf(m,p)!=='non').slice(0,5);let stream=null,mic=true,cam=true,rec=false,t0=Date.now();
+  const w=h('div',{class:'vroom',role:'dialog','aria-label':'Visio'});
+  const self=h('video',{autoplay:true,muted:true,playsinline:true});self.muted=true;
+  const selfTile=h('div',{class:'vt me'},self,h('span',{class:'vn',text:'Vous'}));
+  const tiles=h('div',{class:'vgrid n'+Math.min(G.length+1,6)},selfTile,...G.map((p,i)=>{const n=((p.prenom||'')+' '+(p.nom||'')).trim()||p.email;return h('div',{class:'vt',style:'--d:'+(i*0.7)+'s'},h('span',{class:'vav',style:'background:'+faceCol(n),text:initials2(n)}),h('span',{class:'vn',text:n}))}));
+  const clock=h('span',{class:'vclk',text:'00:00'});const tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);clock.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000);
+  const end=()=>{clearInterval(tick);try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}w.remove();if(rec)toast('Visio terminée : la synthèse arrive dans la réunion')};
+  const bt=(ic,l,fn,cls)=>h('button',{type:'button',class:'vb '+(cls||''),'aria-label':l,title:l,text:ic,onclick:fn});
+  const bar=h('div',{class:'vbar'},
+    bt('🎙️','Micro',e=>{mic=!mic;e.currentTarget.classList.toggle('off',!mic);try{stream&&stream.getAudioTracks().forEach(t=>t.enabled=mic)}catch(x){}}),
+    bt('📷','Caméra',e=>{cam=!cam;e.currentTarget.classList.toggle('off',!cam);selfTile.classList.toggle('nocam',!cam);try{stream&&stream.getVideoTracks().forEach(t=>t.enabled=cam)}catch(x){}}),
+    bt('⏺','Enregistrer pour la synthèse',e=>{rec=!rec;e.currentTarget.classList.toggle('on',rec);w.classList.toggle('recording',rec);toast(rec?'Enregistrement lancé : tout le monde en est informé':'Enregistrement en pause')}),
+    bt('📨','Inviter',()=>inviteSheet(m)),
+    bt('✕','Quitter',end,'hang'));
+  w.append(h('div',{class:'vtop'},h('strong',{text:m.titre||'Réunion'}),h('span',{class:'vrec',text:'● REC'}),clock),tiles,bar);
+  document.body.append(w);
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:true}).then(s=>{stream=s;self.srcObject=s}).catch(()=>{selfTile.classList.add('nocam');selfTile.append(h('span',{class:'vav',style:'background:'+faceCol(me()),text:initials2(me())}))});
+  else{selfTile.classList.add('nocam');selfTile.append(h('span',{class:'vav',style:'background:'+faceCol(me()),text:initials2(me())}))}
+}
+
+/* ---------- Connecter un agenda : le pas-à-pas partout (Agenda, Paramètres, bienvenue) ---------- */
+CALS.google.steps=['Ouvrez les réglages de Google Agenda.','À gauche, touchez votre agenda, puis descendez jusqu\'à « Intégrer l\'agenda ».','Copiez « Adresse secrète au format iCal » (elle finit par .ics), puis revenez ici et touchez « Coller ».'];
+agTuto=function(k){
+  const v=CALS[k];let done=new Set();
+  const inp=h('input',{type:'url',placeholder:k==='icloud'?'webcal://…':'https://….ics',oninput:()=>{done.add(2);mark()}});
+  const st=h('div',{class:'agstat'});
+  const steps=v.steps.map((t,i)=>{const last=i===v.steps.length-1;
+    const act=i===0&&v.url?h('a',{class:'btn solid sm',href:v.url,target:'_blank',rel:'noopener',text:'↗ '+v.btn,onclick:()=>{done.add(0);done.add(1);mark()}})
+      :last?h('div',{class:'lrow'},inp,h('button',{type:'button',class:'btn sm',text:'📋 Coller',onclick:async()=>{try{const t=await navigator.clipboard.readText();if(t){inp.value=t.trim();done.add(i);mark();check()}}catch(e){inp.focus();toast('Appui long dans le champ, puis « Coller »')}}})):null;
+    return h('li',{class:'stp','data-i':i},h('span',{class:'n',text:String(i+1)}),h('div',{class:'c'},h('strong',{text:t}),act))});
+  const ol=h('ol',{class:'stepper big'},...steps);
+  const mark=()=>[...ol.children].forEach((li,i)=>li.classList.toggle('done',done.has(i)||(i===v.steps.length-1&&!!inp.value.trim())));
+  const check=async()=>{const u=inp.value.trim();if(HUB.demo||!/^(https|webcal):\/\//i.test(u))return;st.textContent='Vérification…';
+    try{const r=await fetch('/api/ical?u='+encodeURIComponent(u));const j=await r.json();st.textContent=r.ok?'✓ Agenda trouvé : '+(j.events||[]).length+' rendez-vous':'⚠︎ '+(j.error||'Lien non reconnu')}catch(e){st.textContent=''}};
+  inp.addEventListener('change',check);
+  const body=h('div',{class:'agtuto'},h('div',{class:'cnhub',text:'🔗 Pour le hub « '+(HUB.hub||'')+' » : chaque hub a ses propres connexions.'}),ol,st,
+    h('p',{class:'sub',style:'margin:0;font-size:13px',text:'Ce lien est privé : il donne accès à votre agenda en lecture. Il reste à vous seul et se déconnecte à tout moment.'}));
+  popup(v.l,body,()=>{const u=inp.value.trim().replace(/^webcal:\/\//i,'https://');
+    if(!HUB.demo&&!/^https:\/\/.+/i.test(u)){toast('Collez l\'adresse iCal de l\'agenda');return false}
+    const list=agConn().filter(x=>x.type!==k);list.push({type:k,url:u||'(démo)',at:new Date().toISOString()});saveAcct({...A,agendas:list,agendaVu:true});
+    toast(v.l+' connecté'+(HUB.demo?' (démo)':''));icalAt=0;renderAgenda();if(view==='params')renderParams();setTimeout(()=>discoverSheet('agenda'),500)},'Connecter');
+  mark();
+};
+{const o=$('agSync'),n=o.cloneNode(true);o.replaceWith(n);n.addEventListener('click',agChooser)}
+
+/* ---------- Boîtes mail : plusieurs boîtes, passage de l'une à l'autre ---------- */
+const MB_COL=['#1f9d63','#2563eb','#9333ea','#d97706','#0891b2'];
+const mboxes=()=>{let L=A.mailAccts;if(!L&&A.mailAcct)L=[A.mailAcct];return L||[]};
+let mbCur=A.mailBox??0;
+const MAIL_ALT=[
+  ['Banque Populaire','pro@banquepopulaire.fr','Votre relevé de décembre est disponible','Votre relevé de compte professionnel est disponible dans votre espace.',3,'',1],
+  ['Julie Morel','julie.morel@agence-ouest.fr','Proposition de collaboration','Bonjour, nous organisons un salon en mars et aimerions vous rencontrer.',8,'',1],
+  ['URSSAF','ne-pas-repondre@urssaf.fr','Échéance du 15 janvier','Votre prochaine échéance est prévue le 15 janvier.',22,'Compta et administratif',0],
+  ['Thomas Leroy','t.leroy@imprimerie-vendee.fr','BAT flyers festival','Voici le bon à tirer des flyers, à valider avant jeudi.',30,'Billetterie festival',1],
+  ['Amazon Business','commandes@amazon.fr','Votre commande a été expédiée','Votre commande de 3 articles sera livrée demain.',54,'',0]];
+let MAILS0=null;
+function mailSet(){
+  if(!HUB.demo)return;if(!MAILS0){demoMails();MAILS0=MAILS.map(m=>({...m,box:0}))}
+  const B=mboxes(),byName=n=>(S.projects.find(p=>normN(p.nom)===normN(n))||{}).id||'',now=Date.now();
+  const alt=i=>MAIL_ALT.map((x,j)=>({id:'mb'+i+'_'+j,de:x[0],mail:x[1],sujet:x[2],extrait:x[3],t:now-(x[4]+i*5)*36e5,auto:byName(x[5]),pj:j%2,lu:!x[6],box:i}));
+  const per=B.map((_,i)=>i===0?MAILS0:alt(i));
+  MAILS=mbCur==='all'?per.flat():(per[mbCur]||MAILS0);
+}
+const unreadOf=i=>{const keep=mbCur;mbCur=i;mailSet();const n=MAILS.filter(m=>!mailIsRead(m)).length;mbCur=keep;mailSet();return n};
+const _renderMail103=renderMail;
+renderMail=function(){
+  const B=mboxes(),v=$('v-mail');
+  if(!B.length){v.textContent='';
+    v.append(h('div',{class:'mhead'},h('h2',{text:'Mails'})),
+      h('div',{class:'mhero'},h('span',{class:'mic',text:'✉️'}),h('h3',{text:'Connectez vos boîtes mail'}),h('p',{class:'sub',text:'Vos mails arrivent ici et se rangent tout seuls dans vos salles et projets. Vous pouvez connecter plusieurs boîtes (pro, perso, association…) et passer de l\'une à l\'autre.'}),
+        h('button',{type:'button',class:'btn solid mgo',text:'＋ Connecter ma boîte mail',onclick:()=>mailConnect103()}),
+        h('div',{class:'mprov'},...[['Gmail','#ea4335'],['Outlook','#0078d4'],['iCloud','#111'],['IONOS · OVH','#64748b']].map(([l,c])=>h('span',{style:'--c:'+c,text:l})))));
+    return}
+  if(mbCur!=='all'&&!B[mbCur])mbCur=0;if(mbCur==='all'&&B.length<2)mbCur=0;
+  mailSet();
+  const cur=mbCur==='all'?B[0]:B[mbCur];A.mailAcct=cur;
+  _renderMail103();
+  v.querySelector('.macct')?.remove();
+  const sw=h('div',{class:'mbsw',role:'tablist','aria-label':'Boîtes mail'});
+  if(B.length>1)sw.append(h('button',{type:'button',role:'tab','aria-selected':String(mbCur==='all'),class:'mb all',onclick:()=>mbGo('all')},h('i',{style:'background:conic-gradient('+B.map((_,i)=>MB_COL[i%5]).join(',')+')'}),h('span',{text:'Toutes'})));
+  B.forEach((b,i)=>{const n=unreadOf(i);sw.append(h('button',{type:'button',role:'tab','aria-selected':String(mbCur===i),class:'mb',onclick:()=>mbGo(i)},h('i',{style:'background:'+MB_COL[i%5]}),h('span',{text:b.l}),n?h('em',{text:String(n)}):null))});
+  sw.append(h('button',{type:'button',class:'mb add','aria-label':'Ajouter une boîte mail',text:'＋',onclick:()=>mailConnect103()}));
+  v.querySelector('.mhead').after(sw);
+  const lst=v.querySelector('.mlst');if(lst)lst.classList.add('mswap');
+  setTimeout(()=>{const a=sw.querySelector('[aria-selected=true]');a&&a.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})},30);
+};
+function mbGo(i){if(mbCur===i)return;mbCur=i;saveAcct({...A,mailBox:i});mailFil='';renderMail()}
+const MPROV={
+  gmail:{l:'Gmail',c:'#ea4335',url:'https://mail.google.com/mail/u/0/#settings/fwdandpop',btn:'Ouvrir les réglages Gmail',steps:['Ouvrez les réglages de transfert de Gmail.','Touchez « Ajouter une adresse de transfert » et collez l\'adresse ci-dessous.','Gmail envoie un code : il s\'affiche ici, il suffit de le recopier dans Gmail.']},
+  outlook:{l:'Outlook / Microsoft 365',c:'#0078d4',url:'',btn:'',steps:['Touchez « Connecter » : la page Microsoft s\'ouvre.','Connectez-vous avec votre adresse Outlook et acceptez la lecture des mails.','C\'est tout : vos mails arrivent ici en temps réel.']},
+  icloud:{l:'iCloud Mail',c:'#111',url:'https://www.icloud.com/mail/',btn:'Ouvrir iCloud Mail',steps:['Ouvrez iCloud Mail, puis Réglages › Transfert.','Cochez « Transférer mes mails à » et collez l\'adresse ci-dessous.','Enregistrez : les nouveaux mails arrivent ici.']},
+  autre:{l:'IONOS, OVH, autre',c:'#64748b',url:'',btn:'',steps:['Dans le webmail de votre hébergeur, ouvrez « Règles » ou « Transfert ».','Ajoutez un transfert de tous les mails vers l\'adresse ci-dessous.','Enregistrez : les nouveaux mails arrivent ici.']}};
+function mailConnect103(){
+  const body=h('div',{style:'display:grid;gap:10px'},h('p',{class:'sub',style:'margin:0',text:'Choisissez la boîte à connecter. Vous pourrez en ajouter d\'autres ensuite.'}));
+  Object.entries(MPROV).forEach(([k,v])=>{const on=mboxes().filter(b=>b.type===k).length;body.append(h('button',{type:'button',class:'copt',onclick:()=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();mailTuto(k)}},h('span',{class:'ci',style:'color:'+v.c,text:'●'}),h('span',{class:'ct2'},h('strong',{text:v.l}),h('small',{text:on?on+' boîte'+(on>1?'s':'')+' connectée'+(on>1?'s':'')+' · en ajouter une':'Connecter en 3 étapes'}))))});
+  popup('Connecter une boîte mail',body,()=>{},'Plus tard');
+}
+function mailTuto(k){
+  const v=MPROV[k],adr=slug(HUB.hub||'hub')+(mboxes().length?'-'+(mboxes().length+1):'')+'@in.hub-universe.fr';
+  const em=h('input',{type:'email',placeholder:'Votre adresse, ex. contact@holyshape.fr',value:mboxes().length?'':((A.emails||[])[0]||'')});
+  const steps=v.steps.map((t,i)=>{let act=null;
+    if(i===0&&v.url)act=h('a',{class:'btn solid sm',href:v.url,target:'_blank',rel:'noopener',text:'↗ '+v.btn});
+    if(i===1&&k!=='outlook')act=h('div',{class:'lrow'},h('input',{value:adr,readOnly:true,'aria-label':'Adresse de transfert'}),h('button',{type:'button',class:'btn sm',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(adr)}catch(e){}toast('Adresse copiée')}}));
+    return h('li',{class:'stp'},h('span',{class:'n',text:String(i+1)}),h('div',{class:'c'},h('strong',{text:t}),act))});
+  const body=h('div',{class:'agtuto'},h('label',{text:'Adresse de la boîte'},em),h('ol',{class:'stepper big'},...steps),
+    h('div',{class:'cnhub',text:'🔗 Pour le hub « '+(HUB.hub||'')+' ». Hub Universe ne voit que les mails reçus après la connexion, jamais votre mot de passe.'}));
+  popup(v.l,body,()=>{const a=em.value.trim();if(!/.+@.+\..+/.test(a)){toast('Indiquez l\'adresse de la boîte');return false}
+    if(!HUB.demo){toast(v.l+' : la réception des mails arrive très bientôt');return}
+    const B=[...mboxes().filter(b=>b.l!==a),{type:k,l:a}];mbCur=B.length-1;saveAcct({...A,mailAccts:B,mailAcct:B[mbCur],mailBox:mbCur});
+    toast(a+' connectée');if(view!=='mail')go('mail');else renderMail();if(B.length===1)setTimeout(()=>discoverSheet('mail'),600)},'Connecter');
+}
+/* Paramètres et bienvenue : mêmes pas-à-pas */
+const _connectSheet103=connectSheet;
+connectSheet=function(k){if(k==='agenda')return agChooser();if(k==='mail')return mailConnect103();return _connectSheet103(k)};
+mailConnect=mailConnect103;
+/* réunion à venir : bouton pour rejoindre la visio et voir les présences */
+{const _rm=renderMeet;renderMeet=function(m){_rm(m);document.getElementById('mJoin')?.remove();const d=$('mDraft');if(!d||m.status==='synthese')return;
+  const b=lienBtn(m),row=h('div',{class:'row',id:'mJoin',style:'margin-bottom:14px'},b,guests(m).length?h('button',{type:'button',class:'btn sm',text:'👥 Présences'+(rsvpSum(m)?' · ✓ '+rsvpSum(m).oui:''),onclick:()=>presenceSheet(m)}):null);
+  if(b||guests(m).length)d.before(row)}}
 
 $('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';
 

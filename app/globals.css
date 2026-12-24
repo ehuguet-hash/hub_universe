@@ -80,3 +80,14 @@ input:focus,select:focus{outline:none;border-color:var(--c2);background:var(--bg
 .hc-kpi b{font:700 20px "Space Grotesk",sans-serif;line-height:1.1}.hc-kpi small{font-size:12px;color:var(--mute)}
 .hc-next{font-size:14px;line-height:1.4;color:var(--ink)}.hc-next span{color:var(--mute)}
 .hubs-act{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+/* Mes hubs : bouton menu en demi-cercle à droite */
+.sidefab{position:fixed;right:0;top:50%;transform:translateY(-50%);width:36px;height:56px;border-radius:56px 0 0 56px;border:0;background:linear-gradient(270deg,#0b0b0b,#262626);color:#b8f5d0;display:grid;place-items:center;box-shadow:inset 1px 0 0 rgba(255,255,255,.12),-6px 0 24px rgba(0,0,0,.22);cursor:pointer;z-index:30}
+.sidefab svg{width:17px;height:17px;transform:translateX(3px)}
+.hmenu{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.hsheet{width:min(520px,100%);background:var(--bg);border-radius:26px 26px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:grid;gap:6px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+@media(min-width:700px){.hmenu{align-items:center}.hsheet{border-radius:26px}}
+.hstop{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.hstop small{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.hstop button{width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);font-size:20px;cursor:pointer;color:var(--ink)}
+.hsheet a{display:block;padding:14px 16px;border-radius:14px;background:var(--soft);text-decoration:none;color:var(--ink);font-weight:700}
+.hsall{display:block;text-align:center;margin-top:8px;font-size:14px;font-weight:600;opacity:.75}
+.hmenu[hidden]{display:none}

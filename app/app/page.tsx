@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ROLE_LABEL, initials } from "@/lib/types";
+import HubsMenu from "@/components/HubsMenu";
 
 // Accueil : la liste de mes hubs, en cartes avec leurs indicateurs
 type Todo = { tache?: string; done?: boolean } | null;
@@ -103,6 +104,7 @@ export default async function MesHubs() {
         <a className="btn" href="/rejoindre">Rejoindre un hub</a>
         <a className="btn" href="/bienvenue?creer=1">+ Créer un hub</a>
       </div>
+      <HubsMenu />
     </main>
   );
 }

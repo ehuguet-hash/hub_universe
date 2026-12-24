@@ -723,6 +723,24 @@ body{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 .dcount{display:flex;align-items:center;justify-content:space-between;margin:16px 0 2px}.dcount strong{font:700 19px "Space Grotesk",sans-serif}
 #projTiles .ptile.add{display:none}
 </style>""")
+rep("</style>", """
+/* Bouton menu : un tiers moins haut, sans grossir */
+#fab{height:56px!important;width:36px!important;border-radius:56px 0 0 56px!important}
+body.fabnear #fab,#fab:hover{height:56px!important;width:36px!important;border-radius:56px 0 0 56px!important}
+#fab svg,body.fabnear #fab svg,#fab:hover svg{width:17px!important;height:17px!important;transform:translateX(3px)!important}
+@supports(padding:env(safe-area-inset-bottom)){#fab{height:56px!important}}
+/* Mails : en-tête discret, connexion, règles */
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.mhead h2{margin-bottom:0}
+.macct{border:0;background:none;padding:2px 0;color:var(--mute);font-size:13px;cursor:pointer;text-align:left}
+.mcomp{flex:none;margin-top:8px}
+.mconn{display:flex;align-items:center;gap:14px;width:100%;margin:14px 0;padding:18px;border-radius:20px;border:1.5px dashed #2563eb;background:color-mix(in srgb,#2563eb 7%,var(--bg));cursor:pointer;text-align:left;color:var(--ink)}
+.mconn .ic{font-size:30px}.mconn span{flex:1;display:grid;gap:2px}.mconn strong{font-size:17px}.mconn small{color:var(--mute);font-size:13.5px}.mconn b{font-size:24px;color:#2563eb}
+.mrules{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 4px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-align:left;color:var(--ink)}
+.mrules span{font-weight:700;font-size:14px;white-space:nowrap}.mrules small{flex:1;color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrules b{color:var(--mute)}
+.mrow .tags{display:flex;gap:4px;flex-wrap:wrap}.mtag.drv{background:#e0f2fe;color:#075985}
+.mform{display:grid;gap:10px}.mform label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.rlist{display:grid;gap:8px}.rule{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px}.rule .ri{font-size:20px}.rule .t{flex:1;display:grid;min-width:0}.rule small{color:var(--mute);font-size:12.5px}.rule .x{width:34px;height:34px;min-height:0;border-radius:50%}
+</style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")
 ext += "\n$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';\n"

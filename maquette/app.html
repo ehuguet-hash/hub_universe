@@ -624,6 +624,23 @@ body{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 @media(max-width:480px){#v-proj .icbtn:not(.plus){width:38px!important;min-width:38px;height:38px!important;min-height:38px!important;padding:0!important}#v-proj .icbtn svg{width:19px;height:19px}#pVisI .vi{width:30px;height:30px}}
 .dcount{display:flex;align-items:center;justify-content:space-between;margin:16px 0 2px}.dcount strong{font:700 19px "Space Grotesk",sans-serif}
 #projTiles .ptile.add{display:none}
+
+/* Bouton menu : un tiers moins haut, sans grossir */
+#fab{height:56px!important;width:36px!important;border-radius:56px 0 0 56px!important}
+body.fabnear #fab,#fab:hover{height:56px!important;width:36px!important;border-radius:56px 0 0 56px!important}
+#fab svg,body.fabnear #fab svg,#fab:hover svg{width:17px!important;height:17px!important;transform:translateX(3px)!important}
+@supports(padding:env(safe-area-inset-bottom)){#fab{height:56px!important}}
+/* Mails : en-tête discret, connexion, règles */
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.mhead h2{margin-bottom:0}
+.macct{border:0;background:none;padding:2px 0;color:var(--mute);font-size:13px;cursor:pointer;text-align:left}
+.mcomp{flex:none;margin-top:8px}
+.mconn{display:flex;align-items:center;gap:14px;width:100%;margin:14px 0;padding:18px;border-radius:20px;border:1.5px dashed #2563eb;background:color-mix(in srgb,#2563eb 7%,var(--bg));cursor:pointer;text-align:left;color:var(--ink)}
+.mconn .ic{font-size:30px}.mconn span{flex:1;display:grid;gap:2px}.mconn strong{font-size:17px}.mconn small{color:var(--mute);font-size:13.5px}.mconn b{font-size:24px;color:#2563eb}
+.mrules{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 4px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-align:left;color:var(--ink)}
+.mrules span{font-weight:700;font-size:14px;white-space:nowrap}.mrules small{flex:1;color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrules b{color:var(--mute)}
+.mrow .tags{display:flex;gap:4px;flex-wrap:wrap}.mtag.drv{background:#e0f2fe;color:#075985}
+.mform{display:grid;gap:10px}.mform label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.rlist{display:grid;gap:8px}.rule{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px}.rule .ri{font-size:20px}.rule .t{flex:1;display:grid;min-width:0}.rule small{color:var(--mute);font-size:12.5px}.rule .x{width:34px;height:34px;min-height:0;border-radius:50%}
 </style>
 </head>
 <body>
@@ -3375,7 +3392,7 @@ const _go4=go;go=function(v){_go4(v);if(v==='calls'){if(HUB.demo&&!Object.keys(C
    BOUTON MENU « mini » : petit au repos, il grossit quand le doigt (ou la souris) approche
    ===================================================================================== */
 {
-  let tm=null;const near=on=>{document.body.classList.toggle('fabnear',on);clearTimeout(tm);if(on)tm=setTimeout(()=>near(false),2600)};
+  let tm=null;const near=on=>{on=false;document.body.classList.toggle('fabnear',on);clearTimeout(tm);if(on)tm=setTimeout(()=>near(false),2600)};
   const fabEl=()=>$('fab');
   addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const f=fabEl();if(!f)return;const r=f.getBoundingClientRect(),d=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));
     if(d<150)near(true);else if(document.body.classList.contains('fabnear')&&d>220){clearTimeout(tm);document.body.classList.remove('fabnear')}},{passive:true});
@@ -3801,9 +3818,11 @@ if(HUB.demo)demoMails();
 function renderMail(){
   const v=$('v-mail');v.textContent='';
   const acct=A.mailAcct;
-  v.append(h('div',{class:'row',style:'justify-content:space-between;align-items:center;flex-wrap:nowrap'},h('h2',{text:'Mails'}),
-    h('button',{type:'button',class:'btn sm',text:acct?'✓ '+acct.l:'Connecter ma boîte',onclick:mailConnect})),
-    h('p',{class:'sub',text:acct?(mailUnread()+' non lu'+(mailUnread()>1?'s':'')+' · rangés automatiquement par salle et projet'):'Connectez votre boîte : chaque mail se range dans la bonne salle.'}));
+  v.append(h('div',{class:'mhead'},h('div',{},h('h2',{text:'Mails'}),acct?h('button',{type:'button',class:'macct',onclick:mailConnect,text:acct.l+' · '+mailUnread()+' non lu'+(mailUnread()>1?'s':'')}):null),
+    acct?h('button',{type:'button',class:'btn solid sm mcomp',onclick:()=>composeMail(),text:'✏️ Rédiger'}):null));
+  if(!acct){v.append(h('button',{type:'button',class:'mconn',onclick:mailConnect},h('span',{class:'ic',text:'✉️'}),h('span',{},h('strong',{text:'Connecter votre boîte mail'}),h('small',{text:'Vos mails arrivent ici et se rangent tout seuls dans vos salles et projets.'})),h('b',{text:'›'})));return}
+  const nR=(A.mailRules||[]).length;
+  v.append(h('button',{type:'button',class:'mrules',onclick:rulesSheet},h('span',{text:'📁 Règles de rangement'}),h('small',{text:nR?nR+' règle'+(nR>1?'s':'')+' active'+(nR>1?'s':''):'Ex. les factures d\'un fournisseur → un dossier du Drive'}),h('b',{text:'›'})));
   if(!MAILS.length){v.append(h('div',{class:'card empty'},h('strong',{text:'Aucun mail pour l\'instant'}),h('p',{class:'sub',text:'Connectez Outlook ou une adresse Gmail pour commencer.'})));return}
   const fil=h('div',{class:'chfil'});
   const tile=(id,l,col,n,u)=>h('button',{type:'button',class:'chft'+(mailFil===id?' on':''),style:'--sc:'+col,onclick:()=>{mailFil=mailFil===id?'':id;renderMail()}},h('b',{text:String(n)},u?h('em',{text:' '+u}):null),h('span',{text:l}));
@@ -3817,7 +3836,7 @@ function renderMail(){
     list.append(h('button',{type:'button',class:'mrow'+(rd?'':' unread'),onclick:()=>openMail(m)},
       h('span',{class:'av',style:'background:'+faceCol(m.de),text:initials2(m.de)}),
       h('span',{class:'t'},h('span',{class:'l1'},h('strong',{text:m.de}),h('small',{text:clWhen(m.t)})),h('span',{class:'sj',text:(m.pj?'📎 ':'')+m.sujet}),h('small',{class:'ex',text:m.extrait}),
-        p?h('span',{class:'mtag',style:'background:'+deep(p.couleur),text:pName(p.id)}):h('span',{class:'mtag nc',text:'À classer'}))));
+        h('span',{class:'tags'},p?h('span',{class:'mtag',style:'background:'+deep(p.couleur),text:pName(p.id)}):h('span',{class:'mtag nc',text:'À classer'}),...ruleHits(m).map(r=>h('span',{class:'mtag drv',text:'📁 '+r.dossier}))))));
   });
   v.append(list,h('p',{class:'clinfo',text:'ℹ️ Le classement se fait avec les noms de vos salles, projets et contacts. Touchez un mail pour le ranger ailleurs ou en faire une tâche.'}));
 }
@@ -3837,14 +3856,15 @@ function openMail(m){
     h('div',{class:'row'},
       h('button',{type:'button',class:'btn sm',text:'✓ Créer une tâche',onclick:()=>{const pid=cur;const ms=S.meetings.filter(x=>pid&&(x.projetId===pid||inEsp(x,pid))).sort((a,b)=>new Date(b.date)-new Date(a.date));const mt=ms[0];if(!mt){toast('Choisissez d\'abord une salle qui a une réunion');return}
         put('meetings',{...mt,todo:[...(mt.todo||[]),{tache:'Répondre à '+m.de+' : '+m.sujet,responsable:fullName(A),type:'faire',done:false,src:'mail'}]});toast('Tâche ajoutée à « '+(mt.titre||'Réunion')+' »')}}),
-      h('a',{class:'btn sm',href:'mailto:'+m.mail+'?subject='+encodeURIComponent('Re: '+m.sujet),text:'↩ Répondre'})));
+      h('button',{type:'button',class:'btn sm',text:'↩ Répondre',onclick:()=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();composeMail({a:m.mail,objet:'Re: '+m.sujet,pid:cur})}}),
+      m.pj?h('button',{type:'button',class:'btn sm',text:'📁 Ranger ses pièces jointes…',onclick:()=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();ruleEdit({qui:m.mail,type:'pj'})}}):null));
   popup(m.sujet,body,()=>{const c={...(A.mailCls||{})};c[m.id]=cur;saveAcct({...A,mailCls:c});renderMail();toast(cur?'Mail rangé dans '+pName(cur):'Mail laissé à classer')},'Enregistrer');
   renderMail();
 }
 function mailConnect(){
   const body=h('div',{style:'display:grid;gap:10px'});
   const opt=(k,t,d,ic)=>h('button',{type:'button',class:'copt',onclick:()=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();
-      if(HUB.demo){saveAcct({...A,mailAcct:{type:k,l:t}});renderMail();toast(t+' connectée (démo)')}else toast('Connexion '+t+' : arrive avec la mise en ligne')}},
+      if(HUB.demo){saveAcct({...A,mailAcct:{type:k,l:(A.emails||[])[0]||'erwan@holyshape.fr'}});renderMail();toast(t+' connectée : lecture des mails (démo)')}else toast('Connexion '+t+' : arrive avec la mise en ligne')}},
     h('span',{class:'ci',text:ic}),h('span',{class:'ct2'},h('strong',{text:t}),h('small',{text:d})));
   body.append(opt('outlook','Outlook / Microsoft 365','Lecture directe de votre boîte, en temps réel.','📨'),
     opt('gmail','Gmail','Par une adresse de transfert propre à votre hub : vos mails pro arrivent ici automatiquement.','✉️'),
@@ -3852,7 +3872,7 @@ function mailConnect(){
   popup('Connecter ma boîte mail',body,()=>{},'Plus tard');
 }
 {const sec=h('section',{id:'v-mail',class:'wrap hide'});$('v-chat').after(sec)}
-{const _g=go;go=function(v){_g(v);if(v==='mail'){if(HUB.demo&&!A.mailAcct)saveAcct({...A,mailAcct:{type:'outlook',l:'erwan@holyshape.fr'}});renderMail()}}}
+{const _g=go;go=function(v){_g(v);if(v==='mail')renderMail()}}
 /* bouton mail dans une salle / un projet */
 {
   const b=h('button',{class:'icbtn',type:'button',id:'pMail','aria-label':'Mails de la salle',title:'Mails liés'});b.innerHTML=IC.mail;
@@ -3877,6 +3897,46 @@ function mailConnect(){
   document.querySelector('.dsort').before(row);
   const _rd=renderDesk;renderDesk=function(){_rd();const n=S.projects.filter(isEsp).length;$('dCount').textContent=n+' salle'+(n>1?'s':'')+' de réunion'};
 }
+
+/* ===================== Mails : rédiger ===================== */
+function composeMail(o){
+  o=o||{};const body=h('div',{class:'mform'});
+  const a=h('input',{type:'email',placeholder:'Destinataire',value:o.a||''}),ob=h('input',{placeholder:'Objet',value:o.objet||''}),tx=h('textarea',{placeholder:'Votre message',style:'min-height:160px'});
+  const sal=h('select',{},h('option',{value:'',text:'Ranger dans… (facultatif)'}),...S.projects.filter(p=>!/^ecoute/.test(p.id)).map(p=>h('option',{value:p.id,text:p.parentId?pName(p.id):p.nom})));if(o.pid)sal.value=o.pid;
+  body.append(h('label',{},'À',a),h('label',{},'Objet',ob),tx,sal,h('small',{class:'sub',text:'Envoyé depuis '+((A.mailAcct||{}).l||'votre boîte')+'. Une copie reste dans la salle choisie.'}));
+  popup('Nouveau mail',body,()=>{if(!/@/.test(a.value)){toast('Indiquez un destinataire');return false}toast(HUB.demo?'Mail envoyé (démo)':'Envoi des mails : arrive avec la mise en ligne')},'Envoyer');
+}
+/* ===================== Mails : règles de rangement vers le Drive ===================== */
+function ruleHits(m){return (A.mailRules||[]).filter(r=>{const q=normN(r.qui);const okQ=!q||normN(m.mail+' '+m.de).includes(q);const okM=!r.mot||normN(m.sujet+' '+m.extrait).includes(normN(r.mot));const okT=r.type!=='pj'||m.pj;return okQ&&okM&&okT})}
+function rulesSheet(){
+  const body=h('div',{class:'rlist'});
+  const draw=()=>{body.textContent='';const L=A.mailRules||[];
+    if(!L.length)body.append(h('p',{class:'sub',text:'Aucune règle. Exemple : « Les pièces jointes de cabinet@compta-vendee.fr vont dans Drive › Compta › Factures 2026 ».'}));
+    L.forEach((r,i)=>body.append(h('div',{class:'rule'},h('span',{class:'ri',text:r.drive==='onedrive'?'☁️':'📁'}),
+      h('span',{class:'t'},h('strong',{text:(r.type==='pj'?'Pièces jointes':'Mails')+(r.qui?' de '+r.qui:'')+(r.mot?' contenant « '+r.mot+' »':'')}),h('small',{text:'→ '+(r.drive==='onedrive'?'OneDrive':'Google Drive')+' › '+r.dossier+(r.pid?' · rangé dans '+pName(r.pid):'')})),
+      h('button',{type:'button',class:'x','aria-label':'Supprimer la règle',text:'×',onclick:()=>{saveAcct({...A,mailRules:L.filter((_,j)=>j!==i)});draw();renderMail()}}))));
+    body.append(h('button',{type:'button',class:'btn sm',text:'＋ Nouvelle règle',onclick:()=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();ruleEdit({type:'pj'})}}));
+  };draw();
+  popup('Règles de rangement',body,()=>{},'Fermer');
+}
+function ruleEdit(r){
+  r={type:'pj',qui:'',mot:'',drive:'gdrive',lien:'',dossier:'',pid:'',...r};
+  const body=h('div',{class:'mform'});
+  const seg=h('div',{class:'lseg'});const drawSeg=()=>{seg.textContent='';[['pj','Pièces jointes'],['mail','Mail entier (PDF)']].forEach(([k,l])=>seg.append(h('button',{type:'button',role:'radio','aria-checked':String(r.type===k),text:l,onclick:()=>{r.type=k;drawSeg()}})))};drawSeg();
+  const qui=h('input',{placeholder:'Expéditeur, ex. cabinet@compta-vendee.fr',value:r.qui,oninput:e=>r.qui=e.target.value.trim()});
+  const mot=h('input',{placeholder:'Mot dans l\'objet, ex. facture (facultatif)',value:r.mot,oninput:e=>r.mot=e.target.value.trim()});
+  const drv=h('div',{class:'lseg'});const drawD=()=>{drv.textContent='';[['gdrive','Google Drive'],['onedrive','OneDrive']].forEach(([k,l])=>drv.append(h('button',{type:'button',role:'radio','aria-checked':String(r.drive===k),text:l,onclick:()=>{r.drive=k;drawD()}})))};drawD();
+  const lien=h('input',{type:'url',placeholder:'Collez le lien du dossier du Drive',value:r.lien,oninput:e=>{r.lien=e.target.value.trim();if(!r.dossier)nom.value=''}});
+  const nom=h('input',{placeholder:'Nom du dossier, ex. Compta › Factures 2026',value:r.dossier,oninput:e=>r.dossier=e.target.value.trim()});
+  const sal=h('select',{},h('option',{value:'',text:'Ranger aussi le mail dans… (facultatif)'}),...S.projects.filter(p=>!/^ecoute/.test(p.id)).map(p=>h('option',{value:p.id,text:p.parentId?pName(p.id):p.nom})));sal.value=r.pid;sal.onchange=()=>r.pid=sal.value;
+  body.append(h('span',{class:'llab',text:'Quoi ?'}),seg,h('span',{class:'llab',text:'Quand le mail vient de…'}),qui,mot,
+    h('span',{class:'llab',text:'Enregistrer dans'}),drv,lien,nom,sal,
+    h('small',{class:'sub',text:'Chaque nouveau mail qui correspond est rangé tout seul : la pièce jointe est copiée dans ce dossier, avec la date et l\'expéditeur dans le nom du fichier.'}));
+  popup('Règle de rangement',body,()=>{if(!r.qui&&!r.mot){toast('Indiquez un expéditeur ou un mot');return false}if(!r.dossier&&!r.lien){toast('Indiquez le dossier du Drive');return false}
+    if(!r.dossier)r.dossier='Dossier Drive';saveAcct({...A,mailRules:[...(A.mailRules||[]),r]});renderMail();const n=MAILS.filter(m=>ruleHits(m).includes(r)).length;toast('Règle créée'+(n?' · '+n+' mail'+(n>1?'s':'')+' déjà concerné'+(n>1?'s':''):''))},'Créer la règle');
+}
+{const _mi2=menuItems;menuItems=function(app){const l=_mi2(app);if(app==='mail'){l.unshift({ic:'edit2',l:'Rédiger un mail',fn:()=>{go('mail');composeMail()}});l.splice(3,0,{ic:'folder',l:'Règles Drive',fn:()=>{go('mail');rulesSheet()}})}return l}}
+IC.edit2=I('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>');IC.folder=I('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>');
 
 $('mTeamLink').href='equipe.html?hub='+(HUB.key||'hs');document.getElementById('navTeam').href='equipe.html?hub='+(HUB.key||'hs');document.title=HUB.hub+' — maquette';
 

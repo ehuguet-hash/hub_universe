@@ -575,7 +575,7 @@ a.btn.lien{background:#ecfdf3;border-color:#1f9d63;color:#0a7a4b}
 body.nr #manual *,body.nr #manualText,body.nr #kbOpen,body.nr #status,body.nr #v-rec .stage>.ring,body.nr #hint,body.nr #sub,body.nr #live,body.nr #recActions,body.nr #manual,body.nr #notice,body.nr #upcoming .upHead{display:none!important}
 .rp{display:grid;justify-items:center;gap:10px;text-align:center;padding:8px 0}
 .rpring{position:relative;display:grid;place-items:center;width:168px;height:168px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c1) 55%,transparent) 0,transparent 70%)}
-.rpring::before{content:"";position:absolute;inset:10px;border-radius:50%;border:2px solid color-mix(in srgb,var(--c1) 80%,transparent);animation:rpp 2.4s ease-out infinite}
+.rpring::before{content:"";position:absolute;inset:10px;border-radius:50%;border:2px solid color-mix(in srgb,var(--c1) 80%,transparent);animation:rpp 2.4s ease-out infinite;pointer-events:none}.rpgo{position:relative;z-index:1}
 @keyframes rpp{from{transform:scale(.85);opacity:1}to{transform:scale(1.12);opacity:0}}
 .rpgo{width:128px;height:128px;border-radius:50%;border:0;background:linear-gradient(160deg,#2b2b2b,#050505);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.15);transition:transform .15s}
 .rpgo:active{transform:scale(.94)}.rpgo svg{width:46px;height:46px;color:#e5484d}
@@ -807,7 +807,7 @@ body.onUniv .aiBtn{display:inline-flex}body.onUniv:has(.uinfo) .aiBtn{display:no
 .aitabs button i{width:12px;height:12px;border-radius:50%;background:var(--ac);flex:none}.aitabs button[aria-pressed=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 9%,var(--bg))}
 .aisteps{display:grid;gap:10px}
 </style>""")
-rep("""    cb.addEventListener('change',()=>{const m=S.meetings.find(x=>x.id===a.m.id);if(!m)return;const n={...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:cb.checked}:t)};put('meetings',n);renderActs()});""","""    cb.addEventListener('change',()=>{const m=S.meetings.find(x=>x.id===a.m.id);if(!m)return;const n={...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:cb.checked,doneAt:cb.checked?new Date().toISOString():null}:t)};put('meetings',n);renderActs()});""")
+rep("""    cb.addEventListener('change',()=>{const m=mtg(a.m.id);if(!m)return;const n={...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:cb.checked}:t)};put('meetings',n);renderActs()});""","""    cb.addEventListener('change',()=>{const m=mtg(a.m.id);if(!m)return;const n={...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:cb.checked,doneAt:cb.checked?new Date().toISOString():null}:t)};put('meetings',n);renderActs()});""")
 rep("""    box.append(h('div',{class:'act'+(a.t.done?' done':'')},cb,h('div',{},
       h('div',{class:'t'},h('span',{class:'tag'+(st==='valider'?' v':st==='fait'?' d':''),text:st==='valider'?'Valider':st==='fait'?'Fait':'Faire'}),a.t.tache),
       meta.length?h('div',{class:'m'},meta.map(x=>h('span',{text:x}))):null,""","""    box.append(h('div',{class:'act st-'+st+(a.t.done?' done':'')},cb,h('div',{},

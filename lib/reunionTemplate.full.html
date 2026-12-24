@@ -479,7 +479,7 @@ a.btn.lien{background:#ecfdf3;border-color:#1f9d63;color:#0a7a4b}
 body.nr #manual *,body.nr #manualText,body.nr #kbOpen,body.nr #status,body.nr #v-rec .stage>.ring,body.nr #hint,body.nr #sub,body.nr #live,body.nr #recActions,body.nr #manual,body.nr #notice,body.nr #upcoming .upHead{display:none!important}
 .rp{display:grid;justify-items:center;gap:10px;text-align:center;padding:8px 0}
 .rpring{position:relative;display:grid;place-items:center;width:168px;height:168px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c1) 55%,transparent) 0,transparent 70%)}
-.rpring::before{content:"";position:absolute;inset:10px;border-radius:50%;border:2px solid color-mix(in srgb,var(--c1) 80%,transparent);animation:rpp 2.4s ease-out infinite}
+.rpring::before{content:"";position:absolute;inset:10px;border-radius:50%;border:2px solid color-mix(in srgb,var(--c1) 80%,transparent);animation:rpp 2.4s ease-out infinite;pointer-events:none}.rpgo{position:relative;z-index:1}
 @keyframes rpp{from{transform:scale(.85);opacity:1}to{transform:scale(1.12);opacity:0}}
 .rpgo{width:128px;height:128px;border-radius:50%;border:0;background:linear-gradient(160deg,#2b2b2b,#050505);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 14px 34px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.15);transition:transform .15s}
 .rpgo:active{transform:scale(.94)}.rpgo svg{width:46px;height:46px;color:#e5484d}
@@ -1530,7 +1530,9 @@ try{const c=JSON.parse(localStorage.getItem(LK));if(c&&c.meetings)S=c}catch(e){}
 try{const old=JSON.parse(localStorage.getItem('appreunion.history.v1'))||[];
   if(old.length&&!S.meetings.length){S.meetings=old.map(m=>({id:String(m.id),titre:m.titre,lieu:'',date:m.date,projetId:'',motsCles:[],participants:[],status:'synthese',txt:m.txt,dur:m.dur,synthese:m.synthese,points:m.points||[],decisions:m.decisions||[],todo:m.todo||[]}))}
 }catch(e){}
-const cache=()=>{try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}};
+const cache=()=>{try{localStorage.setItem(LK,JSON.stringify({projects:S.projects.filter(x=>!x.hs),meetings:S.meetings.filter(x=>!x.hs)}))}catch(e){}};
+const mtg=id=>S.meetings.find(x=>x.id===id)||TEAM.extra.find(x=>x.id===id);
+const TEAM={projects:[],meetings:[],extra:[],notifs:[]}; // contenu des collègues : jamais enregistré chez moi
 let colP=null,colM=null,colA=null;
 const DEF_ACCT={id:'account',prenom:HUB.prenom||'',nom:HUB.nom||'',poste:HUB.poste||'',entreprise:HUB.hub||'',emails:HUB.email?[HUB.email]:[],tels:HUB.tel?[HUB.tel]:[],team:HUB.team||[]};
 let A=(()=>{try{return JSON.parse(localStorage.getItem(LK+'.acct'))||DEF_ACCT}catch(e){return DEF_ACCT}})();
@@ -1564,8 +1566,8 @@ async function connectDb(){
     if(!fromCache){
       // envoie en ligne ce qui n'existe que sur cet appareil
       const ip=new Set(rp.map(x=>x.id)),im=new Set(rm.map(x=>x.id));
-      S.projects.filter(x=>!ip.has(x.id)).forEach(x=>{rp.push(x);cp.doc(x.id).set(x).catch(()=>{})});
-      S.meetings.filter(x=>!im.has(x.id)).forEach(x=>{rm.push(x);cm.doc(x.id).set(x).catch(()=>{})});
+      S.projects.filter(x=>!x.hs&&!ip.has(x.id)).forEach(x=>{rp.push(x);cp.doc(x.id).set(x).catch(()=>{})});
+      S.meetings.filter(x=>!x.hs&&!im.has(x.id)).forEach(x=>{rm.push(x);cm.doc(x.id).set(x).catch(()=>{})});
       S={projects:rp,meetings:rm};cache();
       $('sync').textContent='Synchronisé';
     }
@@ -1603,14 +1605,14 @@ function quickId(){if(!proj(QUICK))put('projects',{id:QUICK,nom:'Écoute rapide'
 const pColor=id=>{const p=proj(id);return p?p.couleur:'#d0d0d0'};
 const openTodos=m=>(m.todo||[]).filter(t=>!t.done).length;
 const nextColor=()=>COLORS.find(c=>!S.projects.some(p=>p.couleur===c))||COLORS[S.projects.length%COLORS.length];
-const VIS={prive:{i:'🔒',l:'Privé'},public:{i:'🌐',l:'Public'}};
+const VIS={prive:{i:'🔒',l:'Privé'},public:{i:'🌐',l:'Équipe'}};
 const visOf=x=>x&&x.visibilite==='public'?'public':'prive';
 function visToggle(cur,onChange){
   let v=cur||'prive',lock=false;const w=h('div',{class:'vis',role:'radiogroup','aria-label':'Visibilité'});
   const draw=()=>{w.textContent='';['prive','public'].forEach(k=>{const b=h('button',{type:'button',role:'radio','aria-checked':String(v===k),class:v===k?'on':'',text:VIS[k].i+' '+VIS[k].l,onclick:()=>{if(v===k)return;v=k;draw();onChange&&onChange(v)}});if(k==='public'&&lock)b.disabled=true;w.append(b)})};
   draw();w.get=()=>v;w.set=x=>{v=x;draw()};w.lock=x=>{lock=x;if(x)v='prive';draw()};return w;
 }
-const visChip=(v,fem)=>h('span',{class:'chip',text:VIS[v].i+' '+(fem?(v==='public'?'Publique':'Privée'):VIS[v].l)});
+const visChip=(v,fem)=>h('span',{class:'chip',text:VIS[v].i+' '+(fem?(v==='public'?'Équipe':'Privée'):VIS[v].l)});
 function newProject(nom,couleur,vis,parentId){
   nom=(nom||'').trim();if(!nom)return null;
   const ex=S.projects.find(p=>(p.parentId||'')===(parentId||'')&&p.nom.toLowerCase()===nom.toLowerCase());if(ex)return ex;
@@ -1765,7 +1767,7 @@ let fVis=null;
 function syncVisLock(adopt){
   if(!fVis)return;const p=proj($('fProj').value);
   if(p&&visEff(p)==='prive'){fVis.lock(true);$('fVisHint').textContent='« '+pName(p.id)+' » est privé : ses réunions le sont aussi.'}
-  else{fVis.lock(false);if(adopt&&p)fVis.set(visEff(p));$('fVisHint').textContent='Public : visible par les collaborateurs de votre entreprise. Privé : visible par vous seul.'}
+  else{fVis.lock(false);if(adopt&&p)fVis.set(visEff(p));$('fVisHint').textContent='Équipe : visible par les membres de ce hub. Privé : visible par vous seul.'}
 }
 $('addPp').addEventListener('click',()=>ppRow().querySelector('input').focus());
 $('cForm').addEventListener('submit',e=>e.preventDefault());
@@ -2233,7 +2235,7 @@ function openEdit(){
   edSw=swatches(p.couleur);$('edtCol').textContent='';$('edtCol').append(edSw);
   edVt=visToggle(visOf(p));$('edtVis').textContent='';$('edtVis').append(edVt);
   if(par&&visOf(par)==='prive'){edVt.lock(true);$('edtVisHint').textContent='La salle « '+par.nom+' » est privée : ses projets le sont aussi.'}
-  else $('edtVisHint').textContent='Public : visible par les collaborateurs de votre entreprise. Privé : visible par vous seul.';
+  else $('edtVisHint').textContent='Équipe : visible par les membres de ce hub. Privé : visible par vous seul.';
   const b=$('edtDel');b.dataset.c='';b.textContent=esp?'Supprimer la salle':'Supprimer le projet';
   $('edtDelHint').textContent=esp?'Rien n\'est perdu : ses réunions passent dans « Sans salle » et ses projets deviennent des salles.':'Rien n\'est perdu : ses réunions remontent dans la salle « '+(par?par.nom:'')+' ».';
   $('edt').classList.remove('hide');$('edtName').focus();
@@ -2272,7 +2274,7 @@ function renderMeet(m){
   const ch=$('mChips');ch.textContent='';
   const sel=h('select',{'aria-label':'Projet',style:'width:auto;min-height:34px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--on1) 12%,transparent);color:var(--on1);border:0'});
   sel.append(h('option',{value:'',text:'Sans salle'}));S.projects.filter(isEsp).sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(e=>{sel.append(h('option',{value:e.id,text:e.nom}));kids(e.id).sort((a,b)=>a.nom.localeCompare(b.nom)).forEach(k=>sel.append(h('option',{value:k.id,text:'   › '+k.nom})))});sel.value=proj(m.projetId)?m.projetId:'';
-  sel.addEventListener('change',()=>{const n={...m,projetId:sel.value};put('meetings',n);curView=n;toast('Rangée dans « '+pName(sel.value)+' »')});
+  sel.addEventListener('change',()=>{const n={...(S.meetings.find(x=>x.id===m.id)||m),projetId:sel.value};put('meetings',n);curView=n;toast('Rangée dans « '+pName(sel.value)+' »')});
   ch.append(sel,visChip(visOf(m),true),...(m.motsCles||[]).map(k=>h('span',{class:'chip',text:'# '+k})));
   $('mSum').textContent=m.synthese||'';
   const draft=m.status!=='synthese';
@@ -2528,12 +2530,12 @@ function renderActs(){
   if(!list.length)box.append(h('p',{class:'sub',text:'Aucune action avec ces filtres.'}));
   list.forEach(a=>{const st=stOf(a.t);
     const cb=h('input',{type:'checkbox','aria-label':a.t.tache});cb.checked=!!a.t.done;
-    cb.addEventListener('change',()=>{const m=S.meetings.find(x=>x.id===a.m.id);if(!m)return;const n={...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:cb.checked,doneAt:cb.checked?new Date().toISOString():null}:t)};put('meetings',n);renderActs()});
+    cb.addEventListener('change',()=>{const m=mtg(a.m.id);if(!m)return;const n={...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:cb.checked,doneAt:cb.checked?new Date().toISOString():null}:t)};put('meetings',n);renderActs()});
     const meta=[a.t.responsable&&'👤 '+a.t.responsable,a.t.echeance&&'📅 '+a.t.echeance].filter(Boolean);
     box.append(h('div',{class:'act st-'+st+(a.t.done?' done':'')},cb,h('div',{},
       h('div',{class:'t'},a.t.tache),
       h('div',{class:'m'},h('span',{class:'stp',text:st==='valider'?'À valider':st==='fait'?'Fait':'À faire'}),...meta.map(x=>h('span',{text:x}))),
-      h('button',{type:'button',class:'src',text:'↳ '+(a.m.titre||'Réunion sans titre')+' · '+pName(a.m.projetId)+' · '+fr(a.m.date,{day:'numeric',month:'short'}),onclick:()=>openMeet(S.meetings.find(x=>x.id===a.m.id)||a.m)}))));
+      h('button',{type:'button',class:'src',text:'↳ '+(a.m.titre||'Réunion sans titre')+' · '+pName(a.m.projetId)+' · '+fr(a.m.date,{day:'numeric',month:'short'}),onclick:()=>openMeet(mtg(a.m.id)||a.m)}))));
   });
 }
 $('fSt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;actF={...actF,st:b.dataset.v};renderActs()});
@@ -2855,12 +2857,12 @@ function tasksBlock(acts,onChange){
   if(!acts.length){box.append(h('p',{class:'sub',text:'Aucune tâche pour l\'instant.'}));return box}
   acts.sort((x,y)=>(!!x.t.done)-(!!y.t.done)||new Date(y.m.date)-new Date(x.m.date)).forEach(a=>{
     const st=stOf(a.t),cb=h('input',{type:'checkbox','aria-label':a.t.tache});cb.checked=!!a.t.done;
-    cb.addEventListener('change',()=>{const m=S.meetings.find(x=>x.id===a.m.id);if(!m)return;put('meetings',{...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:cb.checked,doneAt:cb.checked?new Date().toISOString():null}:t)});onChange()});
+    cb.addEventListener('change',()=>{const m=mtg(a.m.id);if(!m)return;put('meetings',{...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:cb.checked,doneAt:cb.checked?new Date().toISOString():null}:t)});onChange()});
     const meta=[a.t.responsable&&'👤 '+a.t.responsable,a.t.echeance&&'📅 '+a.t.echeance].filter(Boolean);
     box.append(h('div',{class:'act st-'+st+(a.t.done?' done':'')},cb,h('div',{},
       h('div',{class:'t'},a.t.tache),
       h('div',{class:'m'},h('span',{class:'stp',text:st==='valider'?'À valider':st==='fait'?'Fait':'À faire'}),...meta.map(x=>h('span',{text:x}))),
-      h('button',{type:'button',class:'src',text:'↳ '+(a.m.titre||'Réunion sans titre')+' · '+fr(a.m.date,{day:'numeric',month:'short'}),onclick:()=>openMeet(S.meetings.find(x=>x.id===a.m.id)||a.m)}))));
+      h('button',{type:'button',class:'src',text:'↳ '+(a.m.titre||'Réunion sans titre')+' · '+fr(a.m.date,{day:'numeric',month:'short'}),onclick:()=>openMeet(mtg(a.m.id)||a.m)}))));
   });
   return box;
 }
@@ -3776,7 +3778,7 @@ IC.swap=I('<path d="M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/>');
 }
 /* icônes Privé / Public : on remplace les emojis par des pictos dessinés */
 const VI={'🔒':['lock','Privé','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3.2" fill="currentColor" fill-opacity=".18"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>'],
-  '🌐':['pub','Public','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 6.5a3 3 0 0 1 0 5.6M17.5 14.2A5.5 5.5 0 0 1 20.5 19"/></svg>']};
+  '🌐':['pub','Équipe','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 6.5a3 3 0 0 1 0 5.6M17.5 14.2A5.5 5.5 0 0 1 20.5 19"/></svg>']};
 function swapVis(root){
   const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>/[🔒🌐]/u.test(n.nodeValue)&&!n.parentNode.closest('option,select,textarea,title,script,style,.hswp')?1:3});
   const list=[];while(tw.nextNode())list.push(tw.currentNode);
@@ -3904,6 +3906,7 @@ const recSecs=()=>Math.floor((R.acc+(R.on&&!R.paused?Date.now()-R.t0:0))/1000);
 const hms=x=>{const hh=Math.floor(x/3600),mm=Math.floor(x%3600/60),ss=x%60;return(hh?hh+':':'')+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')};
 function drawRP(){
   rp.textContent='';
+  if(R.traite){rp.append(h('strong',{class:'rplab',text:'Transcription en cours…'}),h('small',{class:'rpsub',text:'Gardez l\'appli ouverte. Le son est déjà en sécurité sur ce téléphone.'}));return}
   if(!R.on){
     const b=h('button',{type:'button',class:'rpgo','aria-label':'Déclencher l\'enregistrement',onclick:recStart});
     b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>';
@@ -3913,47 +3916,156 @@ function drawRP(){
   const tm=h('div',{class:'rptime','aria-live':'off',text:hms(recSecs())});
   const pb=h('button',{type:'button',class:'rpctl','aria-label':R.paused?'Reprendre':'Mettre en pause',onclick:recPause});
   pb.innerHTML=R.paused?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.5"/><rect x="13.5" y="5" width="4" height="14" rx="1.5"/></svg>';
-  rp.append(h('div',{class:'rpst'+(R.paused?' p':'')},h('span',{class:'dot'}),h('span',{text:R.paused?'En pause':'Enregistrement en cours'})),tm,
-    h('small',{class:'rpsub',text:'Temps écoulé de la réunion'}),
+  rp.append(h('div',{class:'rpst'+(R.paused?' p':'')},h('span',{class:'dot'}),h('span',{text:R.paused?(R.auto?'En pause : micro coupé (appel ou écran verrouillé)':'En pause'):'Enregistrement en cours'})),tm,
+    h('small',{class:'rpsub',text:R.paused&&R.auto?'L\'enregistrement reprend tout seul dès que le micro est libre.':'Gardez l\'écran allumé : le verrouillage peut couper le micro.'}),
     h('div',{class:'rpbtns'},pb,h('button',{type:'button',class:'btn solid rpend',text:'Terminer et synthétiser',onclick:recFinish})),
+    h('button',{type:'button',class:'btn sm',text:'🌙 Écran noir',onclick:ecranNoir}),
     h('button',{type:'button',class:'lnk rpcancel',text:'Annuler l\'enregistrement',onclick:recCancel}));
   clearInterval(R.tick);R.tick=setInterval(()=>{tm.textContent=hms(recSecs())},500);
 }
+/* Le son est écrit sur le téléphone toutes les 4 secondes (IndexedDB) et découpé en morceaux de 5 minutes au plus :
+   une appli fermée, un appel ou une panne de réseau ne font plus perdre la réunion. */
+const REC_MS=5*60e3,REC_MAX=3e6;
+const recDb=(()=>{let p=null;const open=()=>p||(p=new Promise((ok,ko)=>{const q=indexedDB.open('hub-rec',1);
+    q.onupgradeneeded=()=>{q.result.createObjectStore('sess',{keyPath:'id'});q.result.createObjectStore('son',{keyPath:['sid','seg','n']})};
+    q.onsuccess=()=>ok(q.result);q.onerror=()=>{p=null;ko(q.error)}}));
+  const tx=async(st,mode,fn)=>{const db=await open();return new Promise((ok,ko)=>{const t=db.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error)})};
+  const plage=sid=>IDBKeyRange.bound([sid],[sid,[]]);
+  return{put:(st,v)=>tx(st,'readwrite',s=>s.put(v)),get:id=>tx('sess','readonly',s=>s.get(id)),all:()=>tx('sess','readonly',s=>s.getAll()),
+    son:sid=>tx('son','readonly',s=>s.getAll(plage(sid))),
+    del:async sid=>{await tx('son','readwrite',s=>s.delete(plage(sid)));await tx('sess','readwrite',s=>s.delete(sid))}}})();
+let recWrite=Promise.resolve();
+const recSave=extra=>{if(!R.sid)return;const s={id:R.sid,lk:LK,debut:R.debut,dur:recSecs(),txt:R.txt.join(' '),curId:curId||null,vu:Date.now(),trous:R.trous,...extra};recWrite=recWrite.then(()=>recDb.put('sess',s)).catch(()=>{R.noDb=true});return recWrite};
+function recSegment(){ // un nouveau morceau = un fichier audio complet, transcriptible seul
+  const seg=++R.seg;let n=0,size=0;const t=Date.now();let mr;
+  try{mr=new MediaRecorder(R.stream,{audioBitsPerSecond:32000})}catch(e){mr=new MediaRecorder(R.stream)}
+  R.mr=mr;R.mime=mr.mimeType||'audio/webm';
+  mr.ondataavailable=e=>{if(!e.data||!e.data.size)return;R.last=Date.now();size+=e.data.size;
+    const row={sid:R.sid,seg,n:n++,type:R.mime,son:e.data};R.mem.push(row);
+    const w=recDb.put('son',row).then(()=>{R.mem=R.mem.filter(x=>x!==row)}).catch(()=>{R.noDb=true});R.pend.push(w);
+    if(R.on&&!R.paused&&R.mr===mr&&(size>REC_MAX||Date.now()-t>REC_MS)){recSegment();try{mr.stop()}catch(x){}}
+    if(R.on)recSave({mime:R.mime})};
+  mr.onerror=()=>recCut('micro');
+  mr.start(4000);
+}
+async function recMic(){
+  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  R.stream=st;const tr=st.getAudioTracks()[0];
+  tr.addEventListener('mute',()=>recCut('micro'));tr.addEventListener('unmute',()=>recBack());tr.addEventListener('ended',()=>{R.dead=true;recCut('micro')});
+}
+/* le téléphone a repris le micro (appel, écran verrouillé…) : pause automatique, puis reprise dès qu'il le rend */
+function recCut(){
+  if(!R.on||R.paused||R.stopping)return;R.auto=true;R.coupe=Date.now();R.acc+=Date.now()-R.t0;R.paused=true;
+  try{R.mr&&R.mr.state==='recording'&&R.mr.pause()}catch(e){}if(dict)dict.stop().catch(()=>{});
+  recSave({mime:R.mime});drawRP();
+}
+async function recBack(){
+  if(!R.on||!R.paused||!R.auto||R.busy)return;R.busy=true;
+  try{
+    const tr=R.stream&&R.stream.getAudioTracks()[0];
+    if(R.dead||!tr||tr.readyState==='ended'){if(document.hidden)return;const old=R.mr;try{old&&old.state!=='inactive'&&old.stop()}catch(e){}await recMic();R.dead=false;if(!R.on){R.stream.getTracks().forEach(t=>t.stop());return}recSegment()}
+    else if(tr.muted)return;
+    else if(R.mr&&R.mr.state==='paused')R.mr.resume();
+    else if(!R.mr||R.mr.state==='inactive')recSegment();
+    const s=Math.round((Date.now()-R.coupe)/1000);R.trous.push({a:Math.floor(R.acc/1000),s});
+    R.auto=false;R.paused=false;R.t0=R.last=Date.now();if(dict)dict.start().catch(()=>{});recSave({mime:R.mime});drawRP();toast('Enregistrement repris après '+(s<60?s+' s':Math.round(s/60)+' min')+' de coupure');
+  }catch(e){}finally{R.busy=false}
+}
+function recWake(){try{if(R.on&&!document.hidden&&navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{if(!R.on){l.release();return}R.wl=l}).catch(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{
+  if(!R.on||HUB.demo)return;recSave({mime:R.mime});if(document.hidden)return;recWake();
+  // au retour : si le son n'arrivait plus pendant l'absence, on ne fait pas semblant d'avoir enregistré
+  if(!R.paused&&Date.now()-R.last>12e3){const perdu=Date.now()-R.last;R.acc-=perdu;recCut();R.coupe=Date.now()-perdu}
+  setTimeout(recBack,300);
+});
+setInterval(()=>{if(!R.on||HUB.demo)return;if(R.paused&&R.auto)recBack();
+  else if(!R.paused&&!document.hidden&&Date.now()-R.last>15e3){const perdu=Date.now()-R.last;R.acc-=perdu;recCut();R.coupe=Date.now()-perdu}},3000);
+addEventListener('beforeunload',e=>{if(R.on&&!HUB.demo){recSave({mime:R.mime});e.preventDefault();e.returnValue=''}});
 async function recStart(){
-  if(R.on)return;
-  showWhere();R.txt=[];R.chunks=[];R.acc=0;
-  if(!HUB.demo){
-    try{R.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});R.mr=new MediaRecorder(R.stream);R.mr.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};R.mr.start(1000)}
-    catch(e){toast('Autorisez le micro pour enregistrer');$('recWhere').classList.add('hide');return}
-    if(dict){try{await dict.start()}catch(e){}}
-  }
-  R.on=true;R.paused=false;R.t0=Date.now();t0=R.t0;document.body.classList.add('rec');try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>R.wl=l).catch(()=>{})}catch(e){}
-  drawRP();
+  if(R.on||R.starting)return;R.starting=true;
+  try{
+    showWhere();Object.assign(R,{txt:[],mem:[],pend:[],acc:0,seg:0,trous:[],auto:false,dead:false,stopping:false,noDb:false,sid:uid(),debut:new Date().toISOString()});
+    if(!HUB.demo){
+      try{await recMic()}catch(e){toast('Autorisez le micro pour enregistrer');$('recWhere').classList.add('hide');return}
+      try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+    }
+    R.on=true;R.paused=false;R.t0=R.last=Date.now();t0=R.t0;
+    if(!HUB.demo){recSegment();recSave({mime:R.mime});if(dict){try{await dict.start()}catch(e){}}}
+    document.body.classList.add('rec');recWake();drawRP();
+  }finally{R.starting=false}
 }
 function recPause(){
   if(!R.on)return;
-  if(R.paused){R.paused=false;R.t0=Date.now();try{R.mr&&R.mr.resume()}catch(e){}if(dict)dict.start().catch(()=>{})}
-  else{R.acc+=Date.now()-R.t0;R.paused=true;try{R.mr&&R.mr.pause()}catch(e){}if(dict)dict.stop().catch(()=>{})}
+  if(R.paused){if(R.auto){recBack();return}R.paused=false;R.t0=R.last=Date.now();try{R.mr&&R.mr.resume()}catch(e){}if(dict)dict.start().catch(()=>{})}
+  else{R.acc+=Date.now()-R.t0;R.paused=true;R.auto=false;try{R.mr&&R.mr.pause()}catch(e){}if(dict)dict.stop().catch(()=>{})}
   drawRP();
 }
-function recStop(){
-  if(!R.paused)R.acc+=Date.now()-R.t0;R.on=false;clearInterval(R.tick);document.body.classList.remove('rec');
-  try{R.mr&&R.mr.state!=='inactive'&&R.mr.stop()}catch(e){}try{R.stream&&R.stream.getTracks().forEach(t=>t.stop())}catch(e){}if(dict)dict.stop().catch(()=>{});try{R.wl&&R.wl.release()}catch(e){}
-  return Math.floor(R.acc/1000);
+async function recStop(){
+  if(!R.paused)R.acc+=Date.now()-R.t0;R.stopping=true;R.on=false;clearInterval(R.tick);document.body.classList.remove('rec');document.querySelector('.noir')?.remove();
+  const mr=R.mr;if(mr&&mr.state!=='inactive')await new Promise(ok=>{mr.addEventListener('stop',ok,{once:true});setTimeout(ok,3000);try{mr.stop()}catch(e){ok()}});
+  try{R.stream&&R.stream.getTracks().forEach(t=>t.stop())}catch(e){}if(dict)dict.stop().catch(()=>{});try{R.wl&&R.wl.release()}catch(e){}
+  await Promise.all(R.pend);R.pend=[];return Math.floor(R.acc/1000);
 }
-function recCancel(){recStop();R.chunks=[];R.txt=[];$('recWhere').classList.add('hide');drawRP();toast('Enregistrement annulé')}
+async function recCancel(){
+  if(!R.on)return;
+  popup('Annuler l\'enregistrement ?',h('p',{text:'Le son de cette réunion sera effacé.'}),async()=>{const sid=R.sid;await recStop();await recWrite;R.mem=[];R.txt=[];try{await recDb.del(sid)}catch(e){}$('recWhere').classList.add('hide');drawRP();toast('Enregistrement annulé')},'Effacer');
+}
 async function recFinish(){
-  const dur=recStop();drawRP();
+  if(!R.on)return;const dur=await recStop();drawRP();
   if(HUB.demo){summarize(DEMO_CALL,Math.max(dur,60));return}
-  const txt=R.txt.join(' ').trim();
-  if(txt.split(/\s+/).length>=8){summarize(txt,dur);return}
-  await new Promise(r=>setTimeout(r,300));
-  const blob=new Blob(R.chunks,{type:(R.mr&&R.mr.mimeType)||'audio/webm'});
-  if(blob.size<2000){toast('Pas assez de son enregistré');return}
-  toast('Transcription de l\'enregistrement…');
-  try{const r=await fetch('/api/transcribe',{method:'POST',headers:{'content-type':blob.type},body:blob});const j=await r.json();
-    if(!r.ok||!j.text)throw new Error(j.error||'transcription');summarize(j.text,dur)}
-  catch(e){toast('La transcription audio n\'est pas encore branchée sur le serveur')}
+  const s={id:R.sid,lk:LK,debut:R.debut,dur,txt:R.txt.join(' ').trim(),curId:curId||null,mime:R.mime,trous:R.trous,vu:Date.now(),fini:true};
+  await recWrite;try{await recDb.put('sess',s)}catch(e){}
+  await recTraite(s,R.mem);
+}
+/* transcrire puis résumer ; le son n'est effacé qu'une fois la synthèse enregistrée */
+async function recTraite(s,mem){
+  if(R.traite)return;R.traite=true;drawRP();
+  try{
+    let rows=mem||[];try{const d=await recDb.son(s.id);rows=[...d,...rows.filter(x=>!d.some(y=>y.seg===x.seg&&y.n===x.n))]}catch(e){}
+    rows.sort((a,b)=>a.seg-b.seg||a.n-b.n);
+    const segs=[...new Set(rows.map(x=>x.seg))].map(k=>{const l=rows.filter(x=>x.seg===k);return new Blob(l.map(x=>x.son),{type:l[0].type})}).filter(b=>b.size>1000);
+    const mots=t=>t.split(/\s+/).filter(Boolean).length;
+    // la dictée en direct ne sert que si elle a suivi toute la réunion (60 mots par minute au moins, sans coupure)
+    let txt=s.txt||'';const complet=!(s.trous||[]).length&&mots(txt)>=Math.max(8,(s.dur||0)/60*60);
+    if(!complet&&segs.length){
+      s.parts=s.parts||[];let err='';
+      for(let i=0;i<segs.length;i++){if(s.parts[i]!=null)continue;
+        $('hint')&&($('hint').textContent='');toast('Transcription '+(i+1)+' sur '+segs.length+'…');
+        for(let k=0;k<3;k++){err='';
+          try{const r=await fetch('/api/transcribe',{method:'POST',headers:{'content-type':segs[i].type},body:segs[i]});const j=await r.json().catch(()=>({}));
+            if(r.ok){s.parts[i]=j.text||'';break}err=j.error||'Transcription impossible';if([400,401,413,501].includes(r.status))break}
+          catch(e){err='Pas de réseau'}
+          await new Promise(ok=>setTimeout(ok,1500*(k+1)))}
+        if(err)break;try{await recDb.put('sess',s)}catch(e){}}
+      const tr=s.parts.filter(Boolean).join(' ').trim();
+      if(!err){if(mots(tr)>=mots(txt)*.8||!txt)txt=tr}
+      else if(mots(txt)<8){toast(err+'. Le son est gardé sur ce téléphone : touchez « Réessayer ».');return}
+      else toast('Synthèse faite avec la dictée en direct : elle peut être incomplète. Le son est gardé.'),s.garde=true;
+    }
+    if(mots(txt)<4){toast('Aucune parole reconnue. Le son est gardé sur ce téléphone.');return}
+    if(s.curId&&mtg(s.curId)&&!mtg(s.curId).hs)curId=s.curId;t0=+new Date(s.debut)||t0;$('manualText').value=txt;
+    await summarize(txt,s.dur);
+    if(view==='meet'){if(s.garde){s.fait=true;try{await recDb.put('sess',s)}catch(e){}}else try{await recDb.del(s.id)}catch(e){}}
+  }finally{R.traite=false;drawRP();recListe()}
+}
+/* réunions enregistrées mais pas encore résumées : on les retrouve en rouvrant l'appli */
+async function recListe(){
+  if(HUB.demo)return;let L=[];try{L=(await recDb.all()).filter(s=>s.lk===LK&&!(R.on&&s.id===R.sid)&&(s.fini||Date.now()-s.vu>20e3))}catch(e){return}
+  document.getElementById('recGardes')?.remove();if(!L.length||R.on)return;
+  const box=h('div',{id:'recGardes',class:'rgs'},...L.sort((a,b)=>b.vu-a.vu).map(s=>h('div',{class:'rg'},
+    h('strong',{text:s.fait?'Son conservé':'Enregistrement à terminer'}),h('small',{text:fr(s.debut,{weekday:'long',day:'numeric',month:'long'})+' · '+frT(s.debut)+' · '+hms(Math.max(0,s.dur||0))}),
+    h('div',{class:'row',style:'gap:8px'},h('button',{type:'button',class:'btn sm solid',text:s.fait?'Refaire la synthèse':'Réessayer la synthèse',onclick:()=>{const x={...s,txt:s.fait?'':s.txt,garde:false};recTraite(x)}}),
+      h('button',{type:'button',class:'btn sm',text:'Garder le son',onclick:async()=>{const d=await recDb.son(s.id),k=[...new Set(d.map(x=>x.seg))];k.forEach((g,i)=>setTimeout(()=>{const l=d.filter(x=>x.seg===g).sort((a,b)=>a.n-b.n),a=h('a',{href:URL.createObjectURL(new Blob(l.map(x=>x.son),{type:l[0].type})),download:'reunion-'+s.debut.slice(0,10)+'-'+(i+1)+(/mp4/.test(l[0].type)?'.m4a':'.webm')});document.body.append(a);a.click();a.remove()},i*600))}}),
+      h('button',{type:'button',class:'btn sm',text:'Supprimer',onclick:()=>popup('Supprimer cet enregistrement ?',h('p',{text:'Le son sera effacé de ce téléphone.'}),async()=>{await recDb.del(s.id);recListe()},'Supprimer')})))));
+  $('upcoming').before(box);
+}
+setTimeout(recListe,1500);
+/* écran noir : l'écran reste allumé (donc le micro aussi) sans gêner ni éclairer la table */
+function ecranNoir(){
+  document.querySelector('.noir')?.remove();const t=h('span',{text:''});
+  const w=h('button',{type:'button',class:'noir','aria-label':'Rallumer l\'écran'},t,h('small',{text:'Enregistrement en cours · touchez deux fois pour rallumer'}));
+  const iv=setInterval(()=>{if(!w.isConnected){clearInterval(iv);return}t.textContent=(R.paused?'❚❚ ':'● ')+hms(recSecs())},1000);
+  let last=0;w.addEventListener('click',()=>{if(Date.now()-last<600)w.remove();last=Date.now()});document.body.append(w);
 }
 if(typeof dict!=='undefined'&&dict&&dict.onFinal)dict.onFinal(v=>{if(R.on&&!R.paused&&v&&v.text)R.txt.push(v.text)});
 else{const iv=setInterval(()=>{if(dict&&dict.onFinal){dict.onFinal(v=>{if(R.on&&!R.paused&&v&&v.text)R.txt.push(v.text)});clearInterval(iv)}},500);setTimeout(()=>clearInterval(iv),15000)}
@@ -3963,7 +4075,7 @@ drawRP();
 /* ===================== En haut : le prochain rendez-vous ===================== */
 renderUpcoming=function(){
   const box=$('upcoming');box.textContent='';const now=Date.now();
-  const mine=S.meetings.filter(m=>m.status!=='synthese'&&m.status!=='cancelled'&&m.status!=='appel'&&m.date&&+new Date(m.date)>now-18e5).map(m=>({k:'m',start:m.date,titre:m.titre||'Réunion sans titre',lieu:m.lieu,n:(m.participants||[]).length,m}));
+  const mine=S.meetings.filter(m=>!m.hs&&m.status!=='synthese'&&m.status!=='cancelled'&&m.status!=='appel'&&m.date&&+new Date(m.date)>now-18e5).map(m=>({k:'m',start:m.date,titre:m.titre||'Réunion sans titre',lieu:m.lieu,n:(m.participants||[]).length,m}));
   const linked=new Set(S.meetings.map(m=>m.gcalId).filter(Boolean));
   const cal=(typeof calEvents!=='undefined'?calEvents:[]).filter(e=>!linked.has(e.id)&&+new Date(e.start.dateTime)>now-36e5).map(e=>({k:'e',start:e.start.dateTime,titre:e.summary||'(sans titre)',lieu:e.location,n:(e.attendees||[]).length,e}));
   const ext=extEvents().filter(x=>+x.d>now-36e5).map(x=>({k:'x',start:x.m.date,titre:x.m.titre,lieu:x.m.lieu,n:0,src:x.ext}));
@@ -4332,7 +4444,7 @@ function drawMeetTodo(){
   });
   box.append(ul);
   // ajout manuel
-  const ppl=[...new Set([fullName(A),...(m.participants||[]).map(p=>[p.prenom,p.nom].filter(Boolean).join(' ')),...(A.team||[]).map(fullName)].filter(Boolean))];
+  const ppl=[...new Set([fullName(A),...(HUB.team||[]).map(fullName),...(m.participants||[]).map(p=>[p.prenom,p.nom].filter(Boolean).join(' ')),...(A.team||[]).map(fullName)].filter(Boolean))];
   const ti=h('input',{placeholder:'Nouvelle tâche…','aria-label':'Nouvelle tâche'});
   const ty=h('select',{'aria-label':'Type'},h('option',{value:'faire',text:'À faire'}),h('option',{value:'valider',text:'À valider'}));
   const rs=h('select',{'aria-label':'Responsable'},h('option',{value:'',text:'Responsable'}),...ppl.map(p=>h('option',{value:p,text:p})));
@@ -4524,7 +4636,7 @@ function renderParams(){
 }
 function legalSheet(k){const L=LEGAL[k];const b=h('div',{class:'legal'},h('div',{class:'draftnote',text:'Projet de texte : à faire relire par un juriste avant la mise en ligne.'}),h('span',{class:'maj',text:'Mise à jour : '+L.maj}),...L.sections.flatMap(([t,x])=>[h('h4',{text:t}),h('p',{text:x})]));popup(L.titre,b,()=>{},'Fermer')}
 function exportAll(){
-  const data={exporte:new Date().toISOString(),hub:HUB.hub,compte:A,salles_et_projets:S.projects,reunions:S.meetings,contacts:Object.values(CT||{}),appels:Object.values(CL||{}),mails:MAILS};
+  const data={exporte:new Date().toISOString(),hub:HUB.hub,compte:A,salles_et_projets:S.projects.filter(x=>!x.hs),reunions:S.meetings.filter(x=>!x.hs),contacts:Object.values(CT||{}),appels:Object.values(CL||{}),mails:MAILS};
   const a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),download:'mes-donnees-hub-universe-'+new Date().toISOString().slice(0,10)+'.json'});document.body.append(a);a.click();a.remove();toast('Vos données sont téléchargées');
 }
 /* Paramètres dans le menu, à côté de Mes hubs */
@@ -4938,7 +5050,7 @@ function echDate(t,m){ // échéance écrite librement → date
 }
 function dayTasks(day){
   const today=new Date(),isToday=sameDay(day,today),out=[];
-  S.meetings.forEach(m=>(m.todo||[]).forEach((t,i)=>{if(t.done)return;const d=echDate(t,m);if(!d)return;
+  [...S.meetings,...TEAM.extra].forEach(m=>(m.todo||[]).forEach((t,i)=>{if(t.done||(m.hs&&t.respId!==HUB.uid))return;const d=echDate(t,m);if(!d)return;
     if(sameDay(d,day))out.push({m,t,i,d,late:false});else if(isToday&&d<new Date(today.getFullYear(),today.getMonth(),today.getDate()))out.push({m,t,i,d,late:true})}));
   return out.sort((a,b)=>a.late===b.late?a.d-b.d:a.late?-1:1);
 }
@@ -4974,7 +5086,7 @@ renderAgenda=function(){
   if(agMode==='jour'||T.length){
     list.append(h('h3',{class:'agth',text:'✓ Tâches à faire'+(T.length?' · '+T.length:'')}));
     if(!T.length)list.append(h('p',{class:'sub',text:'Aucune tâche prévue ce jour-là.'}));
-    T.forEach(a=>{const cb=h('input',{type:'checkbox','aria-label':'Tâche faite'});cb.addEventListener('change',()=>{const m=S.meetings.find(x=>x.id===a.m.id);if(!m)return;put('meetings',{...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:true,doneAt:new Date().toISOString()}:t)});toast('Tâche faite');renderAgenda()});
+    T.forEach(a=>{const cb=h('input',{type:'checkbox','aria-label':'Tâche faite'});cb.addEventListener('change',()=>{const m=mtg(a.m.id);if(!m)return;put('meetings',{...m,todo:m.todo.map((t,j)=>j===a.i?{...t,done:true,doneAt:new Date().toISOString()}:t)});toast('Tâche faite');renderAgenda()});
       list.append(h('label',{class:'agtk'+(a.late?' late':'')},cb,h('span',{class:'t'},h('strong',{text:a.t.tache}),h('small',{text:[a.late?'En retard · prévue '+fr(a.d,{day:'numeric',month:'short'}):'',a.t.responsable,pName(a.m.projetId)].filter(Boolean).join(' · ')}))))});
   }
   loadIcal();
@@ -5354,7 +5466,7 @@ function archivesView(){
    ===================================================================================== */
 const isoOfEch=t=>{const m=(t.echeance||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''};
 function editTaskSheet(mid,i,after){
-  const m=S.meetings.find(x=>x.id===mid);if(!m||!m.todo||!m.todo[i])return;const t=m.todo[i];
+  const m=mtg(mid);if(!m||!m.todo||!m.todo[i])return;if(m.hs){toast('Tâche créée par '+m.hs.from+' : vous pouvez la cocher quand elle est faite');return}const t=m.todo[i];
   const tx=h('textarea',{rows:2,text:t.tache});tx.value=t.tache||'';
   const L=peopleNames();const rs=h('select',{},h('option',{value:'',text:'Personne'}),...L.map(n=>h('option',{value:n,text:n})),...(t.responsable&&!L.includes(t.responsable)?[h('option',{value:t.responsable,text:t.responsable})]:[]));rs.value=t.responsable||'';
   const dt=h('input',{type:'date',value:isoOfEch(t)});
@@ -5428,6 +5540,160 @@ const VIEW_APP={mail:'mail',calls:'appels',chat:'msg',kpi:'kpi'};
     if(t==='Télécharger toutes mes données'&&!appOn('msg')){const s=r.querySelector('small');if(s)s.textContent='Un fichier avec réunions, tâches et contacts'}});
   v.querySelectorAll('.pgrp').forEach(g=>{if(g.querySelector('h3').textContent==='Stockage')g.remove()});
 }}
+
+/* =====================================================================================
+   SALLES PARTAGÉES : ce que l'équipe met en « Équipe », les tâches qu'on me confie, les notifications.
+   Le contenu d'un collègue reste chez lui (obj.hs = {owner, from}) : ici on le lit et on coche ses tâches.
+   ===================================================================================== */
+const hsUrl='/api/hub/'+HUB.org+'/equipe';
+function teamSet(d){
+  const mk=x=>({...x.data,hs:{owner:x.owner,from:x.from}});
+  TEAM.projects=(d.projects||[]).map(mk);
+  TEAM.meetings=(d.meetings||[]).map(x=>({participants:[],motsCles:[],todo:[],...mk(x)}));
+  const by={};(d.tasks||[]).forEach(t=>{const k=t.owner+':'+t.mid;(by[k]=by[k]||{id:'hs:'+k,hs:{owner:t.owner,from:t.from,mid:t.mid,only:true},titre:t.titre||'Réunion',date:t.date||new Date().toISOString(),projetId:'',status:'synthese',visibilite:'prive',participants:[],motsCles:[],todo:[]}).todo.push(t.todo)});
+  TEAM.extra=Object.values(by);TEAM.notifs=d.notifs||[];teamMerge();
+}
+function teamMerge(){
+  for(const k of ['projects','meetings']){const moi=S[k].filter(x=>!x.hs),ids=new Set(moi.map(x=>x.id));S[k]=[...moi,...TEAM[k].filter(x=>!ids.has(x.id))]}
+}
+{const _rf=refresh;refresh=function(){teamMerge();_rf()}}
+{const _aa=allActs;allActs=function(){const out=_aa();TEAM.extra.forEach(m=>m.todo.forEach((t,i)=>out.push({m,t,i})));return out}}
+{const _ev=evs;const moi=m=>(m.participants||[]).some(p=>normN(fullName(p))===normN(fullName(A))||(p.email&&(A.emails||[]).includes(p.email)));evs=()=>_ev().filter(e=>!e.m.hs||moi(e.m))}
+{const _om=openMeet;openMeet=function(m){if(m&&m.hs&&m.hs.only){toast('Réunion privée de '+m.hs.from+' : seule votre tâche vous est partagée');return}_om(m)}}
+const isoJour=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const membreDe=n=>{const k=normN(n||'');return k?(HUB.team||[]).find(t=>normN(fullName(t))===k):null};
+const teamPost=b=>HUB.demo?Promise.resolve():fetch(hsUrl,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(r=>{if(!r.ok)throw 0});
+{const _put=put;put=function(kind,obj){
+  if(obj.hs){
+    if(kind!=='meetings')return;const cur=mtg(obj.id);if(!cur)return;let autre=false;
+    const todo=(cur.todo||[]).map((t,i)=>{const n=(obj.todo||[])[i];if(!n||n.tid!==t.tid){autre=true;return t}
+      if(!!n.done===!!t.done){if(JSON.stringify(n)!==JSON.stringify(t))autre=true;return t}
+      teamPost({action:'tache',owner:cur.hs.owner,mid:cur.hs.mid||cur.id,tid:t.tid,done:!!n.done}).then(()=>{if(n.done)toast(cur.hs.from+' est prévenu')}).catch(()=>{toast('Pas enregistré : réessayez avec du réseau');teamLoad()});
+      return {...t,done:!!n.done,doneAt:n.done?new Date().toISOString():null}});
+    if(autre||(obj.todo||[]).length!==todo.length)toast('Seul '+cur.hs.from+' peut modifier cette réunion');
+    const nx={...cur,todo};for(const L of [S.meetings,TEAM.meetings,TEAM.extra]){const i=L.findIndex(x=>x.id===cur.id&&x.hs);if(i>-1)L[i]=nx}
+    if(curView&&curView.id===cur.id)setTimeout(()=>{curView=nx;if(view==='meet')renderMeet(nx)},0);
+    return;
+  }
+  if(kind==='meetings'){
+    const old=S.meetings.find(x=>x.id===obj.id),avant=new Map(((old&&old.todo)||[]).map(t=>[t.tid,t.responsable]));const vus=new Set(),noms=new Set();
+    if(Array.isArray(obj.todo))obj={...obj,todo:obj.todo.map(t=>{const tid=t.tid&&!vus.has(t.tid)?t.tid:uid();vus.add(tid);const d=echDate(t,obj),m=membreDe(t.responsable);
+      if(m&&!t.done&&avant.get(tid)!==t.responsable)noms.add(m.prenom||fullName(m));const n={...t,tid};if(d&&!isNaN(d))n.due=isoJour(d);else delete n.due;return n})};
+    if(!old&&!obj.visibilite&&obj.projetId)obj={...obj,visibilite:visEff(proj(obj.projetId))};
+    if(noms.size&&!HUB.demo)setTimeout(()=>toast([...noms].join(', ')+(noms.size>1?' seront prévenus':' sera prévenu')),900);
+  }
+  return _put(kind,obj)}}
+{const _del=del;del=function(kind,id){const x=S[kind].find(y=>y.id===id);if(x&&x.hs){toast('Seul '+x.hs.from+' peut supprimer ce contenu');return}_del(kind,id)}}
+/* salle ou projet d'un collègue : on lit, on n'édite pas ; on peut y ranger ses propres réunions */
+{const _rp=renderProj;renderProj=function(){_rp();const p=proj(curProj);$('v-proj').classList.toggle('hsro',!!(p&&p.hs));document.getElementById('pHs')?.remove();
+  if(p&&(p.hs||visEff(p)==='public'))$('pStats').after(h('p',{id:'pHs',class:'pshr',text:p.hs?'👥 Salle de '+p.hs.from+', partagée avec l\'équipe':'👥 Visible par les membres du hub'}))}}
+{const _rm=renderMeet;renderMeet=function(m){_rm(m);$('v-meet').classList.toggle('hsro',!!m.hs);const ch=$('mChips'),sel=ch.querySelector('select');
+  if(m.hs){if(sel)sel.disabled=true;ch.append(h('span',{class:'chip',text:'👥 De '+m.hs.from}));return}
+  const v=[...ch.querySelectorAll('.chip')].find(x=>/Privée|Équipe/.test(x.textContent)||x.querySelector('[class*=pub],[class*=priv]'));if(!v||m.shared)return;
+  const b=h('button',{type:'button',class:'chip',id:'mVis',text:visOf(m)==='public'?'👥 Visible par l\'équipe':'🔒 Privée',onclick:()=>{
+    const on=visOf(m)!=='public';if(on&&visEff(proj(m.projetId))!=='public'){toast(proj(m.projetId)?'La salle est privée : passez-la d\'abord en « Équipe »':'Rangez d\'abord la réunion dans une salle « Équipe »');return}
+    const n={...(S.meetings.find(x=>x.id===m.id)||m),visibilite:on?'public':'prive'};put('meetings',n);curView=n;renderMeet(n);toast(on?'Les membres du hub voient cette réunion':'Réunion visible par vous seul')}});v.replaceWith(b)}}
+/* ---------- notifications ---------- */
+const bell=h('button',{type:'button',class:'hbell','aria-label':'Notifications',onclick:()=>notifSheet()});document.querySelector('header').append(bell);
+function drawBell(){const n=TEAM.notifs.filter(x=>!x.lu).length;bell.innerHTML=IC.bell;bell.setAttribute('aria-label',n?n+' nouvelle'+(n>1?'s':'')+' notification'+(n>1?'s':''):'Notifications');if(n)bell.append(h('b',{text:n>9?'9+':String(n)}))}
+const nTxt=n=>n.kind==='fait'?n.de+' a terminé une tâche':n.kind==='relance'?'Rappel : tâche à faire pour '+n.de:n.de+' vous a confié une tâche';
+function notifSheet(){
+  const L=TEAM.notifs,body=h('div',{class:'nfs'});
+  if(!L.length)body.append(h('p',{class:'sub',text:'Rien de nouveau. Vous serez prévenu ici quand un membre du hub vous confie une tâche ou termine la vôtre.'}));
+  L.forEach(n=>body.append(h('button',{type:'button',class:'nf'+(n.lu?'':' new'),onclick:()=>{document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();notifOpen(n)}},h('span',{class:'ic',text:n.kind==='fait'?'✅':n.kind==='relance'?'⏰':'📌'}),
+    h('span',{class:'t'},h('strong',{text:n.texte}),h('small',{text:nTxt(n)}),h('small',{text:[n.reunion,fr(n.le,{day:'numeric',month:'short'})+' à '+frT(n.le)].filter(Boolean).join(' · ')})))));
+  popup('Notifications',body,()=>{},'Fermer');
+  if(L.some(n=>!n.lu)){teamPost({action:'lues'}).catch(()=>{});TEAM.notifs=L.map(n=>({...n,lu:true}));drawBell()}
+}
+function notifOpen(n){
+  const m=S.meetings.find(x=>x.id===n.mid&&(n.kind==='fait'?!x.hs:x.hs));if(m){openMeet(m);return}
+  const a=allActs().find(x=>x.t.tid===n.tid);if(!a){toast('Cette tâche n\'est plus disponible');return}actF={st:'ouvert',salle:'',resp:(a.t.responsable||'').trim()};go('acts');
+}
+let nfVus=null;
+async function teamLoad(){
+  if(HUB.demo||document.hidden)return;
+  try{const r=await fetch(hsUrl,{cache:'no-store'});if(!r.ok)return;const d=await r.json();const av=JSON.stringify([TEAM.projects,TEAM.meetings,TEAM.extra]);teamSet(d);drawBell();
+    const nv=TEAM.notifs.filter(n=>!n.lu&&!(nfVus&&nfVus.has(n.id)));if(nv.length)toast(nv.length>1?nv.length+' nouvelles notifications':nTxt(nv[0]));nfVus=new Set(TEAM.notifs.map(n=>n.id));
+    // une réponse d'un collègue sur mes propres réunions : relire ces réunions
+    if(colM)for(const n of nv.filter(x=>x.kind==='fait')){const s=await colM.doc(n.mid).get();if(s.exists){const i=S.meetings.findIndex(x=>x.id===n.mid&&!x.hs);if(i>-1){S.meetings[i]={...s.data()};cache()}}}
+    if(JSON.stringify([TEAM.projects,TEAM.meetings,TEAM.extra])!==av||nv.some(x=>x.kind==='fait')){const f=document.activeElement;if(!(f&&/INPUT|TEXTAREA/.test(f.tagName)&&f.type!=='checkbox'&&f.value)&&!R.on){refresh();if(view==='acts')renderActs();if(view==='agenda')renderAgenda();if(view==='univ')renderUniv()}}
+  }catch(e){}
+}
+drawBell();
+if(HUB.demo&&HUB.org==='demo'||HUB.demo&&HUB.key==='hs'){const j=n=>new Date(Date.now()-n*864e5).toISOString(),E='u-emma',F='Emma Guibert',moi=fullName(A);
+  teamSet({projects:[{owner:E,from:F,data:{id:'hs-com',nom:'Communication',couleur:'#0ea5e9',visibilite:'public'}}],
+    meetings:[{owner:E,from:F,data:{id:'hs-m1',titre:'Campagne de janvier',date:j(1),projetId:'hs-com',visibilite:'public',status:'synthese',lieu:'Bureau',dur:1500,motsCles:['affiche','réseaux'],participants:[{prenom:'Emma',nom:'Guibert',role:'Responsable communication'},{prenom:'Paul',nom:'Martin',role:'Chargé billetterie'}],synthese:'La campagne de janvier démarre le 4. L\'affiche est prête, il reste à valider le budget des réseaux sociaux.',decisions:['Lancement le 4 janvier'],points:['Affiche prête'],
+      todo:[{tid:'d1',tache:'Valider le budget réseaux sociaux',responsable:moi,respId:HUB.uid,echeance:'',type:'valider',done:false},{tid:'d2',tache:'Programmer les publications',responsable:F,respId:E,echeance:'',type:'faire',done:false}]}}],
+    tasks:[{owner:'u-paul',from:'Paul Martin',mid:'x',titre:'Point billetterie',date:j(4),todo:{tid:'d3',tache:'Envoyer la liste des invités VIP',responsable:moi,respId:HUB.uid,echeance:'',type:'faire',done:false}}],
+    notifs:[{id:3,kind:'tache',owner:E,mid:'hs-m1',tid:'d1',texte:'Valider le budget réseaux sociaux',reunion:'Campagne de janvier',de:F,le:j(.1),lu:false},{id:2,kind:'relance',owner:'u-paul',mid:'x',tid:'d3',texte:'Envoyer la liste des invités VIP',reunion:'Point billetterie',de:'Paul Martin',le:j(.3),lu:false}]});drawBell()}
+else{setTimeout(teamLoad,1200);setInterval(teamLoad,45e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)teamLoad()})}
+document.head.append(h('style',{text:`
+.hbell{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;border-radius:50%;background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer}
+.hbell svg{width:22px;height:22px}.hbell b{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d92d3a;color:#fff;font-size:11px;line-height:18px;text-align:center}
+.nfs{display:grid;gap:8px;max-height:62vh;overflow:auto}.nf{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px;cursor:pointer}
+.nf.new{border-color:#1f9d63;background:color-mix(in srgb,#1f9d63 8%,var(--bg))}.nf .t{display:grid;gap:2px;min-width:0}.nf small{color:var(--mute);font-size:13px}.nf .ic{font-size:20px}
+.hsro #mDel,.hsro #mEdit,.hsro #mStart,.hsro .tadd,.hsro #mTools,.hsro .tpen,.hsro #pEdit,.hsro .xic,.hsro #mVal{display:none!important}
+#mVis{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:600}
+.rgs{display:grid;gap:10px;width:min(560px,100%);margin:0 auto 14px}.rg{display:grid;gap:6px;padding:14px 16px;border-radius:18px;border:1.5px solid #e0a100;background:color-mix(in srgb,#ffd166 14%,var(--bg));text-align:left}.rg small{color:var(--mute)}
+.noir{position:fixed;inset:0;z-index:99999;background:#000;border:0;color:#3d4a43;display:grid;place-content:center;justify-items:center;gap:8px;font:600 20px "Space Grotesk",sans-serif;width:100%;cursor:default}.noir small{font:400 13px Inter,sans-serif}
+`}));
+
+
+/* =====================================================================================
+   MES OUTILS : chacun branche Make, Zapier ou n8n sur son hub, et par eux Asana, Trello, Google Sheets, Slack…
+   ===================================================================================== */
+const OUTILS={
+  make:{l:'Make',c:'#6d28d9',ex:'https://hook.eu2.make.com/…',re:/^https:\/\/hook\.([a-z0-9-]+\.)?(make|integromat)\.com\/[\w-]+$/,site:'https://www.make.com/',
+    p:c=>['Dans Make, créez un scénario et choisissez le module « Webhooks › Custom webhook ».','Cliquez « Add », puis « Copy address to clipboard ».','Collez l\'adresse ici, puis « Connecter ».',c?'Revenez dans Make : ajoutez le module « '+c+' » et glissez-y la tâche et l\'échéance.':'Revenez dans Make et ajoutez le module de l\'outil de votre choix.']},
+  zapier:{l:'Zapier',c:'#ea580c',ex:'https://hooks.zapier.com/hooks/catch/…',re:/^https:\/\/hooks\.zapier\.com\/hooks\/catch\/[\w\/-]+$/,site:'https://zapier.com/',
+    p:c=>['Dans Zapier, créez un Zap et choisissez « Webhooks by Zapier », puis « Catch Hook ».','Copiez l\'adresse affichée.','Collez l\'adresse ici, puis « Connecter ».',c?'Revenez dans Zapier : ajoutez l\'action « '+c+' » et choisissez les champs.':'Revenez dans Zapier et ajoutez l\'action de votre choix.']},
+  n8n:{l:'n8n',c:'#db2777',ex:'https://….app.n8n.cloud/webhook/…',re:/^https:\/\/[a-z0-9-]+\.app\.n8n\.cloud\/webhook\/[\w\/-]+$/,site:'https://n8n.io/',
+    p:c=>['Dans n8n, ajoutez le nœud « Webhook » en méthode POST.','Copiez l\'adresse de production (« Production URL ») et activez le scénario.','Collez l\'adresse ici, puis « Connecter ».',c?'Ajoutez ensuite le nœud « '+c+' ».':'Ajoutez ensuite le nœud de votre choix.']}};
+const CIBLES=[['Asana','#f06a6a'],['Trello','#0c66e4'],['Google Sheets','#188038'],['Notion','#111'],['Slack','#4a154b'],['HubSpot','#d9480f']];
+const EVTS=[['tache_moi','Une tâche m\'est confiée'],['tache_toutes','Une tâche est créée dans mes réunions'],['tache_faite','Une tâche est terminée'],['reunion','Une synthèse de réunion est prête']];
+let LIENS=HUB.demo?[{id:'d1',outil:'make',cible:'Trello',fin:'k7f2xa',evenements:['tache_moi'],active:true,dernier:new Date(Date.now()-36e5).toISOString(),etat:'ok'}]:null;
+const lienPost=b=>fetch('/api/hub/'+HUB.org+'/connexions',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(async r=>{if(!r.ok)throw new Error(((await r.json().catch(()=>({}))).error)||'Impossible pour le moment');return r.status===204?null:r.json()});
+async function liensLoad(){if(HUB.demo)return;try{const r=await fetch('/api/hub/'+HUB.org+'/connexions',{cache:'no-store'});if(r.ok){LIENS=await r.json()}}catch(e){}}
+const lienNom=x=>x.cible?x.cible+' (par '+OUTILS[x.outil].l+')':OUTILS[x.outil].l;
+const fermeDlg=()=>document.querySelector('.dlg:not(.hide):not(#teamDlg)')?.remove();
+async function outilsSheet(){
+  const body=h('div',{class:'otl'});popup('Mes outils',body,()=>{},'Fermer');
+  const draw=()=>{body.textContent='';
+    body.append(h('p',{class:'sub',style:'margin:0',text:'Hub Universe envoie vos tâches et vos synthèses dans les outils que vous utilisez déjà. Ces connexions sont à vous seul, pour « '+(HUB.hub||'')+' ».'}));
+    if(LIENS&&LIENS.length)body.append(h('small',{class:'prh',text:'Branchés'}),...LIENS.map(x=>h('div',{class:'olk'+(x.active?'':' off')},
+      h('span',{class:'oic',style:'background:'+OUTILS[x.outil].c,text:(x.cible||OUTILS[x.outil].l)[0]}),
+      h('div',{class:'t'},h('strong',{text:lienNom(x)}),h('small',{text:EVTS.filter(e=>x.evenements.includes(e[0])).map(e=>e[1]).join(' · ')}),
+        h('small',{class:x.etat==='erreur'?'ko':'',text:!x.active?'En pause':x.etat==='erreur'?'⚠︎ Le dernier envoi a été refusé : vérifiez l\'adresse':x.dernier?'Dernier envoi : '+fr(x.dernier,{day:'numeric',month:'short'})+' à '+frT(x.dernier):'Aucun envoi pour l\'instant'}),
+        h('div',{class:'row',style:'gap:6px'},...[['tester','Tester'],[x.active?'pause':'reprendre',x.active?'Pause':'Reprendre'],['supprimer','Retirer']].map(([a,l])=>(a==='tester'&&!x.active)?null:h('button',{type:'button',class:'btn sm',text:l,onclick:async()=>{
+          if(HUB.demo){if(a==='supprimer')LIENS=LIENS.filter(y=>y!==x);else if(a!=='tester')x.active=a==='reprendre';toast(a==='tester'?'Tâche d\'essai envoyée (démo)':'C\'est fait (démo)');draw();return}
+          try{await lienPost({action:a,id:x.id});toast(a==='tester'?'Tâche d\'essai envoyée : regardez dans '+OUTILS[x.outil].l:'C\'est fait');if(a==='tester')await new Promise(k=>setTimeout(k,2500));await liensLoad();draw()}catch(e){toast(e.message)}}})))))));
+    body.append(h('small',{class:'prh',text:'Envoyer mes tâches vers'}),h('div',{class:'ogr'},...CIBLES.map(([n,c])=>h('button',{type:'button',class:'obt',onclick:()=>{fermeDlg();outilAjout('make',n)}},h('span',{class:'oic',style:'background:'+c,text:n[0]}),h('span',{text:n})))),
+      h('small',{class:'prh',text:'Ou n\'importe quel autre outil avec'}),h('div',{class:'ogr'},...Object.entries(OUTILS).map(([k,o])=>h('button',{type:'button',class:'obt',onclick:()=>{fermeDlg();outilAjout(k,'')}},h('span',{class:'oic',style:'background:'+o.c,text:o.l[0]}),h('span',{text:o.l})))))};
+  draw();if(!HUB.demo){await liensLoad();if(body.isConnected)draw()}
+}
+function outilAjout(k,cible){
+  let cur=k;const ev=new Set(['tache_moi']),body=h('div',{class:'otl'}),inp=h('input',{type:'url','aria-label':'Adresse du webhook',autocapitalize:'off',autocomplete:'off'});
+  const draw=()=>{const o=OUTILS[cur];inp.placeholder=o.ex;body.textContent='';
+    if(cible)body.append(h('p',{class:'sub',style:'margin:0',text:cible+' se branche par une passerelle. Laquelle utilisez-vous ?'}),h('div',{class:'shrole',role:'radiogroup',style:'grid-template-columns:repeat(3,1fr)'},...Object.entries(OUTILS).map(([x,q])=>h('button',{type:'button',role:'radio','aria-checked':String(x===cur),onclick:()=>{cur=x;draw()}},h('strong',{text:q.l})))));
+    body.append(h('ol',{class:'tuto'},...o.p(cible).map(t=>h('li',{text:t}))),h('a',{class:'btn sm',style:'justify-self:start',href:o.site,target:'_blank',rel:'noopener',text:'Ouvrir '+o.l+' ↗'}),h('label',{text:'Adresse copiée dans '+o.l},inp),
+      h('div',{style:'display:grid;gap:8px'},h('span',{style:'font-weight:600',text:'M\'envoyer quand'}),...EVTS.map(([id,l])=>{const c=h('input',{type:'checkbox'});c.checked=ev.has(id);c.addEventListener('change',()=>c.checked?ev.add(id):ev.delete(id));return h('label',{class:'ck'},c,h('span',{text:l}))})),
+      h('small',{class:'sub',text:'Le contenu des tâches et des synthèses choisies part chez '+o.l+'. La transcription mot à mot n\'est jamais envoyée.'}))};
+  draw();
+  popup(cible?'Connecter '+cible:'Connecter '+OUTILS[k].l,body,()=>{const u=inp.value.trim();
+    if(!OUTILS[cur].re.test(u)){toast('Cette adresse ne vient pas de '+OUTILS[cur].l);return false}
+    if(!ev.size){toast('Choisissez au moins un moment d\'envoi');return false}
+    if(HUB.demo){LIENS.push({id:uid(),outil:cur,cible,evenements:[...ev],active:true});toast('Connecté (démo)');setTimeout(outilsSheet,200);return}
+    lienPost({action:'ajouter',outil:cur,cible,url:u,evenements:[...ev]}).then(()=>{toast((cible||OUTILS[cur].l)+' est connecté : touchez « Tester »');outilsSheet()}).catch(e=>toast(e.message));
+  },'Connecter');
+}
+{const _rp=renderParams;renderParams=function(){_rp();const g=[...$('v-params').querySelectorAll('.pgrp')].find(x=>/^Connexions/.test(x.querySelector('h3').textContent));if(!g)return;
+  g.append(h('button',{type:'button',class:'prw',id:'prOutils',onclick:outilsSheet},h('span',{class:'pi',text:'🧩'}),h('span',{class:'t'},h('span',{text:'Mes outils'}),h('small',{text:'Asana, Trello, Make, Zapier…'})),h('span',{class:'ch',text:'›'})))}}
+document.head.append(h('style',{text:`
+.otl{display:grid;gap:12px;max-height:66vh;overflow:auto}.ogr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.obt{display:grid;justify-items:center;gap:6px;padding:12px 6px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer}
+.oic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#fff;font:700 17px "Space Grotesk",sans-serif;flex:none}
+.olk{display:flex;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px}.olk .t{display:grid;gap:4px;min-width:0}.olk small{color:var(--mute);font-size:13px}.olk small.ko{color:#b3261e}.olk.off .oic{opacity:.4}
+`}));
 
 $('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';
 

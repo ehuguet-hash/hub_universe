@@ -6589,6 +6589,8 @@ function pjAdd(m){const f=h('input',{type:'file',accept:'image/*,application/pdf
     const r=new FileReader();r.onload=()=>{const cur=m.hs?ensureCopy(m):(S.meetings.find(y=>y.id===m.id)||m);if(!cur)return;
       const n={...cur,pj:[...(cur.pj||[]),{nom:x.name,type:/pdf/.test(x.type)?'pdf':/^image/.test(x.type)?'image':'autre',url:r.result,at:new Date().toISOString()}]};put('meetings',n);curView=n;openMeet(n);toast('Fichier ajouté')};r.readAsDataURL(x)});f.click()}
 {const _rm13=renderMeet;renderMeet=function(m){_rm13(m);document.getElementById('mPj')?.remove();const c=pjCard(m);const anchor=$('mKeys')||$('mBody');anchor.before(c)}}
+/* Bandeau de la réunion : sans les mots-clés en « # » */
+{const _rm14=renderMeet;renderMeet=function(m){_rm14(m);$('mChips').querySelectorAll('.chip').forEach(c=>{if(/^#\s/.test(c.textContent.trim()))c.remove()})}}
 
 $('mTeamLink').href='equipe.html?hub='+(HUB.key||'hs');document.getElementById('navTeam').href='equipe.html?hub='+(HUB.key||'hs');document.title=HUB.hub+' — maquette';
 

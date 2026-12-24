@@ -287,34 +287,46 @@ renderProj=function(){
 VIEWS.push('univ');
 const _go=go;
 go=function(v){_go(v);if(v==='univ')renderUniv()};
+let uRAF=0,uT0=performance.now(),uPaused=0;
 function renderUniv(){
-  const sky=$('univSky');sky.textContent='';
+  const sky=$('univSky');sky.textContent='';cancelAnimationFrame(uRAF);
   const all=allActs(),salles=S.projects.filter(isEsp).sort((a,b)=>(a.created||'').localeCompare(b.created||''));
   const core=h('button',{type:'button',class:'core','aria-label':'Mon desk',onclick:()=>go('desk')});
   if(A.logo)core.append(h('img',{src:A.logo,alt:''}));else core.append(h('span',{text:initials2(HUB.hub||A.entreprise||'Hub')}));
   sky.append(core);
   const n=salles.length;
   if(!n){sky.append(h('p',{class:'empty',text:'Créez une salle de réunion (Menu › Mon desk) : elle apparaîtra ici comme une planète.'}));}
+  const W=sky.clientWidth||360,H=sky.clientHeight||W,full=document.body.classList.contains('onUniv');
+  // orbites en ellipse : elles remplissent l'écran, en portrait comme en paysage
+  const RX=(full?W/2-(W<600?62:60):W/2-40),RY=(full?H/2-(H>W?120:90):H/2-40),mn=Math.min(W,H);
+  const bodies=[];
   salles.forEach((e,i)=>{
-    const r=n===1?30:19+i*(19/Math.max(1,n-1));
-    const dur=40+i*14,start=-(i*137%360);
-    const ms=S.meetings.filter(m=>inEsp(m,e.id)),pr=progressOf(all.filter(a=>inEsp(a.m,e.id)));
-    const W=sky.clientWidth||360,size=Math.round(Math.min(W*.15,84,(W*.09)+ms.length*5));
-    const orbit=h('div',{class:'orb',style:'--r:'+r+'%;--d:'+dur+'s;--s:'+start+'deg'});
+    const k=n===1?.6:.36+i*(.64/Math.max(1,n-1));
+    const a=Math.max(70,RX*k),b=Math.max(70,RY*k),dur=46+i*16,start=(i*137%360)*Math.PI/180;
+    const ms=S.meetings.filter(m=>inEsp(m,e.id)),pr=progressOf(all.filter(x=>inEsp(x.m,e.id)));
+    const size=Math.round(Math.min(mn*.14,78,(mn*.085)+ms.length*4));
+    sky.append(h('div',{class:'orb',style:'width:'+(2*a)+'px;height:'+(2*b)+'px'}));
     const pl=h('button',{type:'button',class:'planet',style:'--c:'+e.couleur+';--z:'+size+'px','aria-label':'Salle '+e.nom+', '+ms.length+' réunion'+(ms.length>1?'s':'')+', tâches faites '+pr.pct+' %',onclick:()=>openProj(e.id)});
-    pl.append(h('span',{class:'ball'}),h('span',{class:'lbl'},h('b',{text:e.nom}),h('small',{text:ms.length+' réunion'+(ms.length>1?'s':'')+(pr.tot?' · '+pr.pct+' %':'')})));
+    const ball=h('span',{class:'ball'});if(kids(e.id).length>=3)ball.append(h('span',{class:'pring'}));
+    pl.append(ball,h('span',{class:'lbl'},h('b',{text:e.nom}),h('small',{text:ms.length+' réunion'+(ms.length>1?'s':'')+(pr.tot?' · '+pr.pct+' %':'')})));
     const ks=kids(e.id);
-    ks.forEach((k,j)=>{const a=(j/ks.length)*6.283-1.2,R=size/2+16;
-      pl.append(h('span',{class:'moon',role:'button',tabindex:'0','aria-label':'Projet '+k.nom,title:k.nom,style:'--c:'+k.couleur+';left:calc(50% + '+(Math.cos(a)*R).toFixed(1)+'px);top:calc('+(size/2)+'px + '+(Math.sin(a)*R).toFixed(1)+'px)',
-        onclick:ev=>{ev.stopPropagation();openProj(k.id)},onkeydown:ev=>{if(ev.key==='Enter'){ev.stopPropagation();openProj(k.id)}}}))});
-    orbit.append(h('div',{class:'arm'},pl));
-    sky.append(orbit);
+    ks.forEach((k2,j)=>{const an=(j/ks.length)*6.283-1.2,R=size/2+15;
+      pl.append(h('span',{class:'moon',role:'button',tabindex:'0','aria-label':'Projet '+k2.nom,title:k2.nom,style:'--c:'+k2.couleur+';left:calc(50% + '+(Math.cos(an)*R).toFixed(1)+'px);top:calc('+(size/2)+'px + '+(Math.sin(an)*R).toFixed(1)+'px)',
+        onclick:ev=>{ev.stopPropagation();openProj(k2.id)},onkeydown:ev=>{if(ev.key==='Enter'){ev.stopPropagation();openProj(k2.id)}}}))});
+    sky.append(pl);bodies.push({pl,a,b,dur,start,size});
   });
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const place=now=>{const t=(uPaused||now-uT0)/1000;
+    bodies.forEach(o=>{const th=o.start+(still?0:t*6.283/o.dur),x=Math.cos(th)*o.a,y=Math.sin(th)*o.b,d=(Math.sin(th)+1)/2;
+      o.pl.style.transform='translate(calc(-50% + '+x.toFixed(1)+'px),calc(-'+(o.size/2)+'px + '+y.toFixed(1)+'px)) scale('+(.84+.26*d).toFixed(3)+')';
+      o.pl.style.zIndex=String(2+Math.round(d*10))});
+    if(!still&&!$('v-univ').classList.contains('paused')&&view==='univ')uRAF=requestAnimationFrame(place)};
+  place(performance.now());
   const leg=$('univLeg');leg.textContent='';
-  salles.forEach(e=>{const ks=kids(e.id);leg.append(h('button',{type:'button',class:'lg',onclick:()=>openProj(e.id)},h('span',{class:'dot',style:'background:'+e.couleur}),h('span',{text:e.nom+(ks.length?' · '+ks.length+' projet'+(ks.length>1?'s':''):'')})))});
+  salles.forEach(e=>{const ks=kids(e.id);leg.append(h('button',{type:'button',class:'lg',onclick:()=>openProj(e.id)},h('span',{class:'dot',style:'background:'+e.couleur}),h('span',{text:e.nom+(ks.length?' · '+ks.length+' projet'+(ks.length>1?'s':''):'')})))})
 }
 const initials2=s=>String(s).split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase();
-$('univPause').addEventListener('click',()=>{const on=$('v-univ').classList.toggle('paused');$('univPause').textContent=on?'▶ Animer':'❚❚ Pause'});
+$('univPause').addEventListener('click',()=>{const on=$('v-univ').classList.toggle('paused');$('univPause').textContent=on?'▶ Animer':'❚❚ Pause';if(on)uPaused=performance.now()-uT0;else{uT0=performance.now()-uPaused;uPaused=0;renderUniv()}});
 
 /* ===================== Appel / visio : démarrer, enregistrer, synthétiser en un geste ===================== */
 const DEMO_CALL="Bonjour à tous, merci d'être là. On fait le point sur le match du 24 janvier. Paul, où en est la billetterie ? On est à 1 450 places vendues, il nous reste un mois. Il faudrait lancer le tarif famille cette semaine. D'accord, je m'en occupe d'ici vendredi. Emma, tu peux préparer l'affiche et la publier lundi ? Oui, je l'envoie pour validation à Erwan avant. Côté partenaires, Trichet Loué Energies veut un stand dans le hall : il faut réserver l'emplacement. On valide aussi l'animation de mi-temps avec l'école de basket. Parfait, on se revoit dans quinze jours.";
@@ -603,8 +615,9 @@ $('chFile').addEventListener('click',proGate('msgpro','Envoi de fichier'));
 
 /* navigation : rendu des nouvelles applis, et le hub s'ouvre sur l'écran d'applis */
 const _go2=go;
-go=function(v){_go2(v);if(v==='apps')renderApps();if(v==='agenda'){renderAgenda();if(!agConn().length&&!A.agendaVu){saveAcct({...A,agendaVu:true});setTimeout(agChooser,200)}}if(v==='chat')renderChat();document.body.classList.toggle('onApps',v==='apps')};
-if(!location.hash)setTimeout(()=>{if(view==='rec')go('apps')},0);
+go=function(v){_go2(v);if(v==='apps')renderApps();if(v==='agenda'){renderAgenda();if(!agConn().length&&!A.agendaVu){saveAcct({...A,agendaVu:true});setTimeout(agChooser,200)}}if(v==='chat')renderChat();document.body.classList.toggle('onApps',v==='apps');document.body.classList.toggle('onUniv',v==='univ');if(v==='univ')requestAnimationFrame(renderUniv)};
+addEventListener('resize',()=>{if(view==='univ')renderUniv()});
+if(!location.hash)setTimeout(()=>{if(view==='rec')go('univ')},0);
 
 /* =====================================================================================
    CONTACTS : import du téléphone, fiches complétées par l'annuaire officiel, tri en swipe, mini-CRM
@@ -801,7 +814,7 @@ const _go3=go;go=function(v){_go3(v);if(v==='contacts')renderContacts()};
 /* =====================================================================================
    MENU PROPRE À CHAQUE APPLI (bouton ⋮⋮⋮) : petits carrés, sans défilement, on revient où l'on était
    ===================================================================================== */
-const APP_OF={rec:'reu',busy:'reu',create:'reu',meet:'reu',menu:'reu',desk:'desk',proj:'desk',univ:'univ',acts:'taches',agenda:'agenda',chat:'msg',contacts:'contacts',calls:'appels',acct:'equipe',apps:'apps'};
+const APP_OF={univ:'univ',rec:'reu',busy:'reu',create:'reu',meet:'reu',menu:'reu',desk:'desk',proj:'desk',univ:'univ',acts:'taches',agenda:'agenda',chat:'msg',contacts:'contacts',calls:'appels',acct:'equipe',apps:'apps'};
 const I=(p)=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const IC={
   apps:'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/></svg>',
@@ -840,15 +853,27 @@ function menuItems(app){
 function openAppMenu(){
   const old=document.querySelector('.amenu');if(old){old.remove();return}
   const app=APP_OF[view]||'reu',a=APPS.find(x=>x.id===app)||{l:'Mes applications',bg:'#111',g:IC.apps};
-  const wrap=h('div',{class:'amenu',role:'dialog','aria-modal':'true','aria-label':'Menu '+a.l});
+  const wrap=h('div',{class:'amenu',role:'dialog','aria-modal':'true','aria-label':'Menu'});
   const close=()=>wrap.remove();
   wrap.addEventListener('click',e=>{if(e.target===wrap)close()});
   wrap.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-  const ic=h('span',{class:'ico',style:'background:'+a.bg+';width:40px;height:40px;border-radius:12px'});ic.innerHTML=a.g||IC.apps;ic.querySelector('svg')?.setAttribute('width','22');
+  // 1. mes applications
+  const ag=h('div',{class:'mapps'});
+  APPS.filter(isOpen).forEach(x=>{const b=h('button',{type:'button',class:'mapp'+(x.id===app?' cur':''),'aria-label':x.l});const ic=h('span',{class:'ico',style:'background:'+x.bg});ic.innerHTML=x.g;
+    b.append(ic,h('span',{class:'nm',text:x.l}));b.addEventListener('click',()=>{close();x.go?go(x.go):paywall(x)});ag.append(b)});
+  {const b=h('button',{type:'button',class:'mapp more','aria-label':'Toutes les applications'});const ic=h('span',{class:'ico'});ic.innerHTML=IC.apps;b.append(ic,h('span',{class:'nm',text:'Toutes'}));b.addEventListener('click',()=>{close();go('apps')});ag.append(b)}
+  // 2. menu de l'appli ouverte
+  const ic=h('span',{class:'ico',style:'background:'+a.bg});ic.innerHTML=a.g||IC.apps;
   const grid=h('div',{class:'agrid'});
-  menuItems(app).forEach(it=>{const b=h('button',{type:'button',class:'aq'+(it.acc?' acc':'')});b.innerHTML=IC[it.ic]||'';b.append(h('span',{text:it.l}));b.addEventListener('click',()=>{close();it.fn()});grid.append(b)});
-  wrap.append(h('div',{class:'asheet'},h('div',{class:'ahead'},ic,h('strong',{text:app==='apps'?(HUB.hub||'Mon hub'):a.l}),h('button',{type:'button',class:'x','aria-label':'Fermer le menu',text:'×',onclick:close})),grid));
-  document.body.append(wrap);grid.querySelector('button')?.focus();
+  let items=menuItems(app).filter(it=>!it.acc);
+  if(app==='equipe'&&!items.some(it=>/Membres/.test(it.l)))items.push({ic:'team',l:'Membres du hub',fn:()=>{location.href=$('mTeamLink').href}});
+  items.slice(0,8).forEach(it=>{const b=h('button',{type:'button',class:'aq'});b.innerHTML=IC[it.ic]||'';b.append(h('span',{text:it.l}));b.addEventListener('click',()=>{close();it.fn()});grid.append(b)});
+  // 3. mes hubs
+  const hubs=h('a',{class:'mhubs',href:document.querySelector('header .hubnav a')?.href||'/app',text:'Mes hubs'});
+  wrap.append(h('div',{class:'asheet'},
+    h('div',{class:'mtop'},h('small',{class:'mlab',text:'Mes applications'}),h('button',{type:'button',class:'x','aria-label':'Fermer le menu',text:'×',onclick:close})),ag,
+    h('div',{class:'ahead'},ic,h('strong',{text:app==='apps'?'Mes applications':a.l})),grid,hubs));
+  document.body.append(wrap);wrap.querySelector('.mapp.cur,.mapp')?.focus();
 }
 {const f=$('fab'),n=f.cloneNode(true);f.replaceWith(n);n.addEventListener('click',openAppMenu);n.setAttribute('aria-label','Menu de l\'application')}
 /* accès pour la maquette (ouvrir un écran précis) */

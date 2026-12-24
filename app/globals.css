@@ -63,3 +63,20 @@ input:focus,select:focus{outline:none;border-color:var(--c2);background:var(--bg
 .badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--mute)}
 .soon{display:grid;gap:4px;padding:14px 16px;border-radius:16px;border:1.5px dashed var(--line);color:var(--mute);font-size:14px}
 .soon b{color:var(--ink)}
+/* Mes hubs : cartes avec indicateurs */
+.hubs{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.hubc{position:relative;display:grid;gap:16px;padding:18px;border-radius:24px;border:1px solid var(--line);background:var(--bg);box-shadow:var(--shadow);text-decoration:none;color:var(--ink);overflow:hidden;transition:transform .15s,box-shadow .15s}
+.hubc>*{position:relative;z-index:1}
+.hubc:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(0,0,0,.05),0 16px 40px rgba(0,0,0,.1)}
+.hc-top{display:flex;align-items:center;gap:12px;margin:-18px -18px 0;padding:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--hc) 55%,var(--bg)),color-mix(in srgb,var(--hc) 14%,var(--bg)))}
+.hc-top .av{width:54px;height:54px;font-size:18px;border-radius:16px;background:var(--hc);box-shadow:0 0 0 3px var(--bg)}
+.hc-top .t{flex:1;display:grid;gap:2px;min-width:0}.hc-top b{font-family:"Space Grotesk",sans-serif;font-size:20px;line-height:1.15}.hc-top small{color:color-mix(in srgb,var(--ink) 70%,transparent);font-size:13px;font-weight:600}
+.hc-top .gor{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--btn);color:var(--onbtn);font-size:20px;font-weight:700}
+.hc-prog{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:var(--soft)}
+.hc-ring{position:relative;width:62px;height:62px;flex:none;display:grid;place-items:center}.hc-ring svg{position:absolute;inset:0}.hc-ring b{font:700 14px "Space Grotesk",sans-serif}
+.hc-prog .t{display:grid;gap:1px}.hc-prog strong{font-size:17px}.hc-prog small{color:var(--mute);font-size:13px}
+.hc-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hc-kpi div{display:grid;justify-items:center;gap:1px;padding:8px 2px;border-radius:14px;border:1px solid var(--line)}
+.hc-kpi b{font:700 20px "Space Grotesk",sans-serif;line-height:1.1}.hc-kpi small{font-size:12px;color:var(--mute)}
+.hc-next{font-size:14px;line-height:1.4;color:var(--ink)}.hc-next span{color:var(--mute)}
+.hubs-act{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}

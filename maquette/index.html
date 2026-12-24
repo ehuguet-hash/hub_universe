@@ -95,7 +95,7 @@ button{font:inherit;color:inherit}
   const VIEWS=[{id:'full',l:'Plein écran'},{id:'both',l:'Ordinateur et téléphone'},{id:'d',l:'Ordinateur'},{id:'m',l:'Téléphone'}];
   const ff=document.getElementById('ff'),fd=document.getElementById('fd'),fm=document.getElementById('fm'),vp=document.getElementById('vp'),area=document.getElementById('area'),fold=document.getElementById('fold');
   const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-  let cur='applis',view=get('mq.view')||'full';
+  let cur='univers',view=get('mq.view')||'full';
   if(!VIEWS.some(x=>x.id===view))view='full';
   const frames=()=>view==='full'?[ff]:view==='d'?[fd]:view==='m'?[fm]:[fd,fm];
   const pills=(el,list,val,onPick)=>{el.innerHTML=list.map(x=>'<button type="button" data-id="'+x.id+'" aria-pressed="'+(x.id===val)+'">'+x.l+'</button>').join('');el.onclick=e=>{const b=e.target.closest('button');if(b)onPick(b.dataset.id)}};

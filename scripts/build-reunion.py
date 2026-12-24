@@ -993,6 +993,10 @@ rep("</style>", """/* V1.03 : agenda Jour/Semaine/Mois, présences, invitations,
 .mbsw .mb em{font-style:normal;font-size:11px;background:#1f9d63;color:#fff;border-radius:999px;padding:1px 7px}
 .mbsw .mb.add{width:40px;justify-content:center;padding:8px 0;font-size:18px;border-style:dashed}
 .mswap{animation:mswap .28s ease}
+.psum{display:grid;gap:12px}.psum .pss h4{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}.psum .pss p{margin:3px 0;line-height:1.4}.psbar{height:8px}
+.mailpt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1.5px solid #bfe9d2;background:linear-gradient(135deg,#f2fcf6,#fff);border-radius:16px;padding:12px 14px;margin:0 0 14px;cursor:pointer;color:var(--ink)}
+.stepper.big .c>strong{font-size:15px;font-weight:700;line-height:1.3}.stepper.big .c>small{font-weight:400;font-size:13px;color:var(--mute)}.stepper.big .c .tuto{font-size:13.5px;margin:0;padding-left:18px}
+.mailpt .mpi{font-size:24px}.mailpt .t{display:grid;flex:1}.mailpt small{color:var(--mute)}.mailpt .ch{font-size:22px;color:var(--mute)}
 #v-proj{position:relative}#pSq{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:26px!important;height:26px!important;border-radius:8px!important;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 #v-proj .row:has(#pName){flex-wrap:wrap!important;justify-content:center!important;row-gap:12px;margin-top:14px!important}
 #v-proj .row:has(#pName)>div:has(#pName){flex:1 1 100%!important;text-align:center}#pKind{display:block}#pName{margin:2px 0 0}

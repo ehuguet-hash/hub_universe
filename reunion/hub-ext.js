@@ -3519,3 +3519,112 @@ function avisDirect(){
   const r=nv.find(n=>n.kind==='reponse'),d=r&&(JU.demandes||[]).find(x=>x.id===r.tid);if(d&&d.type==='avis')toast(d.qui+' : '+(d.etat==='valide'?'d\'accord avec son jumeau':String(d.commentaire||'').slice(0,140)))}}
 {const _n=avisSheet;avisSheet=function(m){_n(m);const b=document.querySelector('.dlg .otl');if(!b||!R.on)return;const o=new MutationObserver(()=>{if(!b.isConnected){o.disconnect();avisDirect()}});o.observe(document.body,{childList:true,subtree:true})}}
 document.head.append(h('style',{text:'#rpRep{display:grid;gap:8px;width:min(560px,100%);margin-top:14px;text-align:left}'}));
+
+/* =====================================================================================
+   Drive : dossier « Fichiers à traiter » (pas-à-pas), résumé de projet par l'IA,
+   point d'avancement à partir des mails du projet
+   ===================================================================================== */
+const DRIVE_SA=HUB.driveSA||'';
+const gasScript=id=>`// Hub Universe : enregistre les pièces jointes de vos mails dans le dossier « Fichiers à traiter »
+const DOSSIER_ID = '${id||'COLLEZ_ICI_L_IDENTIFIANT_DU_DOSSIER'}';
+const LIBELLE = 'Hub Universe/Traité';
+
+function enregistrerPiecesJointes() {
+  const dossier = DriveApp.getFolderById(DOSSIER_ID);
+  const fait = GmailApp.getUserLabelByName(LIBELLE) || GmailApp.createLabel(LIBELLE);
+  const fils = GmailApp.search('has:attachment newer_than:3d -label:"' + LIBELLE + '"');
+  fils.forEach(function (fil) {
+    fil.getMessages().forEach(function (m) {
+      m.getAttachments({ includeInlineImages: false }).forEach(function (pj) {
+        const f = dossier.createFile(pj.copyBlob());
+        f.setDescription('De : ' + m.getFrom() + '\\nObjet : ' + m.getSubject() + '\\nDate : ' + m.getDate().toISOString());
+      });
+    });
+    fil.addLabel(fait);
+  });
+}`;
+function driveSheet(){
+  let fid=(A.driveConn&&A.driveConn.folder)||'',furl=(A.driveConn&&A.driveConn.url)||'';const done=new Set();
+  const body=h('div',{class:'agtuto'});
+  const draw=()=>{body.textContent='';
+    body.append(h('p',{class:'sub',style:'margin:0',text:'Les pièces jointes de vos mails sont enregistrées dans un dossier de votre Drive. Hub Universe les lit, les relie au bon projet et vous propose de les ranger.'}),
+      h('div',{class:'cnhub',text:'🔗 Pour le hub « '+(HUB.hub||'')+' » uniquement : chaque hub a son dossier.'}));
+    const inp=h('input',{type:'url',placeholder:'https://drive.google.com/drive/folders/…',value:furl});
+    const setLink=v=>{furl=v.trim();const m=furl.match(/folders\/([\w-]{10,})/)||furl.match(/[?&]id=([\w-]{10,})/);fid=m?m[1]:'';if(fid)done.add(1);draw()};
+    inp.addEventListener('change',()=>setLink(inp.value));
+    const st=(i,title,...act)=>h('li',{class:'stp'+(done.has(i)?' done':'')},h('span',{class:'n',text:String(i+1)}),h('div',{class:'c'},h('strong',{text:title}),...act));
+    const ol=h('ol',{class:'stepper big'},
+      st(0,'Créez un dossier « Hub Universe – Fichiers à traiter » dans votre Google Drive.',h('small',{class:'sub',text:'Nouveau › Nouveau dossier. Un dossier par hub si vous en avez plusieurs.'}),h('a',{class:'btn solid sm',href:'https://drive.google.com/drive/my-drive',target:'_blank',rel:'noopener',text:'↗ Ouvrir Google Drive',onclick:()=>{done.add(0);setTimeout(draw,300)}})),
+      st(1,'Copiez le lien du dossier et collez-le ici.',h('small',{class:'sub',text:'Clic droit sur le dossier (ou ⋮ sur téléphone) › Partager › Copier le lien.'}),h('div',{class:'lrow'},inp,h('button',{type:'button',class:'btn sm',text:'📋 Coller',onclick:async()=>{try{const t=await navigator.clipboard.readText();if(t)setLink(t)}catch(e){inp.focus();toast('Appui long dans le champ, puis « Coller »')}}})),fid?h('small',{class:'agstat',text:'✓ Dossier reconnu'}):null),
+      st(2,'Partagez le dossier avec Hub Universe, en « Éditeur ».',h('small',{class:'sub',text:'Partager › ajoutez l\'adresse ci-dessous › rôle Éditeur › Envoyer. Hub Universe ne voit que ce dossier, rien d\'autre dans votre Drive.'}),
+        DRIVE_SA||HUB.demo?h('div',{class:'lrow'},h('input',{value:DRIVE_SA||'lecture@hub-universe.iam.gserviceaccount.com',readOnly:true,'aria-label':'Adresse de partage'}),h('button',{type:'button',class:'btn sm',text:'Copier',onclick:()=>{try{navigator.clipboard.writeText(DRIVE_SA||'lecture@hub-universe.iam.gserviceaccount.com')}catch(e){}done.add(2);toast('Adresse copiée');draw()}})):h('div',{class:'draftnote',text:'L\'adresse de partage Hub Universe s\'affichera ici dès que la lecture automatique sera ouverte. Vous pouvez déjà préparer le dossier et le script.'})),
+      st(3,'Enregistrement automatique des pièces jointes Gmail.',h('small',{class:'sub',text:'Un petit programme gratuit de Google, dans votre propre compte : toutes les 15 minutes, il copie les pièces jointes des nouveaux mails dans le dossier.'}),
+        h('ol',{class:'tuto'},h('li',{text:'Touchez « Copier le script », puis « Ouvrir Apps Script ».'}),h('li',{text:'Effacez le contenu, collez, puis 💾 Enregistrer.'}),h('li',{text:'Touchez ▶ Exécuter une fois et acceptez les autorisations (c\'est votre compte qui les donne à votre script).'}),h('li',{text:'À gauche ⏰ Déclencheurs › Ajouter : fonction enregistrerPiecesJointes, « Déclencheur horaire », toutes les 15 minutes.'})),
+        h('div',{class:'row'},h('button',{type:'button',class:'btn sm solid',text:'📋 Copier le script',disabled:fid?null:true,onclick:()=>{try{navigator.clipboard.writeText(gasScript(fid))}catch(e){}done.add(3);toast('Script copié, avec votre dossier déjà indiqué');draw()}}),h('a',{class:'btn sm',href:'https://script.new',target:'_blank',rel:'noopener',text:'↗ Ouvrir Apps Script'})),
+        fid?null:h('small',{class:'sub',text:'Collez d\'abord le lien du dossier (étape 2) : le script sera prêt à l\'emploi.'}),
+        h('small',{class:'sub',text:'Outlook ou autre messagerie : utilisez Paramètres › Mes outils (Make, Zapier) avec le scénario « pièce jointe reçue → enregistrer dans Google Drive ».'})));
+    body.append(ol,h('p',{class:'sub',style:'margin:0;font-size:13px',text:'Les fichiers restent dans votre Drive. Pour arrêter : supprimez le déclencheur et retirez le partage du dossier.'}));
+  };
+  draw();
+  popup('📁 Connecter votre Drive',body,()=>{if(!fid){toast('Collez le lien du dossier (étape 2)');return false}
+    saveAcct({...A,driveConn:{l:'Google Drive',folder:fid,url:furl,at:new Date().toISOString()}});
+    toast(HUB.demo?'Dossier « Fichiers à traiter » relié (démo)':'Dossier enregistré pour « '+(HUB.hub||'')+' » : la lecture automatique arrive bientôt');if(view==='params')renderParams()},'Enregistrer');
+}
+{const _cs4=connectSheet;connectSheet=function(k){if(k==='drive')return driveSheet();return _cs4(k)}}
+{const i=CONN.findIndex(c=>c[0]==='drive');const row=['drive','📁','Drive','Dossier « Fichiers à traiter » pour vos pièces jointes',()=>!!A.driveConn,()=>driveSheet()];if(i>=0)CONN[i]=row;else{const j=CONN.findIndex(c=>c[0]==='agenda');CONN.splice(j+1,0,row)}}
+
+/* ---- Résumé du projet ---- */
+function projTree(p){const ids=new Set([p.id,...(p.parentId?[]:kids(p.id).map(k=>k.id))]);return{ids,meets:S.meetings.filter(m=>ids.has(m.projetId)).sort((a,b)=>new Date(b.date)-new Date(a.date))}}
+function localSummary(p){
+  const {ids,meets}=projTree(p),acts=allActs().filter(a=>ids.has(a.m.projetId)),g=progressOf(acts),now=Date.now();
+  const open=acts.filter(a=>!a.t.done),late=open.filter(a=>{const d=echDate(a.t,a.m);return d&&d<now}),noResp=open.filter(a=>!a.t.responsable);
+  const past=meets.filter(m=>new Date(m.date)<=now),next=meets.filter(m=>new Date(m.date)>now).sort((a,b)=>new Date(a.date)-new Date(b.date))[0];
+  const ms=(HUB.demo&&!MAILS.length&&typeof demoMails==='function')?(demoMails(),MAILS):MAILS;const mails=ms.filter(m=>{const x=mailProj(m);return x&&ids.has(x)});
+  const days=past[0]?Math.round((now-new Date(past[0].date))/864e5):null;
+  const pre=[];if(late.length)pre.push('Relancer '+[...new Set(late.map(a=>a.t.responsable).filter(Boolean))].slice(0,3).join(', ')+' sur '+late.length+' tâche'+(late.length>1?'s':'')+' en retard.');
+  if(noResp.length)pre.push('Attribuer un responsable à '+noResp.length+' tâche'+(noResp.length>1?'s':'')+'.');
+  if(!next&&(days===null||days>21))pre.push('Programmer un point d\'avancement : aucune réunion prévue'+(days?', la dernière date de '+days+' jours':'')+'.');
+  if(!p.resp)pre.push('Désigner un responsable du projet (bouton R).');
+  if(mails.length)pre.push('Faire le point sur les '+mails.length+' mails reçus pour ce projet.');
+  if(!pre.length)pre.push('Le projet est à jour : continuez sur ce rythme.');
+  return{etat:g.tot?(g.pct>=80?'Bien avancé':g.pct>=40?'En cours':'Au démarrage')+' : '+g.done+' tâche'+(g.done>1?'s':'')+' faite'+(g.done>1?'s':'')+' sur '+g.tot+' ('+g.pct+' %).':'Pas encore de tâches : le projet démarre.',
+    dernieres:[...past.slice(0,3).map(m=>'🗓 '+fr(m.date,{day:'numeric',month:'short'})+' · '+(m.titre||'Réunion')+(m.synthese?' : '+m.synthese.slice(0,110)+(m.synthese.length>110?'…':''):'')),...mails.slice(0,2).map(m=>'✉️ '+m.de+' : '+m.sujet)],
+    a_venir:[...(next?['🗓 '+fr(next.date,{weekday:'short',day:'numeric',month:'short'})+' · '+(next.titre||'Réunion')]:[]),...open.slice(0,5).map(a=>'☐ '+a.t.tache+(a.t.responsable?' · '+a.t.responsable:'')+(a.t.echeance?' · '+a.t.echeance:''))],
+    attention:late.slice(0,4).map(a=>'⚠️ En retard : '+a.t.tache+(a.t.responsable?' ('+a.t.responsable+')':'')),preco:pre,pct:g.pct}
+}
+async function projSummary(p){
+  const body=h('div',{class:'psum'},h('p',{class:'sub',text:'Lecture du projet…'}));
+  popup('✨ Résumé · '+p.nom,body,()=>{},'Fermer');
+  const draw=(r,note)=>{body.textContent='';
+    if(typeof r.pct==='number')body.append(h('div',{class:'ptrack psbar'},h('span',{style:'width:'+r.pct+'%;background:'+pcol(r.pct)})));
+    const sec=(t,L)=>L&&L.length?h('div',{class:'pss'},h('h4',{text:t}),...(Array.isArray(L)?L:[L]).map(x=>h('p',{text:x}))):null;
+    body.append(...[sec('État du projet',r.etat),sec('Dernières actions',r.dernieres),sec('À venir',r.a_venir),sec('Points d\'attention',r.attention),sec('Préconisations',r.preco)].filter(Boolean));
+    if(note)body.append(h('small',{class:'sub',text:note}))};
+  const loc=localSummary(p);
+  if(HUB.demo){setTimeout(()=>draw(loc,'Démo : en ligne, ce résumé est rédigé par l\'IA à partir de tout le projet.'),500);return}
+  try{const {meets,ids}=projTree(p);
+    const data={projet:p.nom,responsable:p.resp||null,sousProjets:kids(p.id).map(k=>k.nom),reunions:meets.slice(0,25).map(m=>({titre:m.titre,date:m.date,synthese:(m.synthese||'').slice(0,1500),decisions:m.decisions,taches:(m.todo||[]).map(t=>({tache:t.tache,responsable:t.responsable,echeance:t.echeance,faite:!!t.done,infos:t.note}))})),mails:MAILS.filter(m=>{const x=mailProj(m);return x&&ids.has(x)}).slice(0,20).map(m=>({de:m.de,sujet:m.sujet,extrait:m.extrait}))};
+    const prompt='Tu es l\'assistant de gestion de projet de Hub Universe. Aujourd\'hui : '+new Date().toLocaleDateString('fr-FR')+'. À partir des données du projet ci-dessous, rédige un résumé en français, concret et court. Réponds uniquement en JSON : {"etat":"une phrase","dernieres":["…"],"a_venir":["…"],"attention":["…"],"preco":["…"]} (3 à 5 éléments par liste, phrases courtes, n\'invente rien).\n\n'+JSON.stringify(data);
+    const r=await fetch('/api/synthese',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,json:true})});
+    if(!r.ok)throw r.status;const j=await r.json();draw({...j.json,pct:loc.pct})}
+  catch(e){draw(loc,e===503?'Résumé simple : l\'IA n\'est pas encore branchée sur le site (clé à ajouter dans Vercel).':'Résumé simple : l\'IA n\'a pas répondu, réessayez dans un instant.')}
+}
+/* ---- Point d'avancement à partir des mails du projet ---- */
+function mailPoint(p){
+  const {ids,meets}=projTree(p);const last=meets.find(m=>m.src==='mails');const since=last?new Date(last.date):0;
+  const L=MAILS.filter(m=>{const x=mailProj(m);return x&&ids.has(x)&&new Date(m.t)>since}).sort((a,b)=>a.t-b.t);
+  if(!L.length){toast('Aucun nouveau mail depuis le dernier point');return}
+  const m={id:uid(),titre:'Point d\'avancement par mail · '+fr(new Date(),{day:'numeric',month:'short'}),date:new Date().toISOString(),projetId:p.id,status:'synthese',src:'mails',
+    synthese:L.length+' mail'+(L.length>1?'s':'')+' reçu'+(L.length>1?'s':'')+' depuis '+(last?'le dernier point':'le début du projet')+' : '+[...new Set(L.map(x=>x.de))].join(', ')+'. '+L.map(x=>x.sujet).join(' · ')+'.',
+    points:L.map(x=>({titre:x.sujet,detail:x.de+' · '+x.extrait})),decisions:[],todo:L.filter(x=>/valider|confirmer|devis|bat|répondre|avant/i.test(x.sujet+' '+x.extrait)).map(x=>({tache:'Répondre à '+x.de+' : '+x.sujet,responsable:p.resp||me(),echeance:'',type:'faire',done:false})),participants:[{prenom:A.prenom,nom:A.nom,owner:true}],motsCles:['mails']};
+  put('meetings',m);toast('Point d\'avancement créé à partir de '+L.length+' mail'+(L.length>1?'s':''));openMeet(m);
+}
+{const _rp7=renderProj;renderProj=function(){_rp7();const p=proj(curProj);document.querySelectorAll('.sumic,#pMailPt').forEach(e=>e.remove());if(!p)return;
+  const sumI='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 15l.8 1.9L22 18l-2.2.9L19 21l-.8-2.1L16 18l2.2-1.1z"/></svg>';
+  $('pEdit').before(icb('xic sumic','Résumé du projet',sumI,()=>projSummary(p),true));
+  if(HUB.demo&&!MAILS.length&&typeof demoMails==='function')demoMails();
+  const {ids,meets}=projTree(p);const last=meets.find(m=>m.src==='mails');const since=last?new Date(last.date):0;
+  const n=MAILS.filter(m=>{const x=mailProj(m);return x&&ids.has(x)&&new Date(m.t)>since}).length;
+  if(n){const c=h('button',{type:'button',id:'pMailPt',class:'mailpt',onclick:()=>mailPoint(p)},h('span',{class:'mpi',text:'📬'}),h('span',{class:'t'},h('strong',{text:'Point d\'avancement par mail'}),h('small',{text:n+' nouveau'+(n>1?'x':'')+' mail'+(n>1?'s':'')+' pour ce projet'+(last?' depuis le '+fr(last.date,{day:'numeric',month:'short'}):'')+' · touchez pour faire le point'})),h('span',{class:'ch',text:'›'}));
+    ($('pBar')||$('pStats')).after(c)}
+}}

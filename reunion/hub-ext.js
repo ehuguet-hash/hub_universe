@@ -4264,3 +4264,22 @@ document.head.append(h('style',{text:`
 .agsw[aria-checked=true] i{background:#1f9d63}.agsw[aria-checked=true] i::after{transform:translateX(20px)}
 .agx{flex:none;width:40px;height:44px;border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer}
 `}));
+
+/* =====================================================================================
+   INSTALLER L'APPLICATION : raccourci sur l'écran d'accueil (application web, sans App Store).
+   Ligne verte, centrée, en bas du menu ; absente quand l'application est déjà ouverte depuis son icône.
+   ===================================================================================== */
+const surIos=iPh||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),surAndroid=/Android/.test(navigator.userAgent);
+const dejaInst=()=>{if(instal())return true;try{return !surIos&&localStorage.getItem('hu.inst')==='1'}catch(e){return false}};
+const peutInst=()=>!dejaInst()&&(HUB.demo||!!window.__inst||surIos||surAndroid);
+async function installer(){
+  const e=window.__inst;
+  if(e){window.__inst=null;try{e.prompt();const c=await e.userChoice;if(c&&c.outcome==='accepted')toast('Hub Universe arrive sur votre écran d\'accueil')}catch(x){}return}
+  const pas=surAndroid?['Touchez le menu ⋮ de votre navigateur, en haut à droite.','Choisissez « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».','Validez : l\'icône verte apparaît sur votre téléphone.']
+    :['Touchez le bouton Partager (le carré avec une flèche vers le haut). S\'il n\'est pas visible, touchez d\'abord « ··· ».','Faites défiler, puis touchez « Sur l\'écran d\'accueil ».','Touchez « Ajouter » : l\'icône verte apparaît sur votre téléphone.'];
+  popup('Installer l\'application',h('div',{style:'display:grid;gap:12px'},h('img',{src:'/icon-192.png',alt:'',width:'64',height:'64',style:'justify-self:center',onerror:x=>x.target.remove()}),h('ol',{class:'tuto'},...pas.map(t=>h('li',{text:t}))),
+    surAndroid?null:h('p',{class:'sub',style:'margin:0;font-size:13px',text:'À la première ouverture depuis l\'icône, l\'iPhone peut vous demander de vous reconnecter une fois.'})),()=>{},'Compris');
+}
+{const _om=openAppMenu;openAppMenu=function(){_om();const s=document.querySelector('.amenu .asheet');if(!s||!peutInst())return;
+  s.append(h('button',{type:'button',class:'instl',text:'Installer l\'application',onclick:()=>{document.querySelector('.amenu')?.remove();installer()}}))}}
+document.head.append(h('style',{text:'.instl{display:block;margin:0 auto;min-height:44px;padding:8px 18px;border:0;background:none;font:700 15px Inter,sans-serif;cursor:pointer;color:color-mix(in srgb,#1f9d63 72%,var(--ink))}'}));

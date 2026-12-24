@@ -148,6 +148,75 @@ rep("</style>", """.prow{display:flex;align-items:center;gap:16px;margin:4px 0 6
 @media (prefers-reduced-motion:reduce){.univ .orb,.univ .planet{animation:none}}
 </style>""")
 
+
+# ---------- Écran d'applis, Agenda, Messages ----------
+APPS_HTML = """<section id="v-apps" class="wrap hide">
+  <div class="appsTop"><h2 id="appsHub">Mon hub</h2><p class="sub">Vos applications professionnelles, réunies dans votre hub.</p></div>
+  <div id="appGrid"></div>
+  <div class="plans"><span><i style="background:#1f9d63"></i>Gratuit</span><span><i style="background:#2563eb"></i>Starter</span><span><i style="background:#7c3aed"></i>Premium</span></div>
+</section>
+<section id="v-agenda" class="wrap hide">
+  <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><h2>Agenda</h2><button class="btn sm solid" type="button" id="agNew">+ Nouveau</button></div>
+  <div class="agbar"><button class="btn sm" type="button" id="agPrev" aria-label="Mois précédent">‹</button><strong id="agTitle" style="text-transform:capitalize;flex:1;text-align:center;font-size:18px"></strong><button class="btn sm" type="button" id="agNextM" aria-label="Mois suivant">›</button><button class="btn sm" type="button" id="agToday">Aujourd'hui</button></div>
+  <div class="aglay"><div><div class="aggrid" id="agGrid"></div><button class="btn sm" type="button" id="agSync" style="margin-top:12px">↻ Synchroniser Google Agenda ou Outlook</button></div><div><div id="agList" class="aglist"></div><div id="agNext" class="aglist" style="margin-top:18px"></div></div></div>
+</section>
+<section id="v-chat" class="wrap hide">
+  <div id="chList"><div class="row" style="justify-content:space-between;align-items:center"><h2>Messages</h2></div><p class="sub" id="chQuota"></p><div id="chGroups" class="chgs"></div></div>
+  <div id="chThread" class="hide">
+    <div class="chhead"><button class="x" type="button" id="chBack" aria-label="Retour aux discussions">‹</button><span class="cav" id="chAv"></span><strong id="chName" style="flex:1"></strong>
+      <button class="icbtn round" type="button" id="chCall" aria-label="Appeler le groupe" title="Appel (Premium)">📞</button><button class="icbtn round" type="button" id="chVisio" aria-label="Lancer une visio" title="Visio (Starter)">🎥</button></div>
+    <div class="chfeed" id="chFeed"></div>
+    <form class="chform" id="chForm"><button class="icbtn round" type="button" id="chFile" aria-label="Joindre un fichier" title="Fichiers (Messages Pro)">📎</button><input id="chIn" placeholder="Votre message" autocomplete="off"><button class="btn solid" type="submit">Envoyer</button></form>
+  </div>
+</section>
+"""
+rep('<section id="v-univ" class="wrap hide">', APPS_HTML + '<section id="v-univ" class="wrap hide">')
+rep('<div class="tiles">', '<div class="tiles"><button class="tile u" type="button" data-go="apps"><svg class="ti" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg><strong>Mes applications</strong><span>Toutes les applis du hub</span></button>')
+rep("#homeBtns{flex-wrap:wrap}", """#homeBtns{flex-wrap:wrap}
+.appsBtn{border:0;background:var(--soft);color:var(--ink);width:38px;height:38px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:none}
+#v-apps{max-width:980px}.appsTop{display:grid;gap:2px}
+.apph{margin:22px 0 10px;font-size:15px;color:var(--mute);font-weight:600}
+.appw{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:18px 10px}
+@media(min-width:700px){.appw{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}
+.appi{border:0;background:none;padding:4px;display:grid;justify-items:center;gap:6px;cursor:pointer;color:var(--ink)}
+.appi .ico{position:relative;width:64px;height:64px;border-radius:18px;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.18);transition:transform .15s}
+@media(min-width:700px){.appi .ico{width:76px;height:76px;border-radius:21px}}
+.appi:hover .ico{transform:translateY(-3px)}.appi:active .ico{transform:scale(.94)}
+.appi .nm{font-size:13px;font-weight:600;text-align:center;line-height:1.15}
+.appi .pl{font-size:11px;font-weight:700;margin-top:-4px}
+.appi.locked .ico{filter:saturate(.35) brightness(.92)}
+.appi .lock{position:absolute;right:-6px;bottom:-6px;width:26px;height:26px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.appi .bdg{position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e5484d;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.ico{display:grid;place-items:center;border-radius:16px}
+.price{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:var(--soft)}.price span{color:var(--mute);font-size:14px}
+.plans{display:flex;gap:16px;flex-wrap:wrap;margin-top:24px;font-size:13px;color:var(--mute)}.plans i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.agbar{display:flex;gap:8px;align-items:center;margin:6px 0 12px}
+.aglay{display:grid;gap:20px}@media(min-width:860px){.aglay{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}#v-agenda{max-width:1100px}}
+.aggrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.agd{font-size:12px;color:var(--mute);text-align:center;padding:4px 0;text-transform:capitalize}
+.agc{border:1px solid var(--line);background:var(--bg);border-radius:12px;min-height:54px;padding:6px 4px;display:grid;align-content:space-between;justify-items:center;cursor:pointer;color:var(--ink)}
+@media(min-width:700px){.agc{min-height:76px}}
+.agc b{font-size:14px}.agc.today b{background:#e5484d;color:#fff;border-radius:999px;padding:1px 7px}
+.agc.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.agc .dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}.agc .dots i{width:7px;height:7px;border-radius:50%}
+.aglist{display:grid;gap:8px}.aglist h3{margin:0 0 4px}
+.agev{display:flex;gap:12px;align-items:center;text-align:left;border:1px solid var(--line);border-left:5px solid;background:var(--bg);border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--ink)}
+.agev b{flex:none;font-size:14px;min-width:48px}.agev .t{flex:1;display:grid}.agev small{color:var(--mute);font-size:13px}.agev .st{font-size:12px;font-weight:700;color:var(--mute)}
+.chgs{display:grid;gap:2px;margin-top:8px}
+.chg{display:flex;gap:12px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 4px;cursor:pointer;color:var(--ink)}
+.chg .t{flex:1;display:grid;min-width:0}.chg small{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chg .tm{font-size:12px;color:var(--mute);flex:none}
+.chg.locked{opacity:.55}
+.cav{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-family:"Space Grotesk",sans-serif}
+.chhead{display:flex;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}.chhead .x{width:40px;flex:none}
+.chfeed{height:min(62vh,640px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:14px 2px;background:var(--soft);border-radius:16px;margin:10px 0;padding:14px}
+.chday{align-self:center;font-size:12px;color:var(--mute);background:var(--bg);padding:3px 12px;border-radius:999px;text-transform:capitalize}
+.chb{max-width:78%;align-self:flex-start;background:var(--bg);border-radius:16px 16px 16px 4px;padding:8px 12px;display:grid;gap:2px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.chb.me{align-self:flex-end;background:#d9fdd3;color:#111;border-radius:16px 16px 4px 16px}
+.chb b{font-size:12px;color:#0a7a4b}.chb i{font-size:11px;color:#6b726e;justify-self:end;font-style:normal}
+.chsys{align-self:center;max-width:92%;border:1px dashed var(--line);background:var(--bg);border-radius:14px;padding:10px 14px;display:grid;gap:3px;text-align:left;cursor:pointer;color:var(--ink)}
+.chsys small{color:var(--mute);font-size:13px}.chsys span{font-size:13px;font-weight:700;color:#0a7a4b}
+.chform{display:flex;gap:8px;align-items:center}.chform input{flex:1}""",1)
+
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")
 ext += "\n$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';\n"

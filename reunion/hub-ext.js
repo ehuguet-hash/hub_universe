@@ -383,7 +383,180 @@ function callNotif(c){
 }
 if(HUB.demo){
   let shown=false;try{shown=sessionStorage.getItem('cnotif.'+HUB.org)==='1'}catch(e){}
-  if(!shown)setTimeout(()=>{try{sessionStorage.setItem('cnotif.'+HUB.org,'1')}catch(e){}
+  const tryShow=()=>{if(view!=='apps'&&view!=='rec'){setTimeout(tryShow,4000);return}try{sessionStorage.setItem('cnotif.'+HUB.org,'1')}catch(e){}
     const c=(HUB.key==='lsvb')?{nom:'Marc Trichet',role:'Trichet Loué Energies',min:12,suggest:'l-tle'}:{nom:'Marc Trichet',role:'Trichet Loué Energies',min:12,suggest:'p-tle'};
-    callNotif(c)},6000);
+    callNotif(c)};
+  if(!shown)setTimeout(tryShow,8000);
 }
+
+/* =====================================================================================
+   ÉCRAN D'APPLIS DU HUB (façon iPhone) : applis gratuites, freemium et à débloquer
+   ===================================================================================== */
+const PLAN={free:{l:'Gratuit',c:'#1f9d63'},starter:{l:'Starter',c:'#2563eb'},premium:{l:'Premium',c:'#7c3aed'},soon:{l:'Bientôt',c:'#8a8f8c'}};
+const G=(p)=>'<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const APPS=[
+  {id:'reu',l:'Réunions',plan:'free',bg:'#111',g:G('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),go:'rec',d:'Enregistrer une réunion, obtenir la synthèse et la to-do list.'},
+  {id:'agenda',l:'Agenda',plan:'free',bg:'#e5484d',g:G('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),go:'agenda',d:'Toutes vos réunions et rendez-vous, par salle et par projet.'},
+  {id:'msg',l:'Messages',plan:'free',bg:'#22c55e',g:G('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),go:'chat',d:'Une discussion de groupe par salle et par projet. Gratuit jusqu\'à 20 groupes.'},
+  {id:'taches',l:'Tâches',plan:'free',bg:'#f59e0b',g:G('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'),go:'acts',d:'Toutes les tâches de vos réunions, avec la progression.'},
+  {id:'univ',l:'Univers',plan:'free',bg:'#0d1f18',g:G('<circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-25 12 12)"/>'),go:'univ',d:'Vos salles et projets en planètes.'},
+  {id:'desk',l:'Desk',plan:'free',bg:'#0ea5e9',g:G('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'),go:'desk',d:'Vos salles de réunion, projets et réunions.'},
+  {id:'equipe',l:'Équipe',plan:'free',bg:'#64748b',g:G('<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>'),go:'acct',d:'Fiche entreprise, carnet d\'équipe, import Excel.'},
+  {id:'ia',l:'Assistant IA',plan:'premium',bg:'linear-gradient(135deg,#7c3aed,#06b6d4)',g:G('<path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'),d:'Votre assistant pro personnel : il prépare vos réunions, répond à vos questions sur vos projets, rédige vos mails et relance vos tâches. Une licence par personne.'},
+  {id:'msgpro',l:'Messages Pro',plan:'starter',bg:'#15803d',g:G('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 12h6M12 9v6"/>'),d:'Groupes illimités, fichiers et photos stockés dans le cloud, recherche dans tout l\'historique.'},
+  {id:'visio',l:'Visio',plan:'starter',bg:'#2563eb',g:G('<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/>'),d:'Visio dans chaque salle, invités par lien, synthèse automatique à la fin.'},
+  {id:'cloud',l:'Fichiers',plan:'starter',bg:'#0891b2',g:G('<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5z"/>'),d:'Stockage cloud des documents par salle et par projet.'},
+  {id:'voix',l:'Qui parle ?',plan:'premium',bg:'#7c3aed',g:G('<circle cx="8" cy="9" r="3"/><path d="M3 19a5 5 0 0 1 10 0"/><path d="M16 8a4 4 0 0 1 0 8M19 5a8 8 0 0 1 0 14"/>'),d:'Séparation des voix : la synthèse sait qui a dit quoi.'},
+  {id:'appels',l:'Appels pro',plan:'premium',bg:'#9333ea',g:G('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),d:'Appels vers de vrais numéros depuis l\'appli, enregistrés et synthétisés.'},
+  {id:'planning',l:'Planning',plan:'soon',bg:'#db2777',g:G('<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 13h3M13 13h3M8 17h3"/>'),d:'Planning des bénévoles et des équipes par pôle.'},
+  {id:'rentab',l:'Rentabilité',plan:'soon',bg:'#ca8a04',g:G('<path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/>'),d:'Rentabilité des événements à partir de vos ventes SumUp.'},
+  {id:'frais',l:'Notes de frais',plan:'soon',bg:'#475569',g:G('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),d:'Photographiez un ticket, il est classé et exporté.'},
+];
+const unl=()=>{try{return JSON.parse(localStorage.getItem('hub.unlocked.'+HUB.org)||'[]')}catch(e){return[]}};
+const isOpen=a=>a.plan==='free'||unl().includes(a.id);
+VIEWS.push('apps','agenda','chat');
+function renderApps(){
+  const g=$('appGrid');g.textContent='';
+  const sec=(t,list)=>{if(!list.length)return;g.append(h('h3',{class:'apph',text:t}));const w=h('div',{class:'appw'});list.forEach(a=>w.append(appIcon(a)));g.append(w)};
+  sec('Vos applications',APPS.filter(isOpen));
+  sec('À débloquer',APPS.filter(a=>!isOpen(a)&&a.plan!=='soon'));
+  sec('Bientôt dans votre hub',APPS.filter(a=>a.plan==='soon'));
+  $('appsHub').textContent=HUB.hub||'Mon hub';
+}
+function appIcon(a){
+  const open=isOpen(a),b=h('button',{type:'button',class:'appi'+(open?'':' locked'),'aria-label':a.l+(open?'':' · '+PLAN[a.plan].l)});
+  const ic=h('span',{class:'ico',style:'background:'+a.bg});ic.innerHTML=a.g;
+  if(!open)ic.append(h('span',{class:'lock',text:a.plan==='soon'?'…':'🔒'}));
+  if(a.id==='msg'){const n=chatUnread();if(n)ic.append(h('span',{class:'bdg',text:String(n)}))}
+  if(a.id==='taches'){const n=allActs().filter(x=>!x.t.done).length;if(n)ic.append(h('span',{class:'bdg',text:String(n)}))}
+  b.append(ic,h('span',{class:'nm',text:a.l}));if(!open)b.append(h('span',{class:'pl',style:'color:'+PLAN[a.plan].c,text:PLAN[a.plan].l}));
+  b.addEventListener('click',()=>open?(a.go?go(a.go):toast(a.l+' : bientôt')):paywall(a));
+  return b;
+}
+function paywall(a){
+  const p=PLAN[a.plan],body=h('div',{style:'display:grid;gap:12px'});
+  const ic=h('span',{class:'ico',style:'background:'+a.bg+';width:64px;height:64px'});ic.innerHTML=a.g;
+  body.append(h('div',{class:'row',style:'gap:14px;flex-wrap:nowrap'},ic,h('div',{style:'display:grid'},h('strong',{text:a.l,style:'font-size:18px'}),h('span',{text:p.l,style:'color:'+p.c+';font-weight:700'}))),
+    h('p',{text:a.d,style:'margin:0'}));
+  if(a.plan==='soon'){body.append(h('p',{class:'sub',text:'Cette application est en préparation. Vous serez prévenu dès son ouverture.'}));popup(a.l,body,()=>{toast('Vous serez prévenu')},'Me prévenir');return}
+  body.append(h('div',{class:'price'},h('b',{text:'Offre '+p.l}),h('span',{text:'Prix par mois à définir (étude de marché en cours)'})),
+    h('p',{class:'sub',text:(HUB.demo?'Maquette : « Essayer » débloque l\'appli pour cette démonstration. ':'')+'Le paiement arrivera en V2 (SumUp).'}));
+  popup(a.l,body,()=>{if(!HUB.demo){toast('Les offres payantes arrivent en V2');return}const u=unl();if(!u.includes(a.id))u.push(a.id);try{localStorage.setItem('hub.unlocked.'+HUB.org,JSON.stringify(u))}catch(e){}renderApps();toast(a.l+' débloqué pour la démo')},'Essayer gratuitement');
+}
+
+/* bouton « applis » dans l'en-tête */
+{
+  const b=h('button',{type:'button',class:'appsBtn','aria-label':'Mes applications',title:'Mes applications'});
+  b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/></svg>';
+  b.addEventListener('click',()=>go('apps'));
+  $('hName').parentNode.prepend(b);
+}
+
+/* =====================================================================================
+   AGENDA (gratuit)
+   ===================================================================================== */
+let agM=new Date(),agSel=new Date();agM.setDate(1);
+const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+function evs(){return S.meetings.filter(m=>m.date&&m.status!=='cancelled').map(m=>({m,d:new Date(m.date),c:(espOf(m.projetId)||{}).couleur||'#9aa3ad'}))}
+function renderAgenda(){
+  const E=evs(),y=agM.getFullYear(),mo=agM.getMonth();
+  $('agTitle').textContent=agM.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  const grid=$('agGrid');grid.textContent='';
+  ['lun.','mar.','mer.','jeu.','ven.','sam.','dim.'].forEach(d=>grid.append(h('span',{class:'agd',text:d})));
+  const first=new Date(y,mo,1),off=(first.getDay()+6)%7,days=new Date(y,mo+1,0).getDate(),today=new Date();
+  for(let i=0;i<off;i++)grid.append(h('span',{}));
+  for(let d=1;d<=days;d++){
+    const dt=new Date(y,mo,d),es=E.filter(e=>sameDay(e.d,dt));
+    const c=h('button',{type:'button',class:'agc'+(sameDay(dt,today)?' today':'')+(sameDay(dt,agSel)?' sel':''),'aria-label':fr(dt,{weekday:'long',day:'numeric',month:'long'})+(es.length?', '+es.length+' événement'+(es.length>1?'s':''):''),onclick:()=>{agSel=dt;renderAgenda()}},
+      h('b',{text:String(d)}),h('span',{class:'dots'},es.slice(0,4).map(e=>h('i',{style:'background:'+e.c}))));
+    grid.append(c);
+  }
+  const list=$('agList');list.textContent='';
+  list.append(h('h3',{text:fr(agSel,{weekday:'long',day:'numeric',month:'long'}),style:'text-transform:capitalize'}));
+  const es=E.filter(e=>sameDay(e.d,agSel)).sort((a,b)=>a.d-b.d);
+  if(!es.length)list.append(h('p',{class:'sub',text:'Rien de prévu ce jour-là.'}));
+  es.forEach(e=>list.append(h('button',{type:'button',class:'agev',style:'border-left-color:'+e.c,onclick:()=>e.m.status==='synthese'?openMeet(e.m):(openCreate(e.m),go('create'))},
+    h('b',{text:e.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}),
+    h('span',{class:'t'},h('strong',{text:e.m.titre||'Réunion'}),h('small',{text:[pName(e.m.projetId),e.m.lieu].filter(Boolean).join(' · ')})),
+    h('span',{class:'st',text:e.m.status==='synthese'?'Synthèse':'À venir'}))));
+  const up=E.filter(e=>e.d>Date.now()).sort((a,b)=>a.d-b.d).slice(0,5);
+  const nx=$('agNext');nx.textContent='';
+  if(up.length){nx.append(h('h3',{text:'Prochainement'}));up.forEach(e=>nx.append(h('button',{type:'button',class:'agev',style:'border-left-color:'+e.c,onclick:()=>{agSel=new Date(e.d);agM=new Date(e.d.getFullYear(),e.d.getMonth(),1);renderAgenda()}},
+    h('b',{text:fr(e.d,{day:'numeric',month:'short'})}),h('span',{class:'t'},h('strong',{text:e.m.titre||'Réunion'}),h('small',{text:e.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · '+pName(e.m.projetId)})))))}
+}
+$('agPrev').addEventListener('click',()=>{agM=new Date(agM.getFullYear(),agM.getMonth()-1,1);renderAgenda()});
+$('agNextM').addEventListener('click',()=>{agM=new Date(agM.getFullYear(),agM.getMonth()+1,1);renderAgenda()});
+$('agToday').addEventListener('click',()=>{const t=new Date();agSel=t;agM=new Date(t.getFullYear(),t.getMonth(),1);renderAgenda()});
+$('agNew').addEventListener('click',()=>{editingId=null;go('create')});
+$('agSync').addEventListener('click',()=>toast(HUB.demo?'Maquette : la synchronisation Google Agenda / Outlook sera branchée dans l\'appli':'Synchronisation Google Agenda / Outlook : bientôt'));
+
+/* =====================================================================================
+   MESSAGES (gratuit jusqu'à 20 groupes ; Messages Pro au-dessus)
+   ===================================================================================== */
+const CH_MAX=20;let chCur=null;
+const chStore=(()=>{try{return JSON.parse(sessionStorage.getItem('hub.chat.'+HUB.org)||'null')}catch(e){return null}})()||{};
+const chSave=()=>{try{sessionStorage.setItem('hub.chat.'+HUB.org,JSON.stringify(chStore))}catch(e){}};
+const me=()=>((A.prenom||'')+' '+(A.nom||'')).trim()||'Moi';
+function seedChat(p){
+  if(chStore[p.id])return chStore[p.id];
+  const ms=S.meetings.filter(m=>m.projetId===p.id||(isEsp(p)&&inEsp(m,p.id))).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const ppl=[...new Set(ms.flatMap(m=>(m.participants||[]).map(x=>((x.prenom||'')+' '+(x.nom||'')).trim())).filter(n=>n&&n!==me()))];
+  const who=i=>ppl.length?ppl[i%ppl.length]:'Emma Guibert';
+  const L=[];
+  ms.forEach((m,i)=>{
+    if(!HUB.demo)return;
+    const t=+new Date(m.date);
+    if(m.status==='synthese'){
+      L.push({id:'s'+m.id,sys:true,mid:m.id,t:t+(m.dur||1800)*1000,txt:'Synthèse de « '+(m.titre||'Réunion')+' »',sub:(m.todo||[]).length+' tâche'+((m.todo||[]).length>1?'s':'')+' · '+(m.synthese||'').slice(0,110)+'…'});
+      const td=(m.todo||[]).find(x=>!x.done);
+      if(td)L.push({id:'a'+m.id,a:td.responsable||who(i),t:t+(m.dur||1800)*1000+36e5*3,txt:'Je m\'occupe de « '+td.tache.charAt(0).toLowerCase()+td.tache.slice(1)+' » 👍'});
+      L.push({id:'b'+m.id,a:me(),t:t+(m.dur||1800)*1000+36e5*4,txt:['Parfait, merci !','Top, on avance bien.','Merci à tous pour la réunion.','Je valide, on garde ce cap.'][i%4]});
+    }else{
+      L.push({id:'p'+m.id,a:me(),t:t-36e5*30,txt:'Petit rappel : « '+(m.titre||'réunion')+' » le '+fr(m.date,{weekday:'long',day:'numeric',month:'long'})+(m.lieu?' · '+m.lieu:'')+'.'});
+      L.push({id:'q'+m.id,a:who(i+1),t:t-36e5*28,txt:'Bien noté, je serai là.'});
+    }
+  });
+  chStore[p.id]=L.filter(x=>x.t<Date.now()).sort((a,b)=>a.t-b.t);return chStore[p.id];
+}
+function groups(){return S.projects.filter(p=>!/^ecoute/.test(p.id)).sort((a,b)=>{const la=(seedChat(a).slice(-1)[0]||{}).t||0,lb=(seedChat(b).slice(-1)[0]||{}).t||0;return lb-la})}
+function chatUnread(){try{return groups().filter(p=>{const l=seedChat(p).slice(-1)[0];return l&&!l.sys&&l.a!==me()&&l.t>Date.now()-3*864e5}).length}catch(e){return 0}}
+function renderChat(){
+  const pro=unl().includes('msgpro');
+  if(chCur&&proj(chCur))return renderThread();
+  $('chThread').classList.add('hide');$('chList').classList.remove('hide');
+  const gs=groups(),box=$('chGroups');box.textContent='';
+  $('chQuota').textContent=pro?'Messages Pro : groupes illimités, fichiers dans le cloud':Math.min(gs.length,CH_MAX)+' / '+CH_MAX+' groupes (gratuit)';
+  gs.forEach((p,i)=>{
+    const lockd=!pro&&i>=CH_MAX,last=seedChat(p).slice(-1)[0];
+    const b=h('button',{type:'button',class:'chg'+(lockd?' locked':''),onclick:()=>lockd?paywall(APPS.find(a=>a.id==='msgpro')):(chCur=p.id,renderChat())},
+      h('span',{class:'cav',style:'background:'+deep(p.couleur),text:initials2(p.nom)}),
+      h('span',{class:'t'},h('strong',{text:p.parentId?pName(p.id):p.nom}),h('small',{text:lockd?'🔒 Au-delà de 20 groupes : Messages Pro':last?((last.sys?'📝 ':last.a===me()?'Vous : ':last.a.split(' ')[0]+' : ')+last.txt):'Aucun message'})),
+      last?h('span',{class:'tm',text:new Date(last.t)>Date.now()-864e5?new Date(last.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):fr(last.t,{day:'numeric',month:'short'})}):null);
+    box.append(b);
+  });
+}
+function renderThread(){
+  const p=proj(chCur),L=seedChat(p),pro=unl().includes('msgpro');
+  $('chList').classList.add('hide');$('chThread').classList.remove('hide');
+  $('chName').textContent=p.parentId?pName(p.id):p.nom;$('chAv').textContent=initials2(p.nom);$('chAv').style.background=deep(p.couleur);
+  const f=$('chFeed');f.textContent='';let lastDay='';
+  L.forEach(x=>{
+    const day=fr(x.t,{weekday:'long',day:'numeric',month:'long'});
+    if(day!==lastDay){f.append(h('div',{class:'chday',text:day}));lastDay=day}
+    if(x.sys){f.append(h('button',{type:'button',class:'chsys',onclick:()=>{const m=S.meetings.find(y=>y.id===x.mid);if(m)openMeet(m)}},h('strong',{text:'📝 '+x.txt}),h('small',{text:x.sub}),h('span',{text:'Ouvrir la synthèse ›'})));return}
+    const mine=x.a===me();
+    f.append(h('div',{class:'chb'+(mine?' me':'')},mine?null:h('b',{text:x.a}),h('span',{text:x.txt}),h('i',{text:new Date(x.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})})));
+  });
+  setTimeout(()=>{f.scrollTop=f.scrollHeight},0);
+}
+$('chBack').addEventListener('click',()=>{chCur=null;renderChat()});
+$('chForm').addEventListener('submit',e=>{e.preventDefault();const v=$('chIn').value.trim();if(!v||!chCur)return;seedChat(proj(chCur)).push({id:uid(),a:me(),t:Date.now(),txt:v});chSave();$('chIn').value='';renderThread()});
+const proGate=(id,what)=>()=>{const a=APPS.find(x=>x.id===id);if(unl().includes(id)){toast(HUB.demo?'Maquette : '+what+' simulé':what+' : bientôt');if(id==='visio'&&HUB.demo)fakeRec('Visio de groupe')}else paywall(a)};
+$('chCall').addEventListener('click',proGate('appels','Appel'));
+$('chVisio').addEventListener('click',proGate('visio','Visio'));
+$('chFile').addEventListener('click',proGate('msgpro','Envoi de fichier'));
+
+/* navigation : rendu des nouvelles applis, et le hub s'ouvre sur l'écran d'applis */
+const _go2=go;
+go=function(v){_go2(v);if(v==='apps')renderApps();if(v==='agenda')renderAgenda();if(v==='chat')renderChat();document.body.classList.toggle('onApps',v==='apps')};
+if(!location.hash)go('apps');

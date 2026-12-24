@@ -365,7 +365,7 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .mapp .nm{font-size:11.5px;font-weight:600;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mapp.cur .ico{box-shadow:0 0 0 2.5px var(--bg),0 0 0 4.5px var(--ink)}
 .mapp:active .ico{transform:scale(.92)}
-.ahead{margin-bottom:10px}.ahead .ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none}.ahead .ico svg{width:18px;height:18px}.ahead strong{font-size:17px}
+.ahead{margin-bottom:10px}.ahead .ico{color:#fff;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none}.ahead .ico svg{width:18px;height:18px}.ahead strong{font-size:17px}
 .agrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px}
 .aq{aspect-ratio:auto;min-height:76px;max-height:none;border-radius:16px;padding:10px 4px;gap:5px}
 .aq svg{width:22px;height:22px}.aq span{font-size:12px!important;line-height:1.15}
@@ -396,6 +396,50 @@ body.onUniv #toast{bottom:70px}
 .univ .moon{width:13px;height:13px;margin:-6.5px 0 0 -6.5px;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.8),transparent 35%),radial-gradient(circle at 40% 38%,var(--c),color-mix(in srgb,var(--c) 30%,#000) 100%);box-shadow:inset -2px -3px 4px rgba(0,0,0,.5),0 0 6px color-mix(in srgb,var(--c) 40%,transparent)}
 .univ .lbl{background:rgba(6,16,12,.6);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:3px 9px;border-radius:9px}
 .univ .lbl b{font-size:12.5px;font-weight:700;letter-spacing:.01em}.univ .lbl small{font-size:11px;color:#b9d9cb}
+</style>""")
+rep("</style>", """
+/* Notification d'appel : actions bien séparées des choix */
+.cn-act{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--line);margin:4px -16px 0;padding:12px 16px 0}
+.cn-act .btn{min-height:48px;font-size:15px;width:100%;padding:8px 10px}
+.cn-act .btn.solid{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+.cnotif .row .salle{min-height:34px}
+.hx-pop>.row:last-child{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+/* Mes tâches : bandeau compact, rectangles de salles, courbe */
+#actRing.prow{display:grid;padding:0;background:none;gap:10px}#actRing span{flex:none;font-size:inherit;font-weight:inherit}#actRing .ptrack span{font-size:0}
+.pbig{display:grid;gap:8px;padding:14px 16px;border-radius:18px;background:var(--soft)}
+.pbh{display:flex;align-items:center;justify-content:space-between;gap:10px}.pbh strong{font-size:17px}
+.pbh .pct{flex:none!important;color:#fff;font:700 14px "Space Grotesk",sans-serif;border-radius:999px;padding:3px 10px;text-shadow:0 1px 1px rgba(0,0,0,.2)}
+.ptrack{height:12px;border-radius:8px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden}.ptrack span{display:block;height:100%;border-radius:8px;transition:width .5s ease}
+.pbf{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.pbf small{color:var(--mute);font-size:13px}
+.curveBtn{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink);min-height:34px}
+.pbars{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;margin:12px 0 6px!important}
+@media(min-width:560px){.pbars{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}}
+.pbx{display:grid;gap:3px;align-content:space-between;min-height:74px;padding:8px 8px 7px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--sc) 55%,transparent);background:color-mix(in srgb,var(--sc) 22%,var(--bg));cursor:pointer;text-align:left;color:var(--ink)}
+.pbx[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.pbx .nm{font-size:11.5px;font-weight:700;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pbx b{font:700 18px "Space Grotesk",sans-serif;line-height:1}
+.pbx .tr{height:4px;border-radius:3px;background:rgba(0,0,0,.1);overflow:hidden}.pbx .tr span{display:block;height:100%}
+.curve{display:grid;gap:10px;padding:14px}
+.curve .ch{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.curve .ch strong{font-size:15px}
+.cseg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px}.cseg button{border:0;background:none;border-radius:999px;padding:5px 10px;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--ink);min-height:32px}.cseg button[aria-pressed=true]{background:var(--btn);color:var(--onbtn)}
+.ckpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ckpi div{display:grid;justify-items:center;padding:6px;border-radius:12px;background:var(--soft)}.ckpi b{font:700 18px "Space Grotesk",sans-serif}.ckpi small{font-size:12px;color:var(--mute)}
+.csvg{width:100%;height:auto;color:var(--ink)}
+/* Bouton menu : un vrai demi-rond posé sur le bas de l'écran */
+#fab{width:104px!important;height:calc(52px + env(safe-area-inset-bottom))!important;bottom:0!important;border-radius:52px 52px 0 0!important;padding-bottom:env(safe-area-inset-bottom);place-items:center;transition:width .22s cubic-bezier(.3,1.4,.5,1),height .22s cubic-bezier(.3,1.4,.5,1),border-radius .22s!important;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c1),0 -6px 20px rgba(0,0,0,.18)!important}
+#fab svg{transform:translateY(5px)!important;width:22px!important;height:22px!important}
+body.fabnear #fab{width:124px!important;height:calc(62px + env(safe-area-inset-bottom))!important;border-radius:62px 62px 0 0!important;bottom:0!important}
+body.fabnear #fab svg{transform:translateY(5px)!important;width:25px!important;height:25px!important}
+body.onUniv #fab{box-shadow:0 0 0 3px #030806,0 0 0 5px var(--c1),0 0 30px rgba(184,245,208,.25)!important}
+/* Appui long sur une appli */
+.appi,.mapp{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.appi.pressing .ico,.mapp.pressing .ico{transform:scale(.9);transition:transform .5s}
+.mapp.pin .ico::after,.apph+.appw .appi .pinb{content:""}
+.mapp.pin .ico{position:relative}.mapp.pin .ico::after{content:"📌";position:absolute;top:-6px;right:-6px;font-size:12px}
+.appact{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.4);display:grid;place-items:end center;padding:12px;animation:amf .15s ease}
+.aabox{width:min(420px,100%);background:var(--bg);border-radius:24px;padding:16px;display:grid;gap:8px;box-shadow:0 20px 50px rgba(0,0,0,.3);margin-bottom:env(safe-area-inset-bottom)}
+@media(min-width:640px){.appact{place-items:center}}
+.aah{display:flex;gap:12px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}.aah .ico{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;flex:none}.aah div{display:grid;min-width:0}.aah strong{font-size:17px}.aah small{color:var(--mute);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.aa{min-height:48px;border-radius:14px;border:0;background:var(--soft);font-size:15px;font-weight:700;text-align:left;padding:10px 16px;cursor:pointer;color:var(--ink)}.aa:hover{background:color-mix(in srgb,var(--ink) 8%,var(--soft))}.aa.ghost{background:none;text-align:center;color:var(--mute)}
 </style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")

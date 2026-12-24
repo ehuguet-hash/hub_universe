@@ -11,10 +11,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.redirect(new URL("/connexion?next=" + encodeURIComponent(`/app/hub/${id}`), req.url));
 
-  const [{ data: hub }, { data: members }, { data: me }] = await Promise.all([
+  const [{ data: hub }, { data: members }, { data: me }, { data: myHubs }] = await Promise.all([
     supabase.from("organizations").select("id, nom, rangs").eq("id", id).maybeSingle(),
     supabase.from("memberships").select("user_id, poste, rang, role").eq("org_id", id),
     supabase.from("profiles").select("prenom, nom, email_contact, telephone, linkedin").eq("id", user.id).maybeSingle(),
+    supabase.from("memberships").select("organizations(id, nom, couleur)").eq("user_id", user.id).order("created_at"),
   ]);
   if (!hub) return NextResponse.redirect(new URL("/app", req.url));
   const mine = (members || []).find((m) => m.user_id === user.id);
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return { id: m.user_id, hub: true, prenom: p?.prenom || "", nom: p?.nom || "", poste: m.poste || "", rang: m.rang || "", entreprise: hub.nom, email: p?.email_contact || "", tel: p?.telephone || "", linkedin: p?.linkedin || "" };
   }).filter((t) => t.prenom || t.nom);
 
-  const ctx = { org: hub.id, hub: hub.nom, uid: user.id, prenom: me?.prenom || "", nom: me?.nom || "", poste: mine?.poste || "", rang: mine?.rang || "", admin: mine?.role === "admin", rangs: hub.rangs || [], email: me?.email_contact || user.email || "", tel: me?.telephone || "", linkedin: me?.linkedin || "", team };
+  const ctx = { org: hub.id, hub: hub.nom, uid: user.id, prenom: me?.prenom || "", nom: me?.nom || "", poste: mine?.poste || "", rang: mine?.rang || "", admin: mine?.role === "admin", rangs: hub.rangs || [], hubs: ((myHubs || []) as unknown as { organizations: { id: string; nom: string; couleur: string } | null }[]).map((r) => r.organizations).filter(Boolean).map((o) => ({ id: o!.id, nom: o!.nom, couleur: o!.couleur || "#b8f5d0", href: `/app/hub/${o!.id}` })), email: me?.email_contact || user.email || "", tel: me?.telephone || "", linkedin: me?.linkedin || "", team };
   const boot = `<script>window.HUB=${JSON.stringify(ctx).replace(/</g, "\\u003c")};</script><script src="/hub-shim.js"></script>`;
   const nav = `<nav class="hubnav"><a href="/app">Mes hubs</a><a href="/app/hub/${esc(hub.id)}/equipe">Équipe</a></nav>`;
   const html = template.replace("<!--HUB_BOOT-->", boot).replace("<!--HUB_NAV-->", nav);

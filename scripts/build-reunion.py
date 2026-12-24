@@ -258,7 +258,7 @@ rep("#homeBtns{flex-wrap:wrap}", """#homeBtns{flex-wrap:wrap}
 .swipe.r .lab.r,.swipe.l .lab.l{opacity:1}.swipe.goR{transform:translateX(140%) rotate(20deg)!important;opacity:0}.swipe.goL{transform:translateX(-140%) rotate(-20deg)!important;opacity:0}.swipe.goU{transform:translateY(-120%)!important;opacity:0}
 .cav.big{width:84px;height:84px;font-size:28px}
 .cands{display:grid;gap:8px;width:100%;margin-top:8px}.cand{display:grid;gap:2px;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;cursor:pointer;color:var(--ink)}.cand[aria-pressed=true]{border-color:#1f9d63;box-shadow:inset 0 0 0 1px #1f9d63}.cand small{color:var(--mute);font-size:12px}.cand em{font-size:12px;color:#92400e;font-style:normal}
-.swbtns{display:flex;justify-content:center;gap:16px;margin-top:18px}.sw{width:62px;height:62px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:24px;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.1);color:var(--ink)}.sw.no{color:#e5484d}.sw.yes{color:#1f9d63}.sw.later{color:#2563eb}.sw.ref{width:50px;height:50px;align-self:center}""",1)
+.swbtns{display:flex;justify-content:center;gap:16px;margin-top:18px} .swbtns .sw{width:62px;height:62px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:24px;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.1);color:var(--ink)} .swbtns .sw.no{color:#e5484d} .swbtns .sw.yes{color:#1f9d63} .swbtns .sw.later{color:#2563eb} .swbtns .sw.ref{width:50px;height:50px;align-self:center}""",1)
 
 rep("</style>", """
 /* ===== Passe UX/UI : rythme, lisibilité, cibles tactiles ===== */
@@ -440,6 +440,91 @@ body.onUniv #fab{box-shadow:0 0 0 3px #030806,0 0 0 5px var(--c1),0 0 30px rgba(
 @media(min-width:640px){.appact{place-items:center}}
 .aah{display:flex;gap:12px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}.aah .ico{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;flex:none}.aah div{display:grid;min-width:0}.aah strong{font-size:17px}.aah small{color:var(--mute);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .aa{min-height:48px;border-radius:14px;border:0;background:var(--soft);font-size:15px;font-weight:700;text-align:left;padding:10px 16px;cursor:pointer;color:var(--ink)}.aa:hover{background:color-mix(in srgb,var(--ink) 8%,var(--soft))}.aa.ghost{background:none;text-align:center;color:var(--mute)}
+</style>""")
+rep("  groups.sort((a,b)=>{const la=a.ms.length?Math.max(...a.ms.map(m=>+new Date(m.date))):+new Date(a.p.created);const lb=b.ms.length?Math.max(...b.ms.map(m=>+new Date(m.date))):+new Date(b.p.created);return lb-la});",
+    "  groups.sort(deskSorter());")
+rep("      h('div',{class:'s',text:'réunion'+(ms.length>1?'s':'')+(id&&kids(id).length?' · '+kids(id).length+' projet'+(kids(id).length>1?'s':''):'')+(ot?' · '+ot+' tâche'+(ot>1?'s':''):'')}))};",
+    "      h('div',{class:'s',text:'réunion'+(ms.length>1?'s':'')+(id&&kids(id).length?' · '+kids(id).length+' projet'+(kids(id).length>1?'s':''):'')}),deskBar(id,ms))};")
+rep("</style>", """
+/* Nom du hub : sélecteur subtil */
+.hubsw{cursor:pointer;border-radius:12px;padding:4px 8px 4px 10px;margin:-4px 0;transition:background .15s}.hubsw:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+.hsch{display:grid;place-items:center;opacity:.55;margin-left:-2px}
+.hswp{position:fixed;inset:0;z-index:9400;background:rgba(0,0,0,.25);display:flex;justify-content:center;align-items:flex-start;padding-top:calc(58px + env(safe-area-inset-top));animation:amf .15s ease}
+.hswb{width:min(340px,calc(100% - 24px));background:var(--bg);color:var(--ink);border-radius:20px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.3);display:grid;gap:4px;animation:hsin .2s ease}
+@keyframes hsin{from{transform:translateY(-8px);opacity:0}}
+.hswb .mlab{padding:4px 8px}
+.hsi{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;text-decoration:none;color:var(--ink);font-weight:600}.hsi:hover{background:var(--soft)}.hsi.on{background:var(--soft)}
+.hsi .av{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font:700 14px "Space Grotesk",sans-serif;color:#0b0b0b;flex:none}.hsi .t{flex:1}.hsi .ok{font-weight:800;color:#16833f}
+.hsall{display:block;text-align:center;padding:10px;font-size:14px;font-weight:600;color:var(--ink);opacity:.7;text-decoration:none;border-top:1px solid var(--line);margin-top:4px}
+/* Pictos Privé / Public */
+.vi{display:inline-grid;place-items:center;width:1.55em;height:1.55em;border-radius:50%;vertical-align:-.42em;flex:none}
+.vi svg{width:66%;height:66%}
+.vi-lock{color:#7c3aed;background:#f1e8ff}.vi-pub{color:#0284c7;background:#e0f2fe}
+@media(prefers-color-scheme:dark){.vi-lock{background:#2e1f4d;color:#c4b5fd}.vi-pub{background:#0c3048;color:#7dd3fc}}
+#pVisI .vi{width:34px;height:34px}
+/* Fiches contact : actions modernes */
+.cta{display:flex!important;flex-wrap:wrap;gap:6px!important}
+.cact{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 12px 6px 7px;border-radius:999px;background:var(--soft);color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;border:1px solid var(--line)}
+.cact svg{width:22px;height:22px;flex:none;padding:3px;border-radius:50%;background:var(--bg)}
+.cact span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cact.li svg{padding:0;background:none}
+.cact:hover{border-color:var(--ink)}
+/* Équipe de la salle : liste aérée, sans boîtes grises */
+#pTeam{display:grid;gap:0!important}
+#pTeam .mem{background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:12px 2px!important;box-shadow:none!important;display:grid;gap:8px}
+#pTeam .mem:last-child{border-bottom:0!important}
+#pTeam .mem .av{color:#fff}
+#pTeam .mem .row:has(.salle){display:none}
+#pTeam .mem .x{border-radius:50%;background:var(--soft);font-size:18px;color:var(--mute)}
+#teamDlg .thm-card{max-height:min(86dvh,760px);overflow:auto}
+/* Bouton équipe : nombre de personnes dessous */
+#pTeamBtn{display:grid;place-items:center;height:auto!important;min-height:44px;padding:4px 6px!important;gap:0}#pTeamN{display:none!important}
+#pTeamCnt{font-size:10.5px;font-weight:700;color:var(--mute);line-height:1;margin-top:1px;white-space:nowrap}
+/* Barre d'avancement de la salle */
+.sbar{display:grid;gap:6px;margin:12px 0 4px;padding:12px 14px;border-radius:16px;background:var(--soft)}
+.sbt{display:flex;justify-content:space-between;align-items:baseline}.sbt span{font-weight:700;font-size:14px}.sbt b{font:700 18px "Space Grotesk",sans-serif}
+.sbar small{color:var(--mute);font-size:12.5px}
+.tpill{color:#fff;font:700 13px "Space Grotesk",sans-serif;border-radius:999px;padding:3px 10px}
+/* Desk : tri + barre en bas */
+.dsort{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:14px 0 10px}.dsort small{color:var(--mute);font-size:13px;font-weight:600;margin-right:2px}
+.dsort button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink);min-height:34px}.dsort button[aria-pressed=true]{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+.ptile{padding-bottom:12px!important}
+.dbar{display:grid;gap:4px;margin-top:8px}.dbt{display:flex;justify-content:space-between;align-items:baseline}.dbt small{font-size:11.5px;color:var(--mute)}.dbt b{font:700 13px "Space Grotesk",sans-serif}
+.dtrack{height:7px;border-radius:5px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden}.dtrack span{display:block;height:100%;border-radius:5px}
+.dbar.empty small{font-size:11.5px;color:var(--mute)}
+/* Cases à cocher des tâches : rondes, modernes */
+.act input[type=checkbox],.alist input[type=checkbox]{appearance:none;-webkit-appearance:none;width:26px!important;height:26px!important;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 28%,transparent);background:var(--bg);display:grid;place-items:center;cursor:pointer;transition:background .2s,border-color .2s,transform .15s;margin:0!important}
+.act input[type=checkbox]::after{content:"";width:11px;height:6px;border:solid #fff;border-width:0 0 2.6px 2.6px;transform:translateY(-1px) rotate(-45deg) scale(0);transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.act input[type=checkbox]:hover{border-color:#1f9d63}
+.act input[type=checkbox]:checked{background:#1f9d63;border-color:#1f9d63}
+.act input[type=checkbox]:checked::after{transform:translateY(-1px) rotate(-45deg) scale(1)}
+.act input[type=checkbox]:active{transform:scale(.88)}
+.act.done .t{text-decoration:line-through;opacity:.6}
+/* Bouton menu : plus bas, points plus gros */
+#fab{bottom:-18px!important}
+#fab svg{width:27px!important;height:27px!important;transform:translateY(-8px)!important}
+body.fabnear #fab{bottom:-10px!important}
+body.fabnear #fab svg{width:29px!important;height:29px!important;transform:translateY(-8px)!important}
+body{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+/* Univers : monde zoomable + fiche de planète */
+body.onUniv .univ{touch-action:none;cursor:grab}
+.univ .uworld{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform}
+.univ .uworld.anim{transition:transform .65s cubic-bezier(.2,.8,.2,1)}
+.univ .mlbl{display:none;position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;font:600 6px Inter,sans-serif;font-style:normal;color:#e6fff4;background:rgba(6,16,12,.7);padding:1px 4px;border-radius:4px;white-space:nowrap}
+.univ .planet.focus .mlbl{display:block}
+.univ .planet.focus .moon{width:10px;height:10px;margin:-5px 0 0 -5px}
+.univ .planet.focus .lbl{opacity:0}
+.uinfo{position:fixed;left:50%;bottom:calc(44px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(420px,calc(100% - 20px));z-index:30;background:rgba(10,22,17,.78);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);color:#eafff5;border:1px solid rgba(184,245,208,.18);border-radius:24px;padding:14px 16px;display:grid;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:uin .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes uin{from{transform:translate(-50%,20px);opacity:0}}
+.uih{display:flex;align-items:center;gap:10px}.uih .dot{width:14px;height:14px;border-radius:50%;box-shadow:0 0 10px currentColor}.uih strong{flex:1;font:700 20px "Space Grotesk",sans-serif}
+.uih .x{width:36px;height:36px;min-height:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;border:0;font-size:20px}
+.uik{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.uik div{display:grid;justify-items:center;padding:8px 4px;border-radius:14px;background:rgba(255,255,255,.07)}.uik b{font:700 22px "Space Grotesk",sans-serif}.uik small{font-size:11.5px;color:#b9d9cb}
+.uip{display:grid;gap:6px}.uipt{display:flex;justify-content:space-between;font-size:13px;color:#cfe}.uipt b{font:700 15px "Space Grotesk",sans-serif}
+.uinfo .ptrack{background:rgba(255,255,255,.12)}
+.uin{font-size:13px;color:#cfe}
+.faces{display:flex;align-items:center}.face{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:700 12px Inter,sans-serif;color:#fff;border:2px solid rgba(10,22,17,.9);margin-left:-8px;position:relative}.face:first-child{margin-left:0}.face.more{background:rgba(255,255,255,.2)}
+.faces small{margin-left:10px;font-size:13px;color:#cfe}
+.uinfo .btn.solid{background:#b8f5d0;color:#06110c;border-color:#b8f5d0}
 </style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")

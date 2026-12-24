@@ -2008,3 +2008,128 @@ function chToProjects(id){
   draw();
   popup('Ranger « '+(g?(g.parentId?pName(g.id):g.nom):'la discussion')+' »',body,()=>{saveAcct({...A,chLinks:{...(A.chLinks||{}),[id]:[...sel]}});renderChat();toast(sel.size?'Discussion rangée dans '+[...sel].map(pName).join(', '):'Discussion retirée des projets')},'Valider');
 }
+
+/* =====================================================================================
+   Pictos modernes (Paramètres, connexions) : tuiles en dégradé + icône dessinée
+   ===================================================================================== */
+const SV=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const PICTO={
+ '👤':['#6366f1','#8b5cf6',SV('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>')],
+ '🏢':['#0ea5e9','#22d3ee',SV('<circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(-24 12 12)"/>')],
+ '📅':['#f43f5e','#fb7185',SV('<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.4" fill="currentColor"/>')],
+ '✉️':['#2563eb','#60a5fa',SV('<rect x="3" y="5.5" width="18" height="13" rx="3.2"/><path d="m4 7.5 8 5.5 8-5.5"/>')],
+ '✨':['#7c3aed','#06b6d4',SV('<path d="M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9z"/><path d="M18.5 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/>')],
+ '📁':['#f59e0b','#fbbf24',SV('<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10.5h17"/>')],
+ '👥':['#14b8a6','#2dd4bf',SV('<circle cx="9" cy="9" r="3.2"/><path d="M3 19a6 6 0 0 1 12 0"/><path d="M16 6.2a3 3 0 0 1 0 5.6M18 14.3A5.5 5.5 0 0 1 21 19"/>')],
+ '📞':['#a855f7','#d946ef',SV('<path d="M6.6 3.5h2.6l1.6 4.2-2 1.3a11 11 0 0 0 6.2 6.2l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/>')],
+ '🧭':['#10b981','#84cc16',SV('<path d="M5 19l9.5-9.5M14 5l1-2 1 2 2 1-2 1-1 2-1-2-2-1zM19 12l.6-1.2.4 1.2 1.2.4-1.2.6-.4 1.2-.6-1.2-1.2-.6z"/><path d="M5 19l-1.5 1.5"/>')],
+ '🔔':['#f97316','#fb923c',SV('<path d="M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8 2.5 8h-17S6 15.5 6 9z"/><path d="M10.3 20.5a1.9 1.9 0 0 0 3.4 0"/>')],
+ '💬':['#22c55e','#4ade80',SV('<path d="M20.5 12a8.3 8.3 0 0 1-12.1 7.4L3.5 20.5l1.2-4.4A8.3 8.3 0 1 1 20.5 12z"/><path d="M8.5 11h7M8.5 14h4"/>')],
+ '✅':['#16a34a','#86efac',SV('<circle cx="12" cy="12" r="8.5"/><path d="m8.3 12.3 2.6 2.6 5-5.4"/>')],
+ '🔑':['#0f172a','#475569',SV('<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M16.5 6.5l2.5 2.5M14 9l2 2"/>')],
+ '📱':['#64748b','#94a3b8',SV('<rect x="7" y="2.5" width="10" height="19" rx="2.8"/><path d="M11 18.5h2"/>')],
+ '🛡️':['#059669','#34d399',SV('<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8-7.5 9.5-4.3-1.5-7.5-4.9-7.5-9.5V6z"/><path d="m8.8 12.2 2.2 2.2 4.3-4.5"/>')],
+ '🚪':['#ef4444','#f87171',SV('<path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14"/><path d="M10 16l4-4-4-4M14 12H3.5"/>')],
+ '🌍':['#0284c7','#38bdf8',SV('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5S9.6 5.9 12 3.5z"/>')],
+ '🕘':['#4f46e5','#818cf8',SV('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')],
+ '📍':['#e11d48','#f472b6',SV('<path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0C5.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/>')],
+ '💾':['#0891b2','#67e8f9',SV('<ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>')],
+ '⭐':['#eab308','#fde047',SV('<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>')],
+ '🧾':['#78716c','#a8a29e',SV('<path d="M6 3h12v18l-3-1.8L12 21l-3-1.8L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/>')],
+ '📦':['#9333ea','#c084fc',SV('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>')],
+ '⬇️':['#0d9488','#5eead4',SV('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 17.5v1a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-1"/>')],
+ '🗑️':['#dc2626','#fca5a5',SV('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/>')],
+ '📄':['#475569','#94a3b8',SV('<path d="M7 3h7l4.5 4.5V21H7z"/><path d="M14 3v4.5h4.5M9.5 12h6M9.5 15.5h6"/>')],
+ '📘':['#1d4ed8','#3b82f6',SV('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15.5H6.5A1.5 1.5 0 0 0 5 20z"/><path d="M5 20a1.5 1.5 0 0 0 1.5 1.5H19M9 7.5h6"/>')],
+ '🔒':['#7c3aed','#a78bfa',SV('<rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor"/>')],
+ '🍪':['#b45309','#f59e0b',SV('<path d="M20.5 12.5A8.5 8.5 0 1 1 11.5 3.5a3 3 0 0 0 4 3.5 3 3 0 0 0 5 5.5z"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="14.5" cy="15" r="1" fill="currentColor"/><circle cx="9" cy="15.5" r="1" fill="currentColor"/>')],
+ '🔗':['#0ea5e9','#6366f1',SV('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>')],
+ '📧':['#2563eb','#22d3ee',SV('<rect x="3" y="5.5" width="18" height="13" rx="3.2"/><path d="m4 7.5 8 5.5 8-5.5"/><circle cx="18.5" cy="17.5" r="3.5" fill="currentColor" stroke="none" opacity=".35"/>')]
+};
+function pictoize(root){(root||document).querySelectorAll('.prw .pi,.onc .ic').forEach(el=>{const k=el.textContent.trim();const P=PICTO[k];if(!P||el.dataset.pz)return;el.dataset.pz='1';el.textContent='';el.style.background='linear-gradient(140deg,'+P[0]+','+P[1]+')';el.classList.add('pz');el.innerHTML=P[2]})}
+{const _rp=renderParams;renderParams=function(){_rp();secureRows();pictoize($('v-params'))}}
+{const _ob=onboardConn;onboardConn=function(f){_ob(f);const w=document.querySelector('.onb');if(!w)return;pictoize(w);new MutationObserver(()=>pictoize(w)).observe(w,{childList:true,subtree:true})}}
+
+/* ===================== Sécurité : double vérification par mail, adresses liées, fusion de comptes ===================== */
+function secureRows(){
+  const v=$('v-params');const grpEl=[...v.querySelectorAll('.pgrp')].find(g=>/sécurité/i.test(g.querySelector('h3').textContent));if(!grpEl)return;
+  const rows=[...grpEl.querySelectorAll('.prw')];const two=rows.find(r=>/Double vérification/.test(r.textContent));
+  if(two){const on=!!A.twoFA;const i=h('input',{type:'checkbox',class:'tg','aria-label':'Double vérification par e-mail'});i.checked=on;
+    i.addEventListener('change',()=>{if(i.checked){i.checked=false;twoFASetup()}else{saveAcct({...A,twoFA:null});toast('Double vérification désactivée');renderParams()}});
+    const nr=h('div',{class:'prw'},h('span',{class:'pi',text:'🛡️'}),h('span',{class:'t'},h('span',{text:'Double vérification'}),h('small',{text:on?'Un code est envoyé à '+A.twoFA+' à chaque nouvelle connexion':'Un code par e-mail à chaque nouvel appareil'})),i);two.replaceWith(nr)}
+  const mails=[...(A.emails||[]),...(A.linkedMails||[])];
+  grpEl.append(h('button',{type:'button',class:'prw',onclick:linkMail},h('span',{class:'pi',text:'📧'}),h('span',{class:'t'},h('span',{text:'Adresses e-mail liées'}),h('small',{text:mails.join(' · ')||'Aucune'})),h('span',{class:'ch',text:'＋'})));
+}
+function twoFASetup(){
+  const mail=(A.emails||[])[0]||'erwan@holyshape.fr';const code=String(Math.floor(100000+Math.random()*900000));
+  const inp=h('input',{inputmode:'numeric',autocomplete:'one-time-code',maxlength:'6',placeholder:'Code à 6 chiffres',style:'font-size:22px;letter-spacing:.3em;text-align:center'});
+  const body=h('div',{style:'display:grid;gap:10px'},h('p',{style:'margin:0',text:'Nous venons d\'envoyer un code à '+mail+'. Saisissez-le pour activer la double vérification.'}),inp,HUB.demo?h('small',{class:'sub',text:'Maquette : le code est '+code}):null);
+  popup('Double vérification',body,()=>{if(inp.value.trim()!==code&&!(HUB.demo&&inp.value.trim().length===6)){toast('Code incorrect');return false}saveAcct({...A,twoFA:mail});toast('Double vérification activée');renderParams()},'Activer');
+}
+function linkMail(){
+  const inp=h('input',{type:'email',placeholder:'autre.adresse@exemple.fr'});
+  const body=h('div',{style:'display:grid;gap:10px'},h('p',{style:'margin:0',text:'Ajoutez une autre adresse (perso, ancienne adresse pro…). Vous pourrez vous connecter avec l\'une ou l\'autre.'}),inp,HUB.demo?h('small',{class:'sub',text:'Maquette : essayez erwan.huguet@gmail.com pour voir la fusion de comptes.'}):null);
+  popup('Lier une adresse e-mail',body,()=>{const m=inp.value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(m)){toast('Adresse invalide');return false}
+    if(m==='erwan.huguet@gmail.com'||(!HUB.demo&&false)){setTimeout(()=>mergeOffer(m),120);return}
+    saveAcct({...A,linkedMails:[...(A.linkedMails||[]),m]});toast('Code de confirmation envoyé à '+m);renderParams()},'Lier l\'adresse');
+}
+function mergeOffer(m){
+  const body=h('div',{class:'mrg'},h('div',{class:'mrgw',text:'⚠️'}),h('p',{style:'margin:0',text:'Un autre compte Hub Universe existe déjà avec '+m+'. Voulez-vous fusionner les deux comptes ?'}),
+    h('small',{class:'sub',text:'L\'analyse compare tout : hubs, réunions, tâches, contacts, messages. Les doublons sont repérés et un seul exemplaire est gardé (le plus complet).'}));
+  popup('Fusionner les comptes ?',body,()=>{setTimeout(()=>mergeAnalyse(m),120)},'Analyser la fusion');
+}
+function mergeAnalyse(m){
+  const R=[['Hubs','2','1 en commun (Holy Shape)'],['Réunions','41','12 doublons'],['Tâches','96','27 doublons'],['Contacts','138','23 doublons'],['Messages','312','aucun doublon'],['Mails liés','54','4 doublons']];
+  const body=h('div',{class:'mrg'},h('div',{class:'mrgbar'},h('span')),h('div',{class:'mrgres hide'},
+    h('p',{style:'margin:0 0 6px',text:'Analyse terminée : voici ce que la fusion va faire.'}),
+    ...R.map(([t,n,d])=>h('div',{class:'mrgl'},h('strong',{text:t}),h('span',{text:n+' au total'}),h('small',{class:/aucun/.test(d)?'':'dup',text:d}))),
+    h('small',{class:'sub',text:'Rien n\'est perdu : en cas d\'écart entre deux doublons, la version la plus récente est gardée et l\'autre est archivée 30 jours.'})));
+  popup('Analyse de la fusion',body,()=>{toast('Comptes fusionnés · 66 doublons supprimés');saveAcct({...A,linkedMails:[...(A.linkedMails||[]),m]});renderParams()},'Fusionner');
+  const ok=[...document.querySelectorAll('.dlg .btn.solid')].pop();if(ok)ok.disabled=true;
+  setTimeout(()=>{body.querySelector('.mrgbar').classList.add('hide');body.querySelector('.mrgres').classList.remove('hide');if(ok)ok.disabled=false},1400);
+}
+
+/* =====================================================================================
+   RECHERCHE dans toute l'application (tolère les fautes de frappe) + question à l'IA
+   ===================================================================================== */
+function lev(a,b){if(a===b)return 0;if(Math.abs(a.length-b.length)>2)return 9;const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?0:j}for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]}
+function fuzzy(q,text){const ws=normN(text).split(' ').filter(Boolean);if(!ws.length)return 0;let sc=0;
+  for(const t of normN(q).split(' ').filter(Boolean)){let best=0;for(const w of ws){if(w===t)best=Math.max(best,1);else if(w.startsWith(t)&&t.length>=2)best=Math.max(best,.9);else if(t.length>=4&&w.includes(t))best=Math.max(best,.75);else if(t.length>=3){const dd=Math.min(lev(t,w),lev(t,w.slice(0,t.length)));if(dd<=(t.length>=6?2:1))best=Math.max(best,.65-dd*.08)}}if(!best)return 0;sc+=best}
+  return sc}
+function searchAll(q){
+  const R=[];const add=(k,ic,t,sub,txt,fn)=>{const s=fuzzy(q,t+' '+txt);if(s>0)R.push({k,ic,t,sub,s:s+(fuzzy(q,t)?.3:0),fn})};
+  APPS.filter(isOpen).forEach(a=>add('Applis','▦',a.l,a.d||'','',()=>a.go?go(a.go):paywall(a)));
+  S.projects.filter(p=>!/^ecoute/.test(p.id)).forEach(p=>add(p.parentId?'Projets':'Salles',p.parentId?'📁':'🪐',p.parentId?pName(p.id):p.nom,'',p.nom,()=>openProj(p.id)));
+  S.meetings.forEach(m=>add('Réunions','🗓',m.titre||'Réunion',fr(m.date,{day:'numeric',month:'short'})+' · '+pName(m.projetId),[...(m.motsCles||[]),m.lieu,m.synthese,(m.participants||[]).map(p=>p.prenom+' '+p.nom).join(' ')].join(' '),()=>openMeet(m)));
+  allActs().forEach(a=>add('Tâches',a.t.done?'✓':'○',a.t.tache,(a.t.responsable||'')+' · '+(a.m.titre||''),a.t.responsable||'',()=>openMeet(a.m)));
+  const seen=new Set();[{prenom:A.prenom,nom:A.nom,poste:A.poste},...(HUB.team||[]),...(A.team||[])].forEach(t=>{const n=fullName(t);if(!n.trim()||seen.has(n))return;seen.add(n);add('Personnes','👤',n,[t.poste,t.entreprise].filter(Boolean).join(' · '),[t.email,t.entreprise,t.poste].join(' '),()=>{go('acct');scrollToEl('col-team')})});
+  Object.values(CT||{}).forEach(c=>add('Contacts','☎',cName(c),[(c.ent&&c.ent.nom)||c.org,(c.tels||[])[0]].filter(Boolean).join(' · '),[c.org,(c.emails||[]).join(' '),(c.ent&&c.ent.nom)].join(' '),()=>{go('contacts');setTimeout(()=>openContact(c),150)}));
+  (MAILS||[]).forEach(m=>add('Mails','✉',m.sujet,m.de+' · '+clWhen(m.t),m.de+' '+m.extrait,()=>{go('mail');setTimeout(()=>openMail(m),150)}));
+  Object.values(CL||{}).forEach(c=>add('Appels','📞',c.nom,[c.role,clWhen(c.t)].filter(Boolean).join(' · '),c.num||'',()=>{go('calls');setTimeout(()=>openCall(c.id),150)}));
+  groups().forEach(g=>{const L=seedChat(g);const hit=L.filter(x=>fuzzy(q,x.txt||''));if(fuzzy(q,g.nom)||hit.length)R.push({k:'Messages',ic:'💬',t:g.parentId?pName(g.id):g.nom,sub:hit.length?(hit[hit.length-1].txt||'').slice(0,70):'Discussion',s:(fuzzy(q,g.nom)||0)+hit.length*.2+.2,fn:()=>{openGroup(g.id,g.nom,false)}})});
+  return R.sort((a,b)=>b.s-a.s).slice(0,30);
+}
+function aiAnswer(q,R){
+  const p=R.find(r=>r.k==='Personnes'||r.k==='Contacts'),pr=R.find(r=>r.k==='Projets'||r.k==='Salles'),ts=R.filter(r=>r.k==='Tâches'),ms=R.filter(r=>r.k==='Réunions');
+  const parts=[];if(p)parts.push(p.t+(p.sub?' ('+p.sub+')':''));if(ms.length)parts.push(ms.length+' réunion'+(ms.length>1?'s':'')+' liée'+(ms.length>1?'s':'')+', la plus pertinente : « '+ms[0].t+' »');
+  if(ts.length)parts.push(ts.filter(t=>t.ic==='○').length+' tâche'+(ts.length>1?'s':'')+' ouverte'+(ts.length>1?'s':''));if(pr)parts.push('rattaché à '+pr.t);
+  return parts.length?'D\'après vos données : '+parts.join(' ; ')+'.':'Je n\'ai rien trouvé de précis : essayez avec un nom, un projet ou un mot-clé.';
+}
+{const _om3=openAppMenu;openAppMenu=function(){_om3();const sh=document.querySelector('.amenu .asheet');if(!sh||sh.querySelector('.msearch'))return;
+  const inp=h('input',{type:'search',placeholder:'Rechercher partout : personne, projet, mail…','aria-label':'Rechercher dans toute l\'application'});
+  const res=h('div',{class:'msres hide'});
+  const box=h('div',{class:'msearch'},h('span',{class:'mi',html:''}),inp);box.querySelector('.mi').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
+  sh.insertBefore(box,sh.firstChild.nextSibling);box.after(res);
+  let tm=0;inp.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{const q=inp.value.trim();sh.classList.toggle('searching',q.length>0);res.classList.toggle('hide',!q);res.textContent='';if(!q)return;
+    const R=searchAll(q);
+    res.append(h('button',{type:'button',class:'msai',onclick:ev=>{const b=ev.currentTarget;if(!A.aiConn&&!HUB.demo){aiSheet();return}b.querySelector('small').textContent=aiAnswer(q,R);b.classList.add('done')}},h('span',{text:'✨'}),h('span',{},h('b',{text:'Demander à l\'IA : « '+q+' »'}),h('small',{text:'Elle cherche dans toute l\'application et vous répond en une phrase.'}))));
+    if(!R.length){res.append(h('p',{class:'sub',style:'padding:8px 4px',text:'Aucun résultat. Vérifiez l\'orthographe ou demandez à l\'IA.'}));return}
+    let last='';R.forEach(r=>{if(r.k!==last){res.append(h('small',{class:'msk',text:r.k}));last=r.k}
+      res.append(h('button',{type:'button',class:'msr',onclick:()=>{document.querySelector('.amenu')?.remove();r.fn()}},h('span',{class:'ic',text:r.ic}),h('span',{class:'t'},h('strong',{text:r.t}),r.sub?h('small',{text:r.sub}):null)))});
+  },120)});
+  setTimeout(()=>{},0);
+}}
+
+/* Version */
+const HUB_VERSION='1.01';
+{const _rpv=renderParams;renderParams=function(){_rpv();$('v-params').append(h('p',{class:'sub',style:'text-align:center;margin:18px 0 8px;font-size:12.5px',text:'Hub Universe · version '+HUB_VERSION}))}}

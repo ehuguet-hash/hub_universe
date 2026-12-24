@@ -899,6 +899,30 @@ body.onUniv header .hubsw{transform:translateY(62px)}
 .sa.proj{background:#2563eb}.sa.arc{background:#0f766e}.sa.del{background:#64748b}
 .chtags{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
 </style>""")
+rep("</style>", """
+/* Pictos de Paramètres : tuiles en dégradé */
+.prw .pi.pz,.onc .ic.pz{color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 8px rgba(0,0,0,.12)}
+.prw .pi.pz svg{width:19px;height:19px}.onc .ic.pz svg{width:22px;height:22px}
+/* Interrupteurs : vraie forme allongée */
+input.tg{width:50px!important;height:30px!important;min-width:50px;min-height:0!important;max-height:30px;padding:0!important;border:0!important;border-radius:15px!important;flex:0 0 50px!important;display:inline-block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+input.tg::after{width:24px!important;height:24px!important;top:3px!important;left:3px!important}
+input.tg:checked::after{transform:translateX(20px)!important}
+/* Fusion de comptes */
+.mrg{display:grid;gap:10px}.mrgw{font-size:28px}
+.mrgbar{height:8px;border-radius:5px;background:var(--soft);overflow:hidden}.mrgbar span{display:block;height:100%;width:40%;border-radius:5px;background:linear-gradient(90deg,#1f9d63,#b8f5d0);animation:mrgb 1s ease-in-out infinite}
+@keyframes mrgb{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.mrgl{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:8px 0;border-top:1px solid var(--line)}.mrgl small{grid-column:1/-1;color:var(--mute);font-size:12.5px}.mrgl small.dup{color:#b45309;font-weight:700}
+/* Recherche dans le menu */
+.msearch{display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:14px;background:var(--soft);margin:0 0 12px}
+.msearch .mi{color:var(--mute);display:grid}.msearch input{border:0;background:none;min-height:44px;padding:0;font-size:15px;flex:1;outline:none}
+.asheet.searching>.mapps,.asheet.searching>.mpl,.asheet.searching>.ahead,.asheet.searching>.agrid,.asheet.searching>.mtop .mlab{display:none!important}
+.msres{display:grid;gap:2px;max-height:min(62dvh,520px);overflow:auto;margin-bottom:6px}
+.msk{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:10px 4px 2px}
+.msr{display:flex;gap:12px;align-items:center;padding:9px 8px;border:0;border-radius:12px;background:none;text-align:left;cursor:pointer;color:var(--ink)}.msr:hover{background:var(--soft)}
+.msr .ic{width:34px;height:34px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex:none;font-size:15px}.msr .t{display:grid;min-width:0}.msr small{color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msai{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;border:1.5px solid color-mix(in srgb,#7c3aed 35%,transparent);background:linear-gradient(135deg,color-mix(in srgb,#7c3aed 8%,var(--bg)),color-mix(in srgb,#06b6d4 6%,var(--bg)));cursor:pointer;text-align:left;color:var(--ink)}
+.msai span:first-child{font-size:20px}.msai b{font-size:14px}.msai small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}.msai.done small{color:var(--ink);font-size:13.5px;line-height:1.45}
+</style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = "const LEGAL=" + (root / "lib/legal.json").read_text(encoding="utf-8").replace("</","<\\/") + ";\n" + (root / "reunion/hub-ext.js").read_text(encoding="utf-8")
 ext += "\n$('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';\n"

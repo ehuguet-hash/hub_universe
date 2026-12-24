@@ -158,7 +158,7 @@ APPS_HTML = """<section id="v-apps" class="wrap hide">
 <section id="v-agenda" class="wrap hide">
   <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><h2>Agenda</h2><button class="btn sm solid" type="button" id="agNew">+ Nouveau</button></div>
   <div class="agbar"><button class="btn sm" type="button" id="agPrev" aria-label="Mois précédent">‹</button><strong id="agTitle" style="text-transform:capitalize;flex:1;text-align:center;font-size:18px"></strong><button class="btn sm" type="button" id="agNextM" aria-label="Mois suivant">›</button><button class="btn sm" type="button" id="agToday">Aujourd'hui</button></div>
-  <div class="aglay"><div><div class="aggrid" id="agGrid"></div><button class="btn sm" type="button" id="agSync" style="margin-top:12px">↻ Synchroniser Google Agenda ou Outlook</button></div><div><div id="agList" class="aglist"></div><div id="agNext" class="aglist" style="margin-top:18px"></div></div></div>
+  <div class="aglay"><div><div class="aggrid" id="agGrid"></div><button class="btn sm" type="button" id="agSync" style="margin-top:12px">＋ Connecter un agenda (Google, Outlook, iCloud…)</button></div><div><div id="agList" class="aglist"></div><div id="agNext" class="aglist" style="margin-top:18px"></div></div></div>
 </section>
 <section id="v-contacts" class="wrap hide">
   <div class="row" style="justify-content:space-between;align-items:center"><h2>Contacts</h2></div>
@@ -225,7 +225,11 @@ rep("#homeBtns{flex-wrap:wrap}", """#homeBtns{flex-wrap:wrap}
 .cttabs{display:flex;gap:6px;margin:6px 0 14px}.cttabs button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer;color:var(--ink)}
 #ctTabs button[aria-pressed=true]{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
 .ctfil{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:thin}.ctfil .chipf{flex:none;white-space:nowrap}
-.crmh .srcb{justify-self:start;margin-top:4px}#ctTabs .nb{background:#e5484d;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}#ctTabs .nb:empty{display:none}
+.crmh .srcb{justify-self:start;margin-top:4px}
+.ctfbox{gap:8px;padding:12px 16px}.ctfbox h3{margin:0;font-size:16px}.cttabs.sm{margin:0}.cttabs.sm button{padding:5px 12px;font-size:13px}.cttabs.sm button[aria-pressed=true]{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+.ctsoc{display:flex;gap:6px;margin-top:4px}.ctsoc a{line-height:0}.ctsoc svg{width:22px;height:22px}.ctweb{font-size:18px;line-height:1!important;text-decoration:none}
+.hx-pop a.btn,a.btn{text-decoration:none}
+.tuto{margin:0;padding-left:20px;display:grid;gap:8px}.tuto li{line-height:1.45}#ctTabs .nb{background:#e5484d;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}#ctTabs .nb:empty{display:none}
 .crm{gap:4px}.crmh{display:flex;gap:12px;align-items:center;padding-bottom:6px}.crmh .t{flex:1;display:grid}.crmh small{color:var(--mute);font-size:13px}
 .srcb{font-size:11px;font-weight:700;color:#0a7a4b;background:#dcfce7;border-radius:999px;padding:3px 8px;white-space:nowrap}
 .ctr{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.ctr .t{display:grid;min-width:0}.ctr small{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

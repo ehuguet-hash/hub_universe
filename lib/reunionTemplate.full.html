@@ -6333,11 +6333,15 @@ function followUp(m){
 function tagSheet(m){
   const team=(HUB.team||[]).filter(t=>t.hub),parts=(m.participants||[]).filter(p=>!p.owner);
   const names=[...new Set([...team.map(fullName),...parts.map(p=>fullName(p)),...peopleNames()])].filter(n=>n&&normN(n)!==normN(me()));
-  const sel=new Set(m.tags||[]),body=h('div',{class:'rsp'});
-  const draw=()=>{body.textContent='';body.append(h('p',{class:'sub',style:'margin:0',text:'Les personnes taguées sont prévenues et retrouvent ce compte rendu. Les membres du hub reçoivent une notification.'}));
-    names.forEach(n=>{const on=sel.has(n),mem=team.find(t=>normN(fullName(t))===normN(n));body.append(h('button',{type:'button',class:'dsc'+(on?' on':''),'aria-pressed':String(on),onclick:()=>{on?sel.delete(n):sel.add(n);draw()}},h('span',{class:'av',style:'background:'+faceCol(n),text:initials2(n)}),h('span',{class:'t'},h('strong',{text:n}),h('small',{text:mem?'Membre du hub · notification':'Participant'})),h('span',{class:'ck'})))})};
-  draw();
-  popup('@ Taguer',body,()=>{const cur=S.meetings.find(x=>x.id===m.id)||m,prev=new Set(cur.tags||[]),add=[...sel].filter(n=>!prev.has(n));
+  const sel=new Set(m.tags||[]),wrap=h('div',{class:'rsp'}),body=h('div',{class:'rsp'});let q='';
+  const qi=h('input',{type:'search',placeholder:'Rechercher une personne…','aria-label':'Rechercher une personne',oninput:e=>{q=normN(e.target.value);draw()}});
+  wrap.append(h('p',{class:'sub',style:'margin:0',text:'Les personnes taguées sont prévenues et retrouvent ce compte rendu. Les membres du hub reçoivent une notification.'}),qi,body);
+  const draw=()=>{body.textContent='';
+    const shown=names.filter(n=>!q||normN(n).includes(q)||normN(n).split(' ').some(w=>w.startsWith(q))||sel.has(n)).sort((a,b)=>sel.has(b)-sel.has(a));
+    if(!shown.length)body.append(h('p',{class:'sub',text:'Personne ne correspond. '}),h('button',{type:'button',class:'btn sm',text:'Taguer « '+qi.value.trim()+' »',onclick:()=>{const v=qi.value.trim();if(v){names.push(v);sel.add(v);qi.value='';q='';draw()}}}));
+    shown.forEach(n=>{const on=sel.has(n),mem=team.find(t=>normN(fullName(t))===normN(n));body.append(h('button',{type:'button',class:'dsc'+(on?' on':''),'aria-pressed':String(on),onclick:()=>{on?sel.delete(n):sel.add(n);draw()}},avatarEl(n),h('span',{class:'t'},h('strong',{text:n}),h('small',{text:mem?'Membre du hub · notification':'Participant'})),h('span',{class:'ck'})))})};
+  draw();setTimeout(()=>qi.focus(),100);
+  popup('Taguer',wrap,()=>{const cur=S.meetings.find(x=>x.id===m.id)||m,prev=new Set(cur.tags||[]),add=[...sel].filter(n=>!prev.has(n));
     const todo=[...(cur.todo||[])];
     add.forEach(n=>{const mem=team.find(t=>normN(fullName(t))===normN(n));if(mem)todo.push({tache:'👀 Pour info : compte rendu « '+(cur.titre||'Réunion')+' »',responsable:n,respId:mem.id,echeance:'',type:'faire',done:false,info:true})});
     const x={...cur,tags:[...sel],todo};put('meetings',x);curView=x;renderMeet(x);

@@ -11,7 +11,7 @@ def rep(a, b, count=1):
     s = s.replace(a, b, count)
 
 # ---------- branchement sur le hub ----------
-rep("<title>App Réunion</title>", "<title>Hub Universe</title>")
+rep("<title>App Réunion</title>", "<title>Hub Universe</title><script>try{if(!location.hash)document.documentElement.style.background='#030806'}catch(e){}</script>")
 rep('<h1 id="hName">App Réunion</h1></div><span id="sync"></span></header>',
     '<h1 id="hName">Hub Universe</h1></div><span id="sync"></span><!--HUB_NAV--></header>')
 rep("const LK='appreunion.v2';", "const LK='hub.'+HUB.org+'.'+HUB.uid;")
@@ -742,16 +742,26 @@ body.fabnear #fab,#fab:hover{height:56px!important;width:36px!important;border-r
 .rlist{display:grid;gap:8px}.rule{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px}.rule .ri{font-size:20px}.rule .t{flex:1;display:grid;min-width:0}.rule small{color:var(--mute);font-size:12.5px}.rule .x{width:34px;height:34px;min-height:0;border-radius:50%}
 </style>""")
 rep("</style>", """
-.univ .ohub.sr .olbl{transform:translateX(-82%)}.univ .ohub.sl .olbl{transform:translateX(-18%)}
+.univ .ohub{left:50%!important;top:50%!important;will-change:transform}.univ .ohub.sr .olbl{transform:translateX(-82%)}.univ .ohub.sl .olbl{transform:translateX(-18%)}
 .univ .zap.far{stroke:#c4b5fd;opacity:.35;stroke-dasharray:3 6;animation:zapd 2.4s linear infinite}
 /* Transition entre hubs */
-.univ.leaving .ohub:not(.target),.univ.leaving .zap{opacity:0;transition:opacity .4s}
+.univ.leaving .zap{opacity:0;transition:opacity .4s}
 .univ .ohub.target{opacity:1;filter:none;z-index:9}
 .univ .ohub.target .ocore{animation:ojump 1s ease-in forwards}
-@keyframes ojump{to{transform:translate(-50%,-50%) scale(5);box-shadow:0 0 80px 30px color-mix(in srgb,var(--hc) 60%,transparent)}}
+@keyframes ojump{to{transform:translate(-50%,-50%) scale(1.6);box-shadow:0 0 50px 18px color-mix(in srgb,var(--hc) 60%,transparent)}}
 body.hubEntering header{animation:hfade 1.3s ease}@keyframes hfade{from{opacity:0}}
 /* Le bouton menu reste au-dessus des listes déroulantes */
 #fab{z-index:45!important}
+</style>""")
+rep("</style>", """
+/* Pictos modernes : double ton, plus grands dans les carrés */
+svg .duo{fill:currentColor;opacity:.16;stroke:none}
+.aq{gap:7px!important;min-height:84px!important}
+.aq svg{width:30px!important;height:30px!important;padding:6px;border-radius:12px;background:color-mix(in srgb,currentColor 8%,transparent);box-sizing:content-box}
+.aq span{font-size:12.5px!important;font-weight:700}
+.appi .ico,.mapp .ico{position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.18)!important}.appi .ico::before,.mapp .ico::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,255,255,0) 55%);pointer-events:none}.mapp.more .ico::before{display:none}
+.appi .ico svg{width:36px;height:36px;stroke-width:1.7}
+.mapp .ico svg{width:25px!important;height:25px!important;stroke-width:1.7}
 </style>""")
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")

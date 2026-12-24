@@ -341,6 +341,7 @@ function renderUniv(){
   let RX,RY;
   if(hor){if(W<600&&full){RX=W*.5;RY=RX*.78}else{RX=full?W/2-90:W/2-40;RY=Math.min(full?H/2-110:H/2-40,RX*.5)}}
   else{RX=full?W/2-(W<600?62:60):W/2-40;RY=full?H/2-(H>W?120:90):H/2-40}
+  if((HUB.hubs||[]).some(x=>x.id!==(HUB.key||HUB.org)&&x.projets&&x.projets.length)){RX*=.78;RY*=.8}
   const mn=Math.min(W,H),bodies=[];sky._W=W;sky._H=H;const others=otherHubs(W,H,hor,RX,RY,world);
   salles.forEach((e,i)=>{
     const k=n===1?.6:.36+i*(.64/Math.max(1,n-1));
@@ -912,7 +913,7 @@ const _go3=go;go=function(v){_go3(v);if(v==='contacts')renderContacts()};
    MENU PROPRE À CHAQUE APPLI (bouton ⋮⋮⋮) : petits carrés, sans défilement, on revient où l'on était
    ===================================================================================== */
 const APP_OF={univ:'univ',rec:'reu',busy:'reu',create:'reu',meet:'reu',menu:'reu',desk:'desk',proj:'desk',univ:'univ',acts:'taches',agenda:'agenda',chat:'msg',contacts:'contacts',calls:'appels',acct:'equipe',apps:'apps'};
-const I=(p)=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const I=(p)=>'<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="duo">'+p+'</g>'+p+'</svg>';
 const IC={
   apps:'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/></svg>',
   mic:I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),plus:I('<path d="M12 5v14M5 12h14"/>'),bolt:I('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
@@ -1421,37 +1422,42 @@ async function askNotif(){
 const normN=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function otherHubs(W,H,hor,RX,RY,world){
   const cur=HUB.key||HUB.org,list=(HUB.hubs||[]).filter(x=>x.id!==cur&&x.projets);
-  const spots=hor?[[W/2-70,-H/2+120],[-W/2+70,H/2-110],[W/2-70,H/2-110],[-W/2+70,-H/2+120]]:[[W/2-64,-H/2+130],[-W/2+64,H/2-150],[W/2-64,H/2-150],[-W/2+64,-H/2+130]];
+  // les autres hubs tournent lentement sur une grande orbite, tout autour
+  const oa=hor?W/2-70:W/2-(W<600?32:44),ob=hor?H/2-90:H/2-112;
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','ulinks');svg.setAttribute('viewBox',(-W/2)+' '+(-H/2)+' '+W+' '+H);svg.setAttribute('aria-hidden','true');
   svg.innerHTML='<defs><filter id="glw" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
   world.prepend(svg);
+  const n=Math.min(4,list.length);
   const res=list.slice(0,4).map((o,i)=>{
-    const [cx,cy]=spots[i],sal=o.projets.filter(p=>!p.parent),R=30;
-    const box=h('a',{class:'ohub '+(cx>0?'sr':'sl'),href:o.href,onclick:ev=>{ev.preventDefault();hubJump(box,o)},style:'left:calc(50% + '+cx+'px);top:calc(50% + '+cy+'px);--hc:'+(o.couleur||'#a0c4ff'),'aria-label':'Aller dans le hub '+o.nom,title:'Aller dans '+o.nom});
-    const dots=sal.slice(0,7).map((p,j)=>{const an=j/Math.min(7,sal.length)*6.283-1.3,x=Math.cos(an)*R,y=Math.sin(an)*R*.8;box.append(h('i',{class:'ost',style:'left:'+x.toFixed(1)+'px;top:'+y.toFixed(1)+'px;--d:'+(j*.37).toFixed(2)+'s'}));return{nom:p.nom,x:cx+x,y:cy+y}});
+    const a0=-.75+i*6.283/Math.max(1,n),sal=o.projets.filter(p=>!p.parent),R=30;
+    const box=h('a',{class:'ohub',href:o.href,onclick:ev=>{ev.preventDefault();hubJump(box,o,res.find(r=>r.box===box))},style:'--hc:'+(o.couleur||'#a0c4ff'),'aria-label':'Aller dans le hub '+o.nom,title:'Aller dans '+o.nom});
+    const dots=sal.slice(0,7).map((p,j)=>{const an=j/Math.min(7,sal.length)*6.283-1.3,x=Math.cos(an)*R,y=Math.sin(an)*R*.8;box.append(h('i',{class:'ost',style:'left:'+x.toFixed(1)+'px;top:'+y.toFixed(1)+'px;--d:'+(j*.37).toFixed(2)+'s'}));return{nom:p.nom,dx:x,dy:y}});
     box.append(h('span',{class:'ocore',text:initials2(o.nom)}),h('span',{class:'olbl',text:o.nom}));
     world.append(box);
-    // liens : mêmes noms de salle ou de projet, ou une salle qui porte le nom (ou les initiales) du hub
     const links=[];const ini=normN(initials2(o.nom)),on=normN(o.nom);
-    S.projects.filter(p=>!/^ecoute/.test(p.id)).forEach(p=>{const n=normN(p.nom);
-      let tgt=null;if(n===on||n===ini||n.replace(/ /g,'')===ini)tgt={x:cx,y:cy};
-      else{const m=o.projets.find(q=>normN(q.nom)===n);if(m){const sn=m.parent||m.nom,di=dots.find(dd=>dd.nom===sn);tgt=di?{x:di.x,y:di.y}:{x:cx,y:cy}}}
-      if(tgt){const sid=(espOf(p.id)||p).id;if(!links.some(l=>l.sid===sid&&l.tx===tgt.x&&l.ty===tgt.y))links.push({sid,tx:tgt.x,ty:tgt.y,nom:p.nom})}});
+    S.projects.filter(p=>!/^ecoute/.test(p.id)).forEach(p=>{const nn=normN(p.nom);
+      let off=null;if(nn===on||nn===ini||nn.replace(/ /g,'')===ini)off={dx:0,dy:0};
+      else{const m=o.projets.find(q=>normN(q.nom)===nn);if(m){const sn=m.parent||m.nom,di=dots.find(dd=>dd.nom===sn);off=di?{dx:di.dx,dy:di.dy}:{dx:0,dy:0}}}
+      if(off){const sid=(espOf(p.id)||p).id;if(!links.some(l=>l.sid===sid&&l.dx===off.dx&&l.dy===off.dy))links.push({sid,...off,nom:p.nom})}});
     const paths=links.slice(0,4).map((l,k)=>{const pth=document.createElementNS('http://www.w3.org/2000/svg','path');pth.setAttribute('class','zap');pth.style.animationDelay=(k*.43)+'s';pth.setAttribute('filter','url(#glw)');svg.append(pth);return{...l,pth,k}});
-    return{o,cx,cy,paths};
+    return{o,box,a0,oa,ob,x:0,y:0,paths};
   });
-  // liens entre les autres hubs (noms communs)
-  res.forEach((a,i)=>res.slice(i+1).forEach(b=>{const na=new Set(a.o.projets.map(q=>normN(q.nom)));const n=b.o.projets.filter(q=>na.has(normN(q.nom))).length+(na.has(normN(b.o.nom))||b.o.projets.some(q=>normN(q.nom)===normN(a.o.nom))?1:0);
-    if(!n)return;const l=document.createElementNS('http://www.w3.org/2000/svg','path');l.setAttribute('class','zap far');l.setAttribute('d','M'+a.cx+' '+a.cy+' Q 0 0 '+b.cx+' '+b.cy);l.style.strokeWidth=String(Math.min(3,.8+n*.4));svg.append(l)}));
+  res.far=[];
+  res.forEach((A1,i)=>res.slice(i+1).forEach(B1=>{const na=new Set(A1.o.projets.map(q=>normN(q.nom)));const k=B1.o.projets.filter(q=>na.has(normN(q.nom))).length+(na.has(normN(B1.o.nom))||B1.o.projets.some(q=>normN(q.nom)===normN(A1.o.nom))?1:0);
+    if(!k)return;const l=document.createElementNS('http://www.w3.org/2000/svg','path');l.setAttribute('class','zap far');l.style.strokeWidth=String(Math.min(3,.8+k*.4));svg.append(l);res.far.push({a:A1,b:B1,l})}));
   return res;
 }
 function drawLinks(bodies,others,t){
   if(!others||!others.length)return;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  others.forEach(oh=>{const an=oh.a0+(still?0:t*6.283/480);oh.x=Math.cos(an)*oh.oa;oh.y=Math.sin(an)*oh.ob;
+    oh.box.style.transform='translate('+oh.x.toFixed(1)+'px,'+oh.y.toFixed(1)+'px)';oh.box.classList.toggle('sr',oh.x>0);oh.box.classList.toggle('sl',oh.x<=0)});
   others.forEach(oh=>oh.paths.forEach(l=>{const b=bodies.find(x=>x.e.id===l.sid);if(!b){l.pth.setAttribute('d','');return}
-    const x1=b.x,y1=b.y,x2=l.tx,y2=l.ty,dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+    const x1=b.x,y1=b.y,x2=oh.x+l.dx,y2=oh.y+l.dy,dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
     let d='M'+x1.toFixed(1)+' '+y1.toFixed(1);const N=9;
     for(let i=1;i<N;i++){const f=i/N,j=Math.sin(t*7+i*2.3+l.k)*(5+3*Math.sin(t*3+i))*(1-Math.abs(f-.5)*1.4);d+=' L'+(x1+dx*f+nx*j).toFixed(1)+' '+(y1+dy*f+ny*j).toFixed(1)}
     d+=' L'+x2.toFixed(1)+' '+y2.toFixed(1);l.pth.setAttribute('d',d)}));
+  (others.far||[]).forEach(f=>f.l.setAttribute('d','M'+f.a.x.toFixed(1)+' '+f.a.y.toFixed(1)+' Q 0 0 '+f.b.x.toFixed(1)+' '+f.b.y.toFixed(1)));
 }
 
 /* =====================================================================================
@@ -1608,22 +1614,21 @@ function ruleEdit(r){
 IC.edit2=I('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>');IC.folder=I('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>');
 
 /* ===================== Passer d'un hub à l'autre : une rotation douce ===================== */
-function hubJump(box,o){
+function hubJump(box,o,oh){
   const sky=$('univSky'),w=sky.querySelector('.uworld');if(!w){location.href=o.href;return}
-  const r=box.getBoundingClientRect(),c=sky.getBoundingClientRect(),dx=(r.left-c.left-c.width/2),dy=(r.top-c.top-c.height/2);
-  try{sessionStorage.setItem('hubEnter',JSON.stringify({x:-dx,y:-dy}))}catch(e){}
-  document.querySelector('.uinfo')?.remove();
+  try{sessionStorage.setItem('hubEnter','1')}catch(e){}
+  document.querySelector('.uinfo')?.remove();cancelAnimationFrame(uRAF);
   sky.classList.add('leaving');box.classList.add('target');
-  w.style.transition='transform 1.1s cubic-bezier(.6,0,.3,1),opacity 1.1s ease,filter 1.1s ease';
-  w.style.transformOrigin=(c.width/2+dx)+'px '+(c.height/2+dy)+'px';
-  w.style.transform='translate('+(-dx)+'px,'+(-dy)+'px) rotate(-38deg) scale(2.6)';w.style.opacity='0';w.style.filter='blur(3px)';
-  setTimeout(()=>{location.href=o.href},950);
+  const x=oh?oh.x:0,y=oh?oh.y:0,z=3.2;
+  w.style.transformOrigin='50% 50%';
+  w.animate([{transform:'translate(0,0) rotate(0) scale(1)'},{transform:'translate('+(-x*z)+'px,'+(-y*z)+'px) rotate(-24deg) scale('+z+')'}],{duration:900,easing:'cubic-bezier(.55,0,.35,1)',fill:'forwards'});
+  setTimeout(()=>{location.href=o.href},860);
 }
 {
   let ent=null;try{ent=JSON.parse(sessionStorage.getItem('hubEnter')||'null');sessionStorage.removeItem('hubEnter')}catch(e){}
   if(ent){document.body.classList.add('hubEntering');
     const tryAnim=()=>{const w=document.querySelector('#univSky .uworld');if(!w){setTimeout(tryAnim,60);return}
-      w.animate([{transform:'rotate(32deg) scale(.35)',opacity:0,filter:'blur(4px)'},{transform:'rotate(0) scale(1)',opacity:1,filter:'blur(0)'}],{duration:1300,easing:'cubic-bezier(.2,.8,.2,1)'});
+      w.animate([{transform:'rotate(24deg) scale(3.2)',opacity:.35},{transform:'rotate(0) scale(1)',opacity:1}],{duration:1200,easing:'cubic-bezier(.2,.75,.25,1)'});
       setTimeout(()=>document.body.classList.remove('hubEntering'),1300)};
     setTimeout(tryAnim,30)}
 }

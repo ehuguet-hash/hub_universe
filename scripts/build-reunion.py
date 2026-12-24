@@ -160,6 +160,12 @@ APPS_HTML = """<section id="v-apps" class="wrap hide">
   <div class="agbar"><button class="btn sm" type="button" id="agPrev" aria-label="Mois précédent">‹</button><strong id="agTitle" style="text-transform:capitalize;flex:1;text-align:center;font-size:18px"></strong><button class="btn sm" type="button" id="agNextM" aria-label="Mois suivant">›</button><button class="btn sm" type="button" id="agToday">Aujourd'hui</button></div>
   <div class="aglay"><div><div class="aggrid" id="agGrid"></div><button class="btn sm" type="button" id="agSync" style="margin-top:12px">↻ Synchroniser Google Agenda ou Outlook</button></div><div><div id="agList" class="aglist"></div><div id="agNext" class="aglist" style="margin-top:18px"></div></div></div>
 </section>
+<section id="v-contacts" class="wrap hide">
+  <div class="row" style="justify-content:space-between;align-items:center"><h2>Contacts</h2></div>
+  <p class="sub" id="ctStats"></p>
+  <div class="cttabs" id="ctTabs" role="group" aria-label="Vue"><button type="button" data-t="crm">Classés</button><button type="button" data-t="tri">À trier <b id="ctTriN" class="nb"></b></button><button type="button" data-t="tous">Tous</button></div>
+  <div id="ctBody"></div>
+</section>
 <section id="v-chat" class="wrap hide">
   <div id="chList"><div class="row" style="justify-content:space-between;align-items:center"><h2>Messages</h2></div><p class="sub" id="chQuota"></p><div id="chGroups" class="chgs"></div></div>
   <div id="chThread" class="hide">
@@ -215,7 +221,24 @@ rep("#homeBtns{flex-wrap:wrap}", """#homeBtns{flex-wrap:wrap}
 .chb b{font-size:12px;color:#0a7a4b}.chb i{font-size:11px;color:#6b726e;justify-self:end;font-style:normal}
 .chsys{align-self:center;max-width:92%;border:1px dashed var(--line);background:var(--bg);border-radius:14px;padding:10px 14px;display:grid;gap:3px;text-align:left;cursor:pointer;color:var(--ink)}
 .chsys small{color:var(--mute);font-size:13px}.chsys span{font-size:13px;font-weight:700;color:#0a7a4b}
-.chform{display:flex;gap:8px;align-items:center}.chform input{flex:1}""",1)
+.chform{display:flex;gap:8px;align-items:center}.chform input{flex:1}
+.cttabs{display:flex;gap:6px;margin:6px 0 14px}.cttabs button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer;color:var(--ink)}
+#ctTabs button[aria-pressed=true]{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+.ctfil{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:thin}.ctfil .chipf{flex:none;white-space:nowrap}
+.crmh .srcb{justify-self:start;margin-top:4px}#ctTabs .nb{background:#e5484d;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}#ctTabs .nb:empty{display:none}
+.crm{gap:4px}.crmh{display:flex;gap:12px;align-items:center;padding-bottom:6px}.crmh .t{flex:1;display:grid}.crmh small{color:var(--mute);font-size:13px}
+.srcb{font-size:11px;font-weight:700;color:#0a7a4b;background:#dcfce7;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.ctr{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.ctr .t{display:grid;min-width:0}.ctr small{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stb{justify-self:start;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-bottom:2px;background:var(--soft);color:var(--mute)}.stb.s-trouve,.stb.s-pro{background:#dcfce7;color:#0a7a4b}.stb.s-probable{background:#fef3c7;color:#92400e}.stb.s-introuvable{background:#fee2e2;color:#991b1b}
+.chipf{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}.chipf[aria-pressed=true]{background:var(--btn);color:var(--onbtn);border-color:var(--btn)}
+.spin svg{animation:spn 1s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}
+.swipe{position:relative;max-width:380px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:26px;box-shadow:0 18px 40px rgba(0,0,0,.14);padding:26px 20px;display:grid;justify-items:center;gap:6px;text-align:center;touch-action:pan-y;user-select:none;cursor:grab;transition:transform .2s,opacity .2s}
+.swipe h3{margin:6px 0 0;font-size:22px}.swipe .why{margin:6px 0 0;font-weight:600}
+.swipe .lab{position:absolute;top:18px;font:800 20px "Space Grotesk",sans-serif;padding:4px 10px;border:3px solid;border-radius:10px;opacity:0;transition:opacity .15s}.swipe .lab.l{left:16px;color:#e5484d;transform:rotate(-12deg)}.swipe .lab.r{right:16px;color:#1f9d63;transform:rotate(12deg)}
+.swipe.r .lab.r,.swipe.l .lab.l{opacity:1}.swipe.goR{transform:translateX(140%) rotate(20deg)!important;opacity:0}.swipe.goL{transform:translateX(-140%) rotate(-20deg)!important;opacity:0}.swipe.goU{transform:translateY(-120%)!important;opacity:0}
+.cav.big{width:84px;height:84px;font-size:28px}
+.cands{display:grid;gap:8px;width:100%;margin-top:8px}.cand{display:grid;gap:2px;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;cursor:pointer;color:var(--ink)}.cand[aria-pressed=true]{border-color:#1f9d63;box-shadow:inset 0 0 0 1px #1f9d63}.cand small{color:var(--mute);font-size:12px}.cand em{font-size:12px;color:#92400e;font-style:normal}
+.swbtns{display:flex;justify-content:center;gap:16px;margin-top:18px}.sw{width:62px;height:62px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:24px;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.1);color:var(--ink)}.sw.no{color:#e5484d}.sw.yes{color:#1f9d63}.sw.later{color:#2563eb}.sw.ref{width:50px;height:50px;align-self:center}""",1)
 
 # ---------- extension, dans la portée du script principal ----------
 ext = (root / "reunion/hub-ext.js").read_text(encoding="utf-8")

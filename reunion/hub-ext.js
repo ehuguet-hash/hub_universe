@@ -559,4 +559,172 @@ $('chFile').addEventListener('click',proGate('msgpro','Envoi de fichier'));
 /* navigation : rendu des nouvelles applis, et le hub s'ouvre sur l'écran d'applis */
 const _go2=go;
 go=function(v){_go2(v);if(v==='apps')renderApps();if(v==='agenda')renderAgenda();if(v==='chat')renderChat();document.body.classList.toggle('onApps',v==='apps')};
-if(!location.hash)go('apps');
+if(!location.hash)setTimeout(()=>{if(view==='rec')go('apps')},0);
+
+/* =====================================================================================
+   CONTACTS : import du téléphone, fiches complétées par l'annuaire officiel, tri en swipe, mini-CRM
+   - Sans IA : correspondances vérifiées (nom de société, domaine du mail, dirigeant = prénom + nom)
+   - Statuts : nouveau → trouvé (classé pro) | probable / introuvable (à trier) → pro | perso | plus tard
+   ===================================================================================== */
+APPS.splice(APPS.findIndex(a=>a.id==='equipe')+1,0,{id:'contacts',l:'Contacts',plan:'free',bg:'#0f766e',g:G('<rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17.5a5 5 0 0 1 9 0"/><path d="M2 8h2M2 12h2M2 16h2"/>'),go:'contacts',d:'Importez les contacts de votre téléphone : l\'appli complète les fiches pro avec l\'annuaire officiel des entreprises, et vous triez le reste en un geste.'});
+VIEWS.push('contacts');
+let CT={},ctCol=null,ctOpen=true,ctFilter='',ctTab='crm';
+const FREE_MAIL=/^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|mac|orange|wanadoo|free|sfr|neuf|laposte|bbox|aol|protonmail|proton|gmx|club-internet|numericable)\./i;
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+(async()=>{try{const db=await claude.use('db'),u=await claude.use('user');if(!db||!u)return;const me2=await u.id();ctCol=db.collection('data/users/'+me2+'/lists/contacts');const sn=await ctCol.get();sn.docs.forEach(d=>{const c=d.data();CT[c.id]=c});if(view==='contacts')renderContacts();const nw=Object.values(CT).filter(c=>c.statut==='nouveau');if(nw.length)enrichAll(nw)}catch(e){}})();
+const ctPut=c=>{CT[c.id]=c;if(ctCol)ctCol.doc(c.id).set(JSON.parse(JSON.stringify(c))).catch(()=>{})};
+
+/* --- lecture d'un fichier vCard (.vcf) exporté depuis l'iPhone, iCloud ou Google Contacts --- */
+function parseVcf(txt){
+  const out=[],un=txt.replace(/\r\n|\r/g,'\n').replace(/\n[ \t]/g,'');
+  un.split(/BEGIN:VCARD/i).slice(1).forEach(b=>{
+    const c={id:uid(),tels:[],emails:[],src:'Fichier vCard'};
+    b.split('\n').forEach(l=>{const i=l.indexOf(':');if(i<0)return;const k=l.slice(0,i).toUpperCase(),v=l.slice(i+1).replace(/\\,/g,',').replace(/\\;/g,';').trim();if(!v)return;
+      const key=k.split(';')[0].replace(/^ITEM\d+\./,'');
+      if(key==='FN')c.fn=v;else if(key==='N'){const p=v.split(';');c.nom=p[0]||'';c.prenom=p[1]||''}
+      else if(key==='TEL')c.tels.push(v);else if(key==='EMAIL')c.emails.push(v.toLowerCase());
+      else if(key==='ORG')c.org=v.split(';')[0];else if(key==='TITLE')c.poste=v;else if(key==='URL')c.site=v;else if(key==='NOTE')c.note=v;});
+    if(!c.prenom&&!c.nom&&c.fn){const p=c.fn.split(' ');c.prenom=p[0];c.nom=p.slice(1).join(' ')}
+    if(c.prenom||c.nom||c.org||c.tels.length||c.emails.length)out.push(c);
+  });
+  return out;
+}
+function addContacts(list){
+  let n=0;
+  list.forEach(c=>{
+    const dup=Object.values(CT).find(x=>(c.emails[0]&&(x.emails||[]).includes(c.emails[0]))||(c.tels[0]&&(x.tels||[]).some(t=>t.replace(/\D/g,'').slice(-9)===c.tels[0].replace(/\D/g,'').slice(-9))));
+    if(dup)return;ctPut({...c,statut:'nouveau',ajoute:new Date().toISOString()});n++;
+  });
+  toast(n+' contact'+(n>1?'s':'')+' importé'+(n>1?'s':'')+' · recherche dans l\'annuaire…');renderContacts();enrichAll(Object.values(CT).filter(c=>c.statut==='nouveau'));
+}
+
+/* --- interroger l'annuaire officiel (via le serveur ; simulé dans la maquette) --- */
+async function annuaire(q){
+  if(HUB.demo){await new Promise(r=>setTimeout(r,250));const k=norm(q);return(window.DEMO_ANNUAIRE||[]).filter(e=>e.cles.some(x=>k.includes(x)||x.includes(k))||(e.dirigeants||[]).some(d=>{const n=norm(d.prenoms+' '+d.nom);return n===k||norm(d.nom+' '+d.prenoms)===k}))}
+  const r=await fetch('/api/annuaire?q='+encodeURIComponent(q),{credentials:'same-origin'});if(r.status===429){await new Promise(x=>setTimeout(x,1500));return annuaire(q)}
+  if(!r.ok)throw new Error('annuaire');return(await r.json()).results||[];
+}
+async function enrich(c){
+  const tries=[],dom=((c.emails||[])[0]||'').split('@')[1]||'';
+  if(c.org)tries.push({q:c.org,how:'org'});
+  if(dom&&!FREE_MAIL.test(dom))tries.push({q:dom.split('.').slice(0,-1).join(' ').replace(/[-_]/g,' '),how:'domaine'});
+  if(c.prenom&&c.nom)tries.push({q:c.prenom+' '+c.nom,how:'dirigeant'});
+  let best=null,cands=[];
+  for(const t of tries){
+    let res=[];try{res=await annuaire(t.q)}catch(e){return{...c,statut:c.statut,err:'Annuaire injoignable, réessayez plus tard'}}
+    if(t.how==='dirigeant'){
+      const hit=res.filter(r=>(r.dirigeants||[]).some(d=>norm(d.nom)===norm(c.nom)&&norm(d.prenoms).split(' ').includes(norm(c.prenom).split(' ')[0])));
+      if(hit.length===1){best={e:hit[0],how:'Dirigeant de l\'entreprise (nom et prénom identiques)',sure:true,qual:(hit[0].dirigeants.find(d=>norm(d.nom)===norm(c.nom))||{}).qualite};break}
+      if(hit.length>1)cands.push(...hit.map(e=>({e,how:'Dirigeant (plusieurs entreprises)'})));
+    }else{
+      const k=norm(t.q),exact=res.filter(r=>norm(r.nom)===k||norm(r.raison).includes(k)||k.includes(norm(r.nom)));
+      if(exact.length===1){best={e:exact[0],how:t.how==='org'?'Nom de la société du contact':'Domaine de l\'adresse mail',sure:t.how==='org'};if(best.sure)break}
+      else if(exact.length>1||res.length)cands.push(...(exact.length?exact:res.slice(0,3)).map(e=>({e,how:t.how==='org'?'Nom de société proche':'Domaine du mail'})));
+    }
+  }
+  const at=new Date().toISOString();
+  if(best&&best.sure)return{...c,statut:'trouve',ent:best.e,preuve:best.how,qual:best.qual||'',verifie:at,cands:[]};
+  if(best)cands.unshift(best);
+  const seen=new Set(),uniq=cands.filter(x=>{const k=x.e.siren||x.e.nom;if(seen.has(k))return false;seen.add(k);return true}).slice(0,3);
+  return{...c,statut:uniq.length?'probable':'introuvable',cands:uniq,verifie:at,err:''};
+}
+let enriching=0;
+async function enrichAll(list,force){
+  const todo=list.filter(c=>force||['nouveau','introuvable','probable'].includes(c.statut));if(!todo.length){toast('Rien à rechercher');return}
+  enriching+=todo.length;renderContacts();
+  for(const c of todo){const r=await enrich(CT[c.id]||c);ctPut(r);enriching--;if(view==='contacts')renderContacts();await new Promise(x=>setTimeout(x,160))}
+  const f=todo.filter(c=>CT[c.id].statut==='trouve').length;toast(f+' fiche'+(f>1?'s':'')+' complétée'+(f>1?'s':'')+' · '+(todo.length-f)+' à trier');
+}
+
+/* --- affichage --- */
+const cName=c=>[c.prenom,c.nom].filter(Boolean).join(' ')||c.fn||c.org||(c.tels||[])[0]||'Sans nom';
+const ctOf=s=>Object.values(CT).filter(c=>s.includes(c.statut));
+function renderContacts(){
+  const all=Object.values(CT),pro=ctOf(['trouve','pro']),tri=ctOf(['probable','introuvable','plus_tard']);
+  $('ctStats').textContent=all.length?(all.length+' contacts · '+pro.length+' pro classés · '+tri.length+' à trier · '+ctOf(['perso']).length+' perso'+(enriching?' · recherche en cours ('+enriching+')…':'')):'Aucun contact pour l\'instant.';
+  $('ctTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===ctTab)));
+  $('ctTriN').textContent=tri.length?String(tri.length):'';
+  const body=$('ctBody');body.textContent='';
+  if(!all.length){body.append(h('div',{class:'card',style:'text-align:center'},h('h3',{text:'Importez vos contacts'}),h('p',{class:'sub',text:'Exportez vos contacts en fichier vCard (iPhone : Réglages › Contacts › Exporter, ou iCloud.com ; Android : Contacts › Exporter), puis importez-le ici.'}),importBtns()));return}
+  if(ctTab==='tri')return drawDeck(body,tri);
+  if(ctTab==='tous')return drawAll(body,all);
+  drawCrm(body,pro);
+}
+function importBtns(){
+  const r=h('div',{class:'row',style:'justify-content:center;gap:8px'});
+  const f=h('input',{type:'file',accept:'.vcf,text/vcard,text/x-vcard',class:'hide'});
+  f.addEventListener('change',async()=>{const x=f.files[0];f.value='';if(!x)return;try{addContacts(parseVcf(await x.text()))}catch(e){toast('Fichier illisible')}});
+  r.append(f,h('button',{type:'button',class:'btn solid',text:'📥 Importer un fichier vCard',onclick:()=>f.click()}));
+  if('contacts' in navigator&&'select' in navigator.contacts)r.append(h('button',{type:'button',class:'btn',text:'📱 Choisir dans le répertoire',onclick:async()=>{try{const l=await navigator.contacts.select(['name','email','tel'],{multiple:true});addContacts(l.map(x=>{const n=(x.name&&x.name[0])||'',p=n.split(' ');return{id:uid(),prenom:p[0]||'',nom:p.slice(1).join(' '),fn:n,tels:x.tel||[],emails:(x.email||[]).map(e=>e.toLowerCase()),src:'Répertoire du téléphone'}}))}catch(e){}}}));
+  if(HUB.demo)r.append(h('button',{type:'button',class:'btn',text:'Importer les contacts de démo',onclick:()=>addContacts((window.DEMO_VCARD||[]).map(c=>({...c,id:uid()})))}));
+  return r;
+}
+function srcBadge(c){return c.ent?h('span',{class:'srcb',title:c.preuve||'',text:'✓ Annuaire des entreprises'+(HUB.demo?' (démo)':'')}):null}
+function drawCrm(body,pro){
+  const secs=[...new Set(pro.map(c=>(c.ent&&c.ent.secteur)||'Autre'))].sort();
+  const fb=h('div',{class:'ctfil'},['',...secs].map(s=>h('button',{type:'button',class:'chipf','aria-pressed':String(ctFilter===s),text:s||'Tous les secteurs',onclick:()=>{ctFilter=s;renderContacts()}})));
+  body.append(fb);
+  const by={};pro.filter(c=>!ctFilter||((c.ent&&c.ent.secteur)||'Autre')===ctFilter).forEach(c=>{const k=(c.ent&&c.ent.nom)||c.org||'Sans entreprise';(by[k]=by[k]||[]).push(c)});
+  const keys=Object.keys(by).sort((a,b)=>a.localeCompare(b));
+  if(!keys.length)body.append(h('p',{class:'sub',text:'Aucun contact pro classé pour l\'instant.'}));
+  keys.forEach(k=>{const l=by[k],e=l[0].ent;
+    const card=h('div',{class:'card crm'},h('div',{class:'crmh'},h('span',{class:'cav',style:'background:#0f766e',text:initials2(k)}),h('div',{class:'t'},h('strong',{text:k}),h('small',{text:[e&&e.secteur,e&&e.adresse].filter(Boolean).join(' · ')||'Entreprise non vérifiée'}),srcBadge(l[0]))));
+    l.forEach(c=>card.append(contactRow(c)));body.append(card)});
+}
+function contactRow(c){
+  const r=h('div',{class:'ctr'},h('div',{class:'t'},h('strong',{text:cName(c)}),h('small',{text:[c.poste||c.qual,(c.tels||[])[0],(c.emails||[])[0]].filter(Boolean).join(' · ')})));
+  const rf=h('button',{type:'button',class:'icbtn round',title:'Relancer la recherche','aria-label':'Relancer la recherche pour '+cName(c)});rf.innerHTML=ICO_REF;
+  rf.addEventListener('click',()=>enrichAll([c],true));
+  const ed=h('button',{type:'button',class:'icbtn round',title:'Ouvrir la fiche','aria-label':'Ouvrir la fiche de '+cName(c)});ed.innerHTML=ICO.edit;ed.addEventListener('click',()=>openContact(c));
+  r.append(h('div',{class:'row',style:'gap:6px;flex-wrap:nowrap'},rf,ed));return r;
+}
+const ICO_REF='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
+function drawAll(body,all){
+  const box=h('div',{class:'card'});
+  const tog=h('button',{type:'button',class:'chev'+(ctOpen?'':' closed'),'aria-expanded':String(ctOpen),'aria-label':ctOpen?'Réduire la liste':'Afficher la liste'});tog.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  tog.addEventListener('click',()=>{ctOpen=!ctOpen;renderContacts()});
+  const rf=h('button',{type:'button',class:'icbtn round',title:'Relancer la recherche pour les contacts à trier','aria-label':'Relancer la recherche pour les contacts non trouvés'});rf.innerHTML=ICO_REF;
+  rf.addEventListener('click',()=>{rf.classList.add('spin');enrichAll(Object.values(CT),false).finally(()=>rf.classList.remove('spin'))});
+  box.append(h('div',{class:'sech'},h('h3',{text:'Tous les contacts · '+all.length}),h('div',{class:'row',style:'gap:6px;flex-wrap:nowrap;margin-left:auto'},rf,tog)));
+  if(ctOpen){
+    const lab={nouveau:'Nouveau',trouve:'Complété',pro:'Pro',probable:'À vérifier',introuvable:'Non trouvé',perso:'Perso',plus_tard:'Plus tard'};
+    all.sort((a,b)=>cName(a).localeCompare(cName(b))).forEach(c=>{const r=contactRow(c);r.querySelector('.t').prepend(h('span',{class:'stb s-'+c.statut,text:lab[c.statut]||c.statut}));box.append(r)});
+  }
+  body.append(box,importBtns());
+}
+function drawDeck(body,tri){
+  if(!tri.length){body.append(h('div',{class:'card',style:'text-align:center'},h('h3',{text:'Tout est trié 🎉'}),h('p',{class:'sub',text:'Chaque nouveau contact importé passera d\'abord par l\'annuaire, puis ici s\'il reste un doute.'})));return}
+  const c=tri.sort((a,b)=>(a.statut==='plus_tard')-(b.statut==='plus_tard'))[0];
+  body.append(h('p',{class:'sub',style:'text-align:center',text:'Glissez à droite si c\'est un contact pro, à gauche si c\'est perso. '+tri.length+' restant'+(tri.length>1?'s':'')+'.'}));
+  const card=h('div',{class:'swipe',tabindex:'0'},h('span',{class:'lab l',text:'PERSO'}),h('span',{class:'lab r',text:'PRO'}),
+    h('span',{class:'cav big',style:'background:#0f766e',text:initials2(cName(c))}),h('h3',{text:cName(c)}),
+    h('p',{class:'sub',text:[(c.tels||[])[0],(c.emails||[])[0],c.org].filter(Boolean).join(' · ')||'Pas d\'autre information'}),
+    h('p',{class:'why',text:c.statut==='introuvable'?'Introuvable dans l\'annuaire des entreprises.':c.statut==='probable'?'Correspondance possible, à confirmer :':'Mis de côté pour plus tard.'}));
+  const pick=h('div',{class:'cands'});let chosen=null;
+  (c.cands||[]).forEach((x,i)=>{const b=h('button',{type:'button',class:'cand','aria-pressed':'false'},h('strong',{text:x.e.nom}),h('small',{text:[x.e.secteur,x.e.adresse].filter(Boolean).join(' · ')}),h('em',{text:x.how}));
+    b.addEventListener('click',ev=>{ev.stopPropagation();chosen=chosen===x?null:x;pick.querySelectorAll('.cand').forEach(z=>z.setAttribute('aria-pressed','false'));if(chosen)b.setAttribute('aria-pressed','true')});pick.append(b)});
+  if((c.cands||[]).length)card.append(pick);
+  const decide=d=>{card.classList.add(d==='pro'?'goR':d==='perso'?'goL':'goU');setTimeout(()=>{
+    if(d==='pro')ctPut({...c,statut:'pro',ent:chosen?chosen.e:c.ent||null,preuve:chosen?chosen.how+' · validé par vous':c.preuve||''});
+    else ctPut({...c,statut:d==='perso'?'perso':'plus_tard'});renderContacts()},220)};
+  let x0=null,dx=0;
+  card.addEventListener('pointerdown',e=>{if(e.target.closest('.cand'))return;x0=e.clientX;card.setPointerCapture(e.pointerId)});
+  card.addEventListener('pointermove',e=>{if(x0==null)return;dx=e.clientX-x0;card.style.transform='translateX('+dx+'px) rotate('+dx/18+'deg)';card.classList.toggle('r',dx>40);card.classList.toggle('l',dx<-40)});
+  card.addEventListener('pointerup',()=>{if(x0==null)return;x0=null;if(dx>110)decide('pro');else if(dx<-110)decide('perso');else{card.style.transform='';card.classList.remove('r','l')}dx=0});
+  card.addEventListener('keydown',e=>{if(e.key==='ArrowRight')decide('pro');if(e.key==='ArrowLeft')decide('perso');if(e.key==='ArrowUp')decide('later')});
+  const rf=h('button',{type:'button',class:'sw ref','aria-label':'Relancer la recherche'});rf.innerHTML=ICO_REF;rf.addEventListener('click',()=>enrichAll([c],true));
+  body.append(card,h('div',{class:'swbtns'},
+    h('button',{type:'button',class:'sw no','aria-label':'Perso, ne pas garder',text:'✕',onclick:()=>decide('perso')}),rf,
+    h('button',{type:'button',class:'sw later','aria-label':'Plus tard',text:'⤴',onclick:()=>decide('later')}),
+    h('button',{type:'button',class:'sw yes','aria-label':'Pro, garder et classer',text:'✓',onclick:()=>decide('pro')})));
+}
+function openContact(c){
+  const f=(l,v,id,t)=>h('label',{text:l},h('input',{id,value:v||'',type:t||'text'}));
+  const body=h('div',{style:'display:grid;gap:10px'},
+    h('div',{class:'two'},f('Prénom',c.prenom,'kPre'),f('Nom',c.nom,'kNom')),f('Poste',c.poste||c.qual,'kPoste'),
+    h('div',{class:'two'},f('Téléphone',(c.tels||[])[0],'kTel','tel'),f('Adresse mail',(c.emails||[])[0],'kMail','email')),
+    c.ent?h('div',{class:'price'},h('b',{text:c.ent.nom+(c.ent.raison&&norm(c.ent.raison)!==norm(c.ent.nom)?' · '+c.ent.raison:'')}),h('span',{text:[c.ent.secteur,c.ent.naf&&'NAF '+c.ent.naf,c.ent.siret&&'SIRET '+c.ent.siret,c.ent.rna&&'RNA '+c.ent.rna,c.ent.adresse].filter(Boolean).join(' · ')}),h('span',{text:'Source : Annuaire des entreprises'+(HUB.demo?' (données de démonstration)':'')+' · '+(c.preuve||'')})):h('p',{class:'sub',text:'Entreprise non trouvée dans l\'annuaire.'}));
+  popup(cName(c),body,()=>{ctPut({...c,prenom:$('kPre').value.trim(),nom:$('kNom').value.trim(),poste:$('kPoste').value.trim(),tels:[$('kTel').value.trim(),...(c.tels||[]).slice(1)].filter(Boolean),emails:[$('kMail').value.trim(),...(c.emails||[]).slice(1)].filter(Boolean)});renderContacts()},'Enregistrer');
+}
+$('ctTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ctTab=b.dataset.t;renderContacts()}});
+const _go3=go;go=function(v){_go3(v);if(v==='contacts')renderContacts()};

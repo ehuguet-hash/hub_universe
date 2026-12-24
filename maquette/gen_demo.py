@@ -215,3 +215,51 @@ out = "window.DEMO_HUBS=" + json.dumps(HUBS, ensure_ascii=False) + ";\n"
 open("/home/claude/maquette/demo-data.js", "w", encoding="utf-8").write(out)
 for k,v in HUBS.items():
     d=v["data"]; print(k, len(d["projects"]), "salles+projets,", len(d["meetings"]), "réunions,", sum(len(m.get("todo",[])) for m in d["meetings"]), "tâches,", len(d["account"]["team"]), "fiches équipe")
+
+# ---------- Contacts du téléphone (démo) et annuaire simulé (données fictives, marquées « démo ») ----------
+ANN = [
+ {"nom":"Trichet Loué Energies","raison":"TRICHET LOUE ENERGIES","secteur":"Énergie (électricité, gaz)","adresse":"Vendée (85)","dirigeants":[{"nom":"TRICHET","prenoms":"Marc","qualite":"Président"}],"cles":["trichet loue","tle","trichet loue energies"]},
+ {"nom":"Radio RCA","raison":"RADIO RCA","secteur":"Information et communication","adresse":"Loire-Atlantique (44)","dirigeants":[],"cles":["radio rca","rca"]},
+ {"nom":"Les Sables Vendée Basket","raison":"LES SABLES VENDEE BASKET (L S V B)","secteur":"Arts, spectacles et activités récréatives","adresse":"Les Sables-d'Olonne (85)","rna":"W853001654","dirigeants":[{"nom":"MOREAU","prenoms":"Julie","qualite":"Présidente"}],"cles":["lsvb","les sables vendee basket","sables vendee basket"]},
+ {"nom":"Le Comptoir du Miam","raison":"LE COMPTOIR DU MIAM","secteur":"Hébergement et restauration","adresse":"Les Sables-d'Olonne (85)","dirigeants":[],"cles":["comptoir du miam","lecomptoirdumiam","comptoir miam"]},
+ {"nom":"Agence Good Vibes","raison":"AGENCE GOOD VIBES","secteur":"Information et communication","adresse":"Vendée (85)","dirigeants":[],"cles":["agence good vibes","agencegoodvibes","good vibes"]},
+ {"nom":"Prod Ouest","raison":"PROD OUEST","secteur":"Arts, spectacles et activités récréatives","adresse":"Nantes (44)","dirigeants":[{"nom":"CHEVALIER","prenoms":"Yann","qualite":"Gérant"}],"cles":["prod ouest","prodouest"]},
+ {"nom":"Cabinet Fabre","raison":"CABINET FABRE EXPERTISE","secteur":"Activités spécialisées, scientifiques et techniques","adresse":"La Roche-sur-Yon (85)","dirigeants":[{"nom":"FABRE","prenoms":"Inès","qualite":"Gérante"}],"cles":["cabinet fabre","cabinet fabre expertise"]},
+ {"nom":"Boulangerie Lemaire","raison":"BOULANGERIE LEMAIRE","secteur":"Industrie manufacturière","adresse":"Les Sables-d'Olonne (85)","dirigeants":[{"nom":"LEMAIRE","prenoms":"Antoine","qualite":"Gérant"}],"cles":["boulangerie lemaire","lemaire"]},
+ {"nom":"Garage Dupuis","raison":"GARAGE DUPUIS ET FILS","secteur":"Commerce","adresse":"Olonne-sur-Mer (85)","dirigeants":[{"nom":"DUPUIS","prenoms":"Laurent","qualite":"Président"}],"cles":["garage dupuis","dupuis"]},
+ {"nom":"Ocean Print","raison":"OCEAN PRINT","secteur":"Industrie manufacturière","adresse":"Vendée (85)","dirigeants":[{"nom":"GUERIN","prenoms":"Sarah","qualite":"Présidente"}],"cles":["ocean print","oceanprint"]},
+ {"nom":"Vendée Traiteur","raison":"VENDEE TRAITEUR","secteur":"Hébergement et restauration","adresse":"Vendée (85)","dirigeants":[{"nom":"ROBIN","prenoms":"Paul","qualite":"Gérant"}],"cles":["vendee traiteur"]},
+ {"nom":"Vendée Traiteur Événements","raison":"VENDEE TRAITEUR EVENEMENTS","secteur":"Hébergement et restauration","adresse":"Vendée (85)","dirigeants":[],"cles":["vendee traiteur"]},
+ {"nom":"Sécuri'Ouest","raison":"SECURI OUEST","secteur":"Services administratifs et de soutien","adresse":"Vendée (85)","dirigeants":[{"nom":"MARTIN","prenoms":"Jérôme","qualite":"Gérant"}],"cles":["securi ouest","securiouest"]},
+]
+def vc(prenom,nom,tel="",mail="",org=""):
+    return {"prenom":prenom,"nom":nom,"tels":[tel] if tel else [],"emails":[mail] if mail else [],"org":org,"src":"Démo"}
+PRE = [
+ vc("Marc","Trichet","02 51 00 11 22","m.trichet@tle.fr","Trichet Loué Energies"),
+ vc("Anne","Roy","02 40 00 22 33","anne.roy@rca.fr","Radio RCA"),
+ vc("Julie","Moreau","06 20 30 40 50","presidence@lsvb.fr"),
+ vc("Sophie","Lefèvre","06 71 82 93 04","sophie@lecomptoirdumiam.fr"),
+ vc("Claire","Dubois","06 55 66 77 88","claire@agencegoodvibes.fr"),
+ vc("Yann","Chevalier","06 12 98 34 76","yann.chevalier@gmail.com"),
+ vc("Inès","Fabre","02 51 33 44 55","","Cabinet Fabre"),
+ vc("Antoine","Lemaire","06 40 50 60 70"),
+ vc("Laurent","Dupuis","06 41 22 33 90","garage.dupuis@orange.fr"),
+ vc("Sarah","Guérin","06 77 88 11 22","sarah@oceanprint.fr"),
+ vc("Paul","Robin","06 61 72 83 94","","Vendée Traiteur"),
+ vc("Jérôme","Martin","06 30 20 10 00"),
+ vc("Maman","","06 00 00 00 01"),
+ vc("Kevin","Foot","06 00 00 00 02"),
+ vc("Didier","Plombier","06 00 00 00 03"),
+ vc("Léa","Rousseau","06 33 21 87 65","lea.rousseau@gmail.com"),
+ vc("Karim","Benali","06 45 12 78 90","karim.benali@gmail.com"),
+ vc("Thomas","Girard","","lsvbtv@lsvb.fr"),
+ vc("Nina","Petit","06 00 00 00 04","nina.p@hotmail.fr"),
+ vc("Hugo","Lambert","","hugo@agencegoodvibes.fr"),
+]
+MORE = [vc("Vincent","Morel","06 52 63 74 85","v.morel@securiouest.fr"),vc("Babysitter","Chloé","06 00 00 00 05"),vc("Élodie","Garnier","06 23 45 67 89","elodie@oceanprint.fr"),vc("Tonton","Jacques","06 00 00 00 06")]
+for c in PRE: c["id"]="c-"+(c["prenom"]+c["nom"]).lower().replace(" ","")
+contacts = [dict(c, statut="nouveau", ajoute=iso(NOW)) for c in PRE]
+for k in HUBS: HUBS[k]["data"]["contacts"] = contacts if k=="hs" else contacts[:6]
+out = "window.DEMO_HUBS=" + json.dumps(HUBS, ensure_ascii=False) + ";\nwindow.DEMO_ANNUAIRE=" + json.dumps(ANN, ensure_ascii=False) + ";\nwindow.DEMO_VCARD=" + json.dumps(MORE, ensure_ascii=False) + ";\n"
+open("/home/claude/maquette/demo-data.js", "w", encoding="utf-8").write(out)
+print("contacts démo :", len(contacts), "+", len(MORE), "à importer ·", len(ANN), "entrées d'annuaire")

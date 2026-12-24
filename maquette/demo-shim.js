@@ -8,7 +8,8 @@
   // les dates de démonstration suivent le jour où l'on ouvre la maquette (décalage en jours entiers)
   var shift=D.gen?Math.round((Date.now()-new Date(D.gen).getTime())/864e5)*864e5:0;
   D.meetings.forEach(function(m){if(m.date)m.date=new Date(new Date(m.date).getTime()+shift).toISOString()});
-  var store={projects:{},meetings:{},settings:{account:D.account}};
+  var store={projects:{},meetings:{},settings:{account:D.account},contacts:{}};
+  (D.contacts||[]).forEach(function(c){store.contacts[c.id]=c});
   D.projects.forEach(function(p){store.projects[p.id]=p});D.meetings.forEach(function(m){store.meetings[m.id]=m});
   // la maquette repart toujours de ses données complètes
   var LK='hub.'+window.HUB.org+'.'+window.HUB.uid;

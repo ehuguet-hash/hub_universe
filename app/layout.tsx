@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "Hub Universe",
   description: "Vos hubs, vos équipes et vos réunions au même endroit.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: ["/favicon.ico", "/icon-192.png"], apple: "/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/favicon.ico?v=2", sizes: "16x16 32x32 48x48" }, { url: "/icon-hub.svg?v=2", type: "image/svg+xml", sizes: "any" }, { url: "/icon-192.png", type: "image/png", sizes: "192x192" }], apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#111111" };

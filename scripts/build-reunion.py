@@ -11,7 +11,7 @@ def rep(a, b, count=1):
     s = s.replace(a, b, count)
 
 # ---------- branchement sur le hub ----------
-rep("<title>App Réunion</title>", "<title>Hub Universe</title><link rel=\"manifest\" href=\"/manifest.webmanifest\"><link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\"><link rel=\"icon\" href=\"/favicon.ico\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><script>try{if(!location.hash){document.documentElement.style.background='#030806';document.documentElement.classList.add('boot-univ')}}catch(e){}</script>")
+rep("<title>App Réunion</title>", "<title>Hub Universe</title><link rel=\"manifest\" href=\"/manifest.webmanifest\"><link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\"><link rel=\"icon\" href=\"/favicon.ico?v=2\" sizes=\"16x16 32x32 48x48\"><link rel=\"icon\" type=\"image/svg+xml\" href=\"/icon-hub.svg?v=2\" sizes=\"any\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><script>try{if(!location.hash){document.documentElement.style.background='#030806';document.documentElement.classList.add('boot-univ')}}catch(e){}</script>")
 rep('<h1 id="hName">App Réunion</h1></div><span id="sync"></span></header>',
     '<h1 id="hName">Hub Universe</h1></div><span id="sync"></span><!--HUB_NAV--></header>')
 rep("const LK='appreunion.v2';", "const LK='hub.'+HUB.org+'.'+HUB.uid;")

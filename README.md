@@ -76,3 +76,10 @@ Les règles d'accès sont dans la base : une personne ne voit que les organisati
 - **Face ID** (clé d'accès / passkey) proposé après la première connexion.
 - Changement d'organisation dans l'en-tête, aux couleurs de l'organisation active.
 - Salles de réunion, projets, enregistrement, synthèse et actions.
+
+## Agendas (plusieurs comptes Google, plusieurs agendas, liens iCal)
+
+- Google : `/api/google/connect?quoi=agenda` (lecture seule, `calendar.readonly`), même adresse de retour que Gmail (`/api/google/callback`), mêmes clés `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`.
+- À faire une fois dans Google Cloud, sur le projet de ces clés : activer « Google Calendar API », et ajouter le droit `calendar.readonly` à l'écran d'autorisation. Tant que l'application Google est « en test », seuls les utilisateurs de test peuvent se connecter, et l'autorisation expire au bout de 7 jours.
+- Les jetons sont chiffrés et rangés dans les réglages de la personne (`hub_docs`, `settings/google-agenda`) : aucune migration SQL à passer. Changer `GOOGLE_CLIENT_SECRET` oblige chacun à se reconnecter.
+- Outlook, iCloud, autre : autant de liens iCal que voulu, lus par `/api/ical` (`lib/ical.ts` gère fuseaux, répétitions, exceptions, journées entières).

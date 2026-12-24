@@ -9,6 +9,9 @@ import type { NextRequest, NextResponse } from "next/server";
 export const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.hub-universe.fr";
 export const REDIRECT = `${SITE}/api/google/callback`;
 export const SCOPES = ["openid", "email", "https://www.googleapis.com/auth/gmail.readonly"];
+// Agendas : lecture seule de la liste des agendas et des rendez-vous
+export const SCOPE_AGENDA = "https://www.googleapis.com/auth/calendar.readonly";
+export const SCOPES_AGENDA = ["openid", "email", SCOPE_AGENDA];
 const COOKIE = "hu_gml";
 
 export const googleConfigured = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -44,12 +47,13 @@ export function writeStore(res: NextResponse, s: Store) {
 export const boxesOf = (req: NextRequest, uid: string, org: string) => readStore(req)[`${uid}:${org}`] || [];
 
 // état signé pour le retour de Google
-export function signState(o: { uid: string; org: string }) {
+export type Quoi = "mail" | "agenda";
+export function signState(o: { uid: string; org: string; quoi?: Quoi }) {
   const body = Buffer.from(JSON.stringify({ ...o, t: Date.now() })).toString("base64url");
   const sig = crypto.createHmac("sha256", key()).update(body).digest("base64url");
   return body + "." + sig;
 }
-export function readState(s: string | null): { uid: string; org: string } | null {
+export function readState(s: string | null): { uid: string; org: string; quoi: Quoi } | null {
   if (!s) return null;
   const [body, sig] = s.split(".");
   if (!body || !sig) return null;
@@ -58,7 +62,7 @@ export function readState(s: string | null): { uid: string; org: string } | null
   try {
     const o = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
     if (Date.now() - o.t > 15 * 60 * 1000) return null;
-    return { uid: String(o.uid), org: String(o.org) };
+    return { uid: String(o.uid), org: String(o.org), quoi: o.quoi === "agenda" ? "agenda" : "mail" };
   } catch {
     return null;
   }

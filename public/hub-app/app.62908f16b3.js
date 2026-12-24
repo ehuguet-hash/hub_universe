@@ -1735,13 +1735,13 @@ function renderAgenda(){
   const es=E.filter(e=>sameDay(e.d,agSel)).sort((a,b)=>a.d-b.d);
   if(!es.length)list.append(h('p',{class:'sub',text:'Rien de prévu ce jour-là.'}));
   es.forEach(e=>list.append(h('button',{type:'button',class:'agev',style:'border-left-color:'+e.c,onclick:()=>e.call?openCall(e.call):e.ext?toast('Événement de '+e.ext+' (lecture seule)'):e.m.status==='synthese'?openMeet(e.m):(openCreate(e.m),go('create'))},
-    h('b',{text:e.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}),
+    h('b',{text:e.jour?'Jour':e.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}),
     h('span',{class:'t'},h('strong',{text:e.m.titre||'Réunion'}),h('small',{text:[e.ext?'':pName(e.m.projetId),e.m.lieu].filter(Boolean).join(' · ')})),
     h('span',{class:'st',text:e.ext?e.ext:e.m.status==='synthese'?'Synthèse':'À venir'}))));
   const up=E.filter(e=>e.d>Date.now()).sort((a,b)=>a.d-b.d).slice(0,5);
   const nx=$('agNext');nx.textContent='';
   if(up.length){nx.append(h('h3',{text:'Prochainement'}));up.forEach(e=>nx.append(h('button',{type:'button',class:'agev',style:'border-left-color:'+e.c,onclick:()=>{agSel=new Date(e.d);agM=new Date(e.d.getFullYear(),e.d.getMonth(),1);renderAgenda()}},
-    h('b',{text:fr(e.d,{day:'numeric',month:'short'})}),h('span',{class:'t'},h('strong',{text:e.m.titre||'Réunion'}),h('small',{text:e.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · '+(e.ext||pName(e.m.projetId))})))))}
+    h('b',{text:fr(e.d,{day:'numeric',month:'short'})}),h('span',{class:'t'},h('strong',{text:e.m.titre||'Réunion'}),h('small',{text:(e.jour?'Journée':e.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))+' · '+(e.ext||pName(e.m.projetId))})))))}
 }
 $('agPrev').addEventListener('click',()=>{agM=new Date(agM.getFullYear(),agM.getMonth()-1,1);renderAgenda()});
 $('agNextM').addEventListener('click',()=>{agM=new Date(agM.getFullYear(),agM.getMonth()+1,1);renderAgenda()});
@@ -2566,7 +2566,7 @@ renderUpcoming=function(){
   const mine=S.meetings.filter(m=>!m.hs&&m.status!=='synthese'&&m.status!=='cancelled'&&m.status!=='appel'&&m.date&&+new Date(m.date)>now-18e5).map(m=>({k:'m',start:m.date,titre:m.titre||'Réunion sans titre',lieu:m.lieu,n:(m.participants||[]).length,m}));
   const linked=new Set(S.meetings.map(m=>m.gcalId).filter(Boolean));
   const cal=(typeof calEvents!=='undefined'?calEvents:[]).filter(e=>!linked.has(e.id)&&+new Date(e.start.dateTime)>now-36e5).map(e=>({k:'e',start:e.start.dateTime,titre:e.summary||'(sans titre)',lieu:e.location,n:(e.attendees||[]).length,e}));
-  const ext=extEvents().filter(x=>+x.d>now-36e5).map(x=>({k:'x',start:x.m.date,titre:x.m.titre,lieu:x.m.lieu,n:0,src:x.ext}));
+  const ext=extEvents().filter(x=>!x.jour&&+x.d>now-36e5).map(x=>({k:'x',start:x.m.date,titre:x.m.titre,lieu:x.m.lieu,n:0,src:x.ext}));
   const nx=[...mine,...cal,...ext].sort((a,b)=>new Date(a.start)-new Date(b.start))[0];
   document.body.classList.toggle('hasUp',!!nx);if(!nx)return;
   const d=new Date(nx.start),today=d.toDateString()===new Date().toDateString(),tom=d.toDateString()===new Date(now+864e5).toDateString();
@@ -3545,7 +3545,7 @@ function dayTasks(day){
 function evRow(e){
   const pr=!e.ext&&presencePills(e.m);
   return h('button',{type:'button',class:'agev',style:'border-left-color:'+e.c,onclick:()=>e.call?openCall(e.call):e.ext?toast('Événement de '+e.ext+' (lecture seule)'):presenceSheet(e.m)},
-    h('b',{text:e.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}),
+    h('b',{text:e.jour?'Jour':e.d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}),
     h('span',{class:'t'},h('strong',{text:e.m.titre||'Réunion'}),h('small',{text:[e.ext?'':pName(e.m.projetId),e.m.lieu].filter(Boolean).join(' · ')}),pr),
     h('span',{class:'st',text:e.ext?e.ext:e.m.status==='synthese'?'Synthèse':e.m.lien&&e.m.lien.type==='visio'?'📹 Visio':'À venir'}));
 }
@@ -5254,6 +5254,109 @@ document.head.append(h('style',{text:`
 .jtb textarea{font:inherit;font-size:18px;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
 .jtlive{min-height:22px;margin:0;color:var(--mute);font-style:italic}.jtbtn{display:flex;gap:10px;flex-wrap:wrap}.jtback{justify-self:start}
 .jtres{display:grid;gap:14px}.jtax{display:grid;gap:9px}.jta{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px;font-size:14px}.jta i{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.jta b{display:block;height:100%;border-radius:6px}
+`}));
+
+/* =====================================================================================
+   MES AGENDAS : plusieurs comptes Google (connexion en un clic, lecture seule), plusieurs agendas
+   par compte, plus autant de liens iCal qu'on veut (Outlook, iCloud, autre). Chacun s'affiche ou se masque.
+   ===================================================================================== */
+const GA={conf:null,comptes:[],events:[],lu:false,err:''},ICST={};
+const AG_COL=['#0f9d58','#8e24aa','#ef6c00','#0288d1','#d81b60','#6d4c41'];
+const agIc=()=>agConn().filter(x=>/^https?:/i.test(x.url||''));
+const agNom=x=>x.nom||(CALS[x.type]||CALS.autre).l;
+const GA_DEMO=[{email:'erwan@holyshape.fr',ok:true,cals:[{id:'pro',nom:'Agenda pro',c:'#1a73e8',on:true,principal:true},{id:'arena',nom:'Matchs Arena',c:'#0f9d58',on:true}]},{email:'erwan.perso@gmail.com',ok:true,cals:[{id:'perso',nom:'Personnel',c:'#8e24aa',on:true,principal:true},{id:'fam',nom:'Famille',c:'#ef6c00',on:true}]}];
+if(HUB.demo)GA.comptes=JSON.parse(JSON.stringify(GA_DEMO.slice(0,A.gaDemo??(agConn().length?1:0))));
+const closeDlg=()=>{const L=document.querySelectorAll('.dlg:not(.hide):not(#teamDlg)');L.length&&L[L.length-1].remove()};
+loadIcal=async function(force){
+  if(HUB.demo)return;
+  if(!force&&Date.now()-icalAt<5*60e3)return;icalAt=Date.now();
+  const ic=[];
+  await Promise.all([
+    (async()=>{try{const r=await fetch('/api/google/agenda?org='+encodeURIComponent(HUB.org),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();GA.conf=!!d.configured;GA.comptes=d.comptes||[];GA.events=d.events||[];GA.lu=true;GA.err=''}catch(e){GA.err='Google Agenda n\'a pas répondu'}})(),
+    ...agIc().filter(a=>!a.off).map(async a=>{try{const r=await fetch('/api/ical?u='+encodeURIComponent(a.url)),j=await r.json().catch(()=>({}));if(!r.ok){ICST[a.url]={err:j.error||'L\'agenda n\'a pas répondu'};return}
+      ICST[a.url]={n:(j.events||[]).length,nom:j.nom};(j.events||[]).forEach(e=>ic.push({...e,src:a.type,url:a.url}))}catch(e){ICST[a.url]={err:'L\'agenda n\'a pas répondu'}}})]);
+  const vus=new Set();ICAL=[...GA.events,...ic].filter(e=>{const k=e.uid+'|'+(e.jour?e.debut:+new Date(e.debut));if(vus.has(k))return false;vus.add(k);return true});
+  if(view==='agenda')renderAgenda();renderUpcoming();if(agSheet)agSheet();
+};
+extEvents=function(){
+  if(HUB.demo){const on=GA.comptes.flatMap(c=>c.cals.filter(k=>k.on)),t=new Date();
+    return[['pro',0,12,30,'Déjeuner avec le comptable','Restaurant du port'],['fam',1,9,0,'Dentiste',''],['fam',2,18,0,'Entraînement de Pablo','Gymnase'],['pro',5,10,0,'Rendez-vous banque','Agence'],['pro',9,14,0,'Visite fournisseur','Nantes'],['arena',1,20,0,'Match LSVB','Arena'],['arena',8,20,0,'Match LSVB','Arena'],['perso',0,19,0,'Course à pied',''],['perso',3,0,0,'Anniversaire de Claire','',1]]
+      .flatMap(([k,dd,hh,mm,titre,lieu,jour])=>{const c=on.find(x=>x.id===k);if(!c)return[];const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+dd,hh,mm);return[{m:{id:'x'+k+dd,titre,lieu,status:'externe',date:d.toISOString()},d,c:c.c,ext:c.nom,jour:!!jour}]})}
+  const mine=new Set(S.meetings.map(m=>m.invite&&m.invite.key).filter(Boolean)),L=agIc();
+  return ICAL.filter(e=>!mine.has(icKey(e.titre,e.debut))).map(e=>{const i=L.findIndex(x=>x.url===e.url),a=L[i];
+    return{m:{id:'ic-'+e.uid+e.debut,titre:e.titre||'(sans titre)',lieu:e.lieu,status:'externe',date:e.debut},d:new Date(e.debut),c:e.c||(i>=0?AG_COL[i%AG_COL.length]:CALS.autre.c),ext:e.cal||(a?agNom(a):'Agenda'),jour:!!e.jour,ic:e}});
+};
+function gaConnect(hint){
+  if(HUB.demo){const n=Math.min(GA_DEMO.length,GA.comptes.length+1);if(n===GA.comptes.length)toast('Sur le vrai site, vous pouvez ajouter d\'autres comptes Google');GA.comptes=[...GA.comptes,...JSON.parse(JSON.stringify(GA_DEMO.slice(GA.comptes.length,n)))];saveAcct({...A,gaDemo:n,agendaVu:true});if(view==='agenda')renderAgenda();if(agSheet)agSheet();else agChooser();return}
+  location.href='/api/google/connect?quoi=agenda&org='+encodeURIComponent(HUB.org)+(hint?'&hint='+encodeURIComponent(hint):'');
+}
+async function gaApi(method,b){const r=await fetch('/api/google/agenda',{method,headers:{'content-type':'application/json'},body:JSON.stringify({org:HUB.org,...b})});if(!r.ok)throw 0}
+let agSheet=null,gaT=0;
+agChooser=function(){
+  const body=h('div',{class:'agsh'});
+  const sw=(on,l,f)=>h('button',{type:'button',class:'agsw',role:'switch','aria-checked':String(!!on),'aria-label':(on?'Masquer ':'Afficher ')+l,onclick:f},h('i'));
+  const ligne=(c,l,sub,on,f,extra)=>h('div',{class:'agl'},h('i',{class:'pt',style:'background:'+c}),h('span',{class:'t'},h('strong',{text:l}),sub?h('small',{text:sub}):null),extra||null,sw(on,l,f));
+  const draw=()=>{if(!body.isConnected&&agSheet&&body.dataset.vu){agSheet=null;return}body.textContent='';
+    body.append(h('p',{class:'sub',style:'margin:0',text:'Tous vos agendas au même endroit, pour « '+(HUB.hub||'ce hub')+' ». Hub Universe les lit sans rien modifier.'}));
+    if(GA.err)body.append(h('div',{class:'draftnote',text:GA.err+'. Réessayez dans un instant.'}));
+    GA.comptes.forEach(c=>{const g=h('div',{class:'agc1'},h('div',{class:'agh'},h('span',{class:'t'},h('strong',{text:c.email}),h('small',{text:'Compte Google'})),
+        h('button',{type:'button',class:'btn sm',text:'Retirer',onclick:async()=>{if(!confirm('Retirer les agendas de '+c.email+' de « '+(HUB.hub||'')+' » ?'))return;
+          if(HUB.demo){GA.comptes=GA.comptes.filter(x=>x!==c);saveAcct({...A,gaDemo:GA.comptes.length});draw();if(view==='agenda')renderAgenda();return}
+          try{await gaApi('DELETE',{email:c.email});GA.comptes=GA.comptes.filter(x=>x!==c);toast(c.email+' retiré');draw();loadIcal(true)}catch(e){toast('Impossible pour le moment : réessayez')}}})));
+      if(!c.ok)g.append(h('div',{class:'draftnote',text:c.err==='api'?'L\'accès aux agendas n\'est pas encore activé côté Google : il faut activer « Google Calendar API » dans Google Cloud.':c.err==='reconnecter'?'Google demande de renouveler l\'autorisation.':'Google n\'a pas répondu. Réessayez dans un instant.'}),
+        h('button',{type:'button',class:'btn sm',text:c.err==='reconnecter'?'Reconnecter':'Réessayer',onclick:()=>c.err==='reconnecter'?gaConnect(c.email):loadIcal(true)}));
+      (c.cals||[]).forEach(k=>g.append(ligne(k.c,k.nom,k.rate?'Lecture impossible pour le moment':k.principal?'Agenda principal':'',k.on,async()=>{k.on=!k.on;draw();
+        if(HUB.demo){if(view==='agenda')renderAgenda();return}
+        try{await gaApi('PUT',{email:c.email,choix:{[k.id]:k.on}});clearTimeout(gaT);gaT=setTimeout(()=>loadIcal(true),500)}catch(e){k.on=!k.on;draw();toast('Choix non enregistré : réessayez')}})));
+      body.append(g)});
+    const L=agIc();if(L.length){const g=h('div',{class:'agc1'},h('div',{class:'agh'},h('span',{class:'t'},h('strong',{text:'Agendas par lien'}))));
+      L.forEach((a,i)=>{const s=ICST[a.url]||{},maj=f=>{saveAcct({...A,agendas:agConn().map(x=>x.url===a.url?{...x,...f}:x)})};
+        g.append(ligne(AG_COL[i%AG_COL.length],agNom(a),s.err?'⚠︎ '+s.err:(CALS[a.type]||CALS.autre).l,!a.off,()=>{maj({off:!a.off});draw();loadIcal(true)},
+          h('button',{type:'button',class:'agx','aria-label':'Retirer '+agNom(a),text:'✕',onclick:()=>{if(!confirm('Retirer « '+agNom(a)+' » ?'))return;saveAcct({...A,agendas:agConn().filter(x=>x.url!==a.url)});draw();loadIcal(true)}})))});
+      body.append(g)}
+    body.append(h('h4',{class:'agt',text:GA.comptes.length||L.length?'Ajouter un autre agenda':'Connecter un agenda'}),
+      h('button',{type:'button',class:'copt',onclick:()=>gaConnect()},h('span',{class:'ci',style:'color:#1a73e8',text:'●'}),h('span',{class:'ct2'},h('strong',{text:GA.comptes.length?'＋ Un autre compte Google':'Google Agenda'}),h('small',{text:'En un clic : la page Google s\'ouvre, vous autorisez la lecture'}))),
+      ...['outlook','icloud','autre'].map(k=>h('button',{type:'button',class:'copt',onclick:()=>{closeDlg();agSheet=null;agTuto(k)}},h('span',{class:'ci',style:'color:'+(k==='icloud'?'var(--ink)':CALS[k].c),text:'●'}),h('span',{class:'ct2'},h('strong',{text:CALS[k].l}),h('small',{text:'Avec le lien de l\'agenda, en 3 étapes'})))));
+  };
+  agSheet=draw;draw();popup('Mes agendas',body,()=>{agSheet=null},'Terminé');body.dataset.vu='1';
+  if(!HUB.demo)loadIcal(true);
+};
+{const o=$('agSync'),n=o.cloneNode(true);o.replaceWith(n);n.addEventListener('click',()=>agChooser())}
+/* un lien iCal s'ajoute à la liste, il ne remplace plus le précédent */
+agTuto=function(k){
+  if(k==='google')return gaConnect();
+  const v=CALS[k],inp=h('input',{type:'url',placeholder:k==='icloud'?'webcal://…':'https://….ics'}),nom=h('input',{type:'text',maxlength:40,placeholder:'Ex. Matchs, Famille, Bureau'}),st=h('div',{class:'agstat',role:'status'});
+  const propre=()=>inp.value.trim().replace(/^webcal:\/\//i,'https://');let ok='';
+  const check=async()=>{const u=propre();if(HUB.demo||!/^https:\/\/.+/i.test(u)||ok===u)return ok===u&&!!u;st.textContent='Vérification…';
+    try{const r=await fetch('/api/ical?u='+encodeURIComponent(u)),j=await r.json().catch(()=>({}));if(!r.ok){st.textContent='⚠︎ '+(j.error||'Lien non reconnu');return false}
+      ok=u;st.textContent='✓ Agenda trouvé : '+(j.events||[]).length+' rendez-vous';if(j.nom&&!nom.value)nom.value=j.nom.slice(0,40);return true}catch(e){st.textContent='⚠︎ Vérification impossible : êtes-vous connecté à internet ?';return false}};
+  inp.addEventListener('change',check);
+  const body=h('div',{class:'agtuto'},h('ol',{class:'tuto'},...v.steps.map(t=>h('li',{text:t}))),v.url?h('a',{class:'btn solid',href:v.url,target:'_blank',rel:'noopener',text:'↗ '+v.btn}):null,
+    h('label',{text:'Lien de l\'agenda'},inp),h('label',{text:'Nom affiché'},nom),st,
+    h('p',{class:'sub',style:'margin:0;font-size:13px',text:'Ce lien est privé : il donne accès à votre agenda en lecture. Il reste à vous seul et se retire à tout moment.'}));
+  const fini=()=>{const u=propre();if(HUB.demo){toast('Agenda ajouté (démo)');return}
+    saveAcct({...A,agendaVu:true,agendas:[...agConn().filter(x=>x.url!==u&&/^https?:/i.test(x.url||'')),{type:k,url:u,nom:nom.value.trim(),at:new Date().toISOString()}]});toast((nom.value.trim()||v.l)+' ajouté');loadIcal(true)};
+  popup(v.l,body,()=>{if(HUB.demo)return fini();const u=propre();if(!/^https:\/\/.+/i.test(u)){toast('Collez le lien de l\'agenda');return false}
+    if(ok===u)return fini();check().then(b=>{if(b){fini();closeDlg()}else toast('Ce lien n\'a pas pu être lu')});return false},'Ajouter');
+};
+{const _cs=connectSheet;connectSheet=function(k){if(k==='agenda')return agChooser();_cs(k)}}
+{const c=CONN.find(x=>x[0]==='agenda');if(c){c[3]='Google, Outlook, iCloud : plusieurs agendas possibles';c[4]=()=>GA.comptes.length+agIc().length>0;c[5]=()=>agChooser()}}
+/* les propositions « ce que j'ai trouvé » sont un exemple : elles restent sur la maquette */
+{const _ds=discoverSheet;discoverSheet=function(s){if(HUB.demo)_ds(s)}}
+/* retour de la page Google */
+{const q=new URLSearchParams(location.search).get('gagenda');if(q&&!HUB.demo){try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
+  setTimeout(()=>{if(q==='ok'){saveAcct({...A,agendaVu:true});toast('Compte Google connecté');go('agenda');agChooser()}
+    else if(q==='config')toast('Les clés Google ne sont pas encore ajoutées au site');
+    else if(q==='droits')toast('Cochez la case des agendas sur la page Google, puis recommencez');
+    else if(q!=='annule')toast('Google n\'a pas pu connecter l\'agenda : réessayez')},1300)}}
+if(!HUB.demo)setTimeout(()=>loadIcal(),1500);
+document.head.append(h('style',{text:`
+.agsh{display:grid;gap:12px}.agc1{display:grid;gap:4px;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.agh,.agl{display:flex;align-items:center;gap:10px;min-height:46px}.agh .t,.agl .t{flex:1;min-width:0;display:grid}.agh strong,.agl strong{overflow-wrap:anywhere;color:var(--ink)}.agl strong{font-weight:500}.agh small,.agl small{color:var(--mute);font-size:13px}
+.agl .pt{width:14px;height:14px;border-radius:50%;flex:none}.agt{margin:6px 0 0;font-size:15px;color:var(--ink)}
+.agsw{flex:none;width:48px;height:44px;border:0;background:none;padding:8px 0;cursor:pointer}.agsw i{display:block;width:48px;height:28px;border-radius:14px;background:#8a939c;position:relative;transition:background .15s}.agsw i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+.agsw[aria-checked=true] i{background:#1f9d63}.agsw[aria-checked=true] i::after{transform:translateX(20px)}
+.agx{flex:none;width:40px;height:44px;border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer}
 `}));
 
 $('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';

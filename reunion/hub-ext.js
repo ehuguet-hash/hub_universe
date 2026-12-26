@@ -3635,7 +3635,8 @@ function mailPoint(p){
    ===================================================================================== */
 const MOIS_RE=/janv|févr|fevr|mars|avril|mai|juin|juil|août|aout|sept|oct|nov|déc|dec|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|\bh\d|\d{1,2}h\b|\d{1,2}:\d{2}/i;
 function keyFigures(m){
-  if(Array.isArray(m.chiffres)&&m.chiffres.length)return m.chiffres.slice(0,6);
+  const uniq=L=>{const vu=new Set();return L.filter(c=>{const k=String(c.v).replace(/\s/g,'').toLowerCase();if(vu.has(k))return false;vu.add(k);return true})};
+  if(Array.isArray(m.chiffres)&&m.chiffres.length)return uniq(m.chiffres).slice(0,6);
   const src=[...(m.points||[]).map(x=>typeof x==='string'?x:(x.titre||'')+' '+(x.detail||'')),...(m.decisions||[]),...String(m.synthese||'').split(/(?<=[.!?;:])\s+|,\s+/)];
   const out=[],seen=new Set();
   src.forEach(s=>{s=String(s).trim();if(!s||MOIS_RE.test(s))return;
@@ -3643,7 +3644,7 @@ function keyFigures(m){
     const x=s.match(re);if(!x)return;const val=(x[1].replace(/\s/g,' ')+(x[2]?' '+x[2]:'')).trim();
     if(/^\d$/.test(val)&&!x[2])return;
     const lab=s.replace(x[0],'').replace(/^[\s:·,–-]+|[\s.:·,–-]+$/g,'').replace(/^(de|d'|des|du)\s+/i,'');
-    const k=val+'|'+lab;if(seen.has(k)||!lab)return;seen.add(k);out.push({v:val,l:lab.charAt(0).toUpperCase()+lab.slice(1)})});
+    const k=val.replace(/\s/g,'').toLowerCase();if(seen.has(k)||!lab)return;seen.add(k);out.push({v:val,l:lab.charAt(0).toUpperCase()+lab.slice(1)})});
   return out.slice(0,6);
 }
 {const _rm8=renderMeet;renderMeet=function(m){_rm8(m);document.getElementById('mKeys')?.remove();document.getElementById('mFile')?.remove();document.getElementById('mNotes')?.remove();
@@ -4283,3 +4284,67 @@ async function installer(){
 {const _om=openAppMenu;openAppMenu=function(){_om();const s=document.querySelector('.amenu .asheet');if(!s||!peutInst())return;
   s.append(h('button',{type:'button',class:'instl',text:'Installer l\'application',onclick:()=>{document.querySelector('.amenu')?.remove();installer()}}))}}
 document.head.append(h('style',{text:'.instl{display:block;margin:0 auto;min-height:44px;padding:8px 18px;border:0;background:none;font:700 15px Inter,sans-serif;cursor:pointer;color:color-mix(in srgb,#1f9d63 72%,var(--ink))}'}));
+
+/* =====================================================================================
+   ENREGISTREMENT : on voit que ça enregistre (barres de son) et le texte s'écrit en direct.
+   Sur le site : dictée du navigateur (Chrome, Edge, Safari). Sans dictée : le son est quand
+   même enregistré et transcrit à la fin. Dans la maquette : démonstration écrite en direct.
+   ===================================================================================== */
+const RL={box:null,txt:null,bars:null,part:'',an:null,ac:null,raf:0,demo:0};
+function rlBuild(){
+  if(RL.box)return RL.box;
+  RL.txt=h('div',{class:'rltxt','aria-live':'polite'});
+  RL.bars=h('div',{class:'rlbars','aria-hidden':'true'},...Array.from({length:24},()=>h('i')));
+  RL.cnt=h('small',{class:'rlcnt'});
+  RL.box=h('div',{class:'rlive'},h('div',{class:'rlhd'},RL.bars,RL.cnt),RL.txt);
+  return RL.box;
+}
+function rlDraw(){
+  if(!RL.txt)return;const fin=R.txt.join(' ').trim();RL.txt.textContent='';
+  if(!fin&&!RL.part){RL.txt.append(h('span',{class:'rlvide',text:RL.noDict?'Votre navigateur n\'écrit pas en direct : le son est enregistré et le texte arrivera à la fin.':R.paused?'En pause.':'Parlez : le texte s\'écrit ici…'}))}
+  else{if(fin)RL.txt.append(fin+' ');if(RL.part)RL.txt.append(h('i',{text:RL.part}))}
+  const n=(fin+' '+RL.part).split(/\s+/).filter(Boolean).length;RL.cnt.textContent=n?n+' mot'+(n>1?'s':''):'';
+  RL.txt.scrollTop=RL.txt.scrollHeight;
+}
+function rlMeter(){
+  cancelAnimationFrame(RL.raf);const B=[...RL.bars.children];let buf=null;
+  if(RL.an)buf=new Uint8Array(RL.an.fftSize);
+  const step=()=>{if(!R.on){B.forEach(b=>b.style.height='');return}
+    let lv=0;if(R.paused)lv=0;else if(RL.an){RL.an.getByteTimeDomainData(buf);let s=0;for(const x of buf)s+=((x-128)/128)**2;lv=Math.min(1,Math.sqrt(s/buf.length)*6)}else lv=HUB.demo?.25+Math.random()*.55:0;
+    B.forEach((b,i)=>{const w=Math.sin(Date.now()/180+i*.7)*.5+.5;b.style.height=Math.max(8,Math.round((lv*(.45+w*.55))*100))+'%'});
+    RL.raf=requestAnimationFrame(step)};
+  step();
+}
+function rlAudio(){try{if(!R.stream)return;RL.ac=new (window.AudioContext||window.webkitAudioContext)();RL.an=RL.ac.createAnalyser();RL.an.fftSize=512;RL.ac.createMediaStreamSource(R.stream).connect(RL.an)}catch(e){RL.an=null}}
+function rlStopAudio(){cancelAnimationFrame(RL.raf);try{RL.ac&&RL.ac.close()}catch(e){}RL.ac=RL.an=null;clearInterval(RL.demo);RL.demo=0}
+/* dictée : on affiche aussi le texte en cours (pas seulement les phrases finies) */
+{let ok=false;const hook=()=>{if(ok||!dict||!dict.onPartial)return;ok=true;dict.onPartial(v=>{if(R.on&&!R.paused){RL.part=(v&&v.text)||'';rlDraw()}});dict.onFinal(()=>{RL.part='';setTimeout(rlDraw,0)})};
+  hook();const iv=setInterval(()=>{hook();if(ok)clearInterval(iv)},500);setTimeout(()=>clearInterval(iv),20000)}
+/* maquette : sans micro, la réunion de démonstration s'écrit en direct */
+function rlDemo(){
+  const W=DEMO_CALL.split(/\s+/);let i=0,phr=[];clearInterval(RL.demo);
+  RL.demo=setInterval(()=>{if(!R.on){clearInterval(RL.demo);return}if(R.paused)return;
+    if(i>=W.length){if(phr.length){R.txt.push(phr.join(' '));phr=[];RL.part=''}rlDraw();return}
+    phr.push(W[i++]);RL.part=phr.join(' ');
+    if(/[.!?]$/.test(W[i-1])){R.txt.push(phr.join(' '));phr=[];RL.part=''}rlDraw()},170);
+}
+{const _d=drawRP;drawRP=function(){_d();if(!R.on||R.traite)return;const b=rlBuild();const tm=rp.querySelector('.rptime');(tm||rp.firstChild).after(b);rlDraw()}}
+{const _s=recStart;recStart=async function(){RL.part='';await _s();if(!R.on)return;
+  if(HUB.demo){if(dict){try{await dict.start();RL.noDict=false}catch(e){rlDemo()}}else rlDemo()}
+  else{RL.noDict=!dict;rlAudio()}
+  rlMeter();rlDraw()};startRec=recStart}
+{const _p=recPause;recPause=function(){_p();if(HUB.demo&&dict&&R.on){(R.paused?dict.stop():dict.start()).catch(()=>{})}RL.part='';rlDraw()}}
+{const _f=recFinish;recFinish=async function(){
+  if(HUB.demo&&R.on&&dict&&R.txt.join(' ').split(/\s+/).length>=8&&!RL.demo){const txt=R.txt.join(' ');const dur=await recStop();try{dict.stop()}catch(e){}rlStopAudio();drawRP();await summarize(txt,Math.max(dur,60));return}
+  rlStopAudio();return _f()}}
+{const _c=recCancel;recCancel=function(){const r=_c();const iv=setInterval(()=>{if(!R.on){rlStopAudio();if(HUB.demo&&dict)dict.stop().catch(()=>{});clearInterval(iv)}},300);setTimeout(()=>clearInterval(iv),60e3);return r}}
+drawRP();
+document.head.append(h('style',{text:`
+.rlive{width:min(560px,100%);display:grid;gap:10px;margin:6px auto 4px;text-align:left}
+.rlhd{display:flex;align-items:center;gap:12px}.rlbars{flex:1;display:flex;align-items:center;gap:3px;height:34px}
+.rlbars i{flex:1;height:8%;min-height:3px;border-radius:3px;background:var(--brand,#1f9d63);transition:height .08s}
+body.rec .rpst.p~.rlive .rlbars i{background:var(--mute)}
+.rlcnt{color:var(--mute);font-size:12px;white-space:nowrap}
+.rltxt{max-height:34vh;min-height:96px;overflow:auto;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:color-mix(in srgb,var(--brand,#1f9d63) 6%,var(--bg));color:var(--ink);font-size:16px;line-height:1.55}
+.rltxt i{color:var(--mute)}.rlvide{color:var(--mute);font-style:italic}
+`}));

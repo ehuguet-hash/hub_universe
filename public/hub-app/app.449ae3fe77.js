@@ -2272,7 +2272,7 @@ function swapVis(root){
     parts.forEach(p=>{if(VI[p]){const s=document.createElement('span');s.className='vi vi-'+VI[p][0];s.setAttribute('role','img');s.setAttribute('aria-label',VI[p][1]);s.innerHTML=VI[p][2];f.append(s)}else if(p)f.append(document.createTextNode(p))});
     n.replaceWith(f)});
 }
-new MutationObserver(ms=>{for(const m of ms){m.addedNodes.forEach(n=>{if(n.nodeType===1)swapVis(n);else if(n.nodeType===3&&n.parentNode)swapVis(n.parentNode)});if(m.type==='characterData'&&m.target.parentNode)swapVis(m.target.parentNode)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+new MutationObserver(ms=>{for(const m of ms){m.addedNodes.forEach(n=>{if(n.nodeType===1){if(/[🔒🌐]/u.test(n.textContent))swapVis(n)}else if(n.nodeType===3&&n.parentNode)swapVis(n.parentNode)});if(m.type==='characterData'&&m.target.parentNode)swapVis(m.target.parentNode)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 swapVis(document.body);
 /* fiches contact : actions modernes (mail, téléphone, LinkedIn) */
 const CI={mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3.5"/><path d="m4 7.5 8 5.5 8-5.5"/></svg>',
@@ -4313,7 +4313,7 @@ Conversation :
 /* ---------- Mon jumeau IA ---------- */
 let JU={moi:{notes:[],acces:'ferme',autorises:[]},liste:[]};const juUrl='/api/hub/'+HUB.org+'/jumeau';
 if(HUB.demo)JU={moi:{notes:[{id:'a',theme:'Décision',texte:'Préfère décider vite, avec deux options chiffrées.'},{id:'b',theme:'Projets',texte:'Priorité de janvier : remplir l\'Arena sur les deux prochains matchs.'},{id:'c',theme:'Entreprises',texte:'Gérant de Holy Shape, en mission pour l\'organisation des matchs à l\'Arena.'},{id:'d',theme:'Compétences',texte:'Organisation d\'événements, billetterie, relation partenaires.'}],acces:'ferme',autorises:[]},liste:[{id:'u-paul',nom:'Paul Martin'}],fermes:[{id:'u-emma',nom:'Emma Guibert'}],demandes:[{id:'dv1',recue:true,qui:'Emma Guibert',titre:'Est-ce qu\'on double le budget réseaux sociaux en janvier ?',type:'avis',reunion:'Campagne de janvier',etat:'attente',le:new Date(Date.now()-5e6).toISOString(),contenu:{type:'avis',questions:[{q:'Est-ce qu\'on double le budget réseaux sociaux en janvier ?',choix:['Oui','Non']}],contexte:'La campagne démarre le 4 janvier. L\'affiche est prête, il reste 600 euros à répartir.',jumeau:'D\'après ses notes, il voudrait deux options chiffrées avant de décider.',reunion:'Campagne de janvier'}},{id:'dv2',recue:false,qui:'Paul Martin',titre:'Quel prix pour le tarif famille ?',type:'avis',reunion:'',etat:'valide',commentaire:'Oui, 25 euros pour quatre.',le:new Date(Date.now()-9e7).toISOString(),contenu:{type:'avis',questions:[{q:'Quel prix pour le tarif famille ?',choix:[]}],jumeau:'Il viserait autour de 25 euros pour quatre.'}}]};
-async function juLoad(){if(HUB.demo)return;try{const r=await fetch(juUrl,{cache:'no-store'});if(r.ok)JU=await r.json()}catch(e){}}
+async function juLoad(){if(HUB.demo)return;try{const r=await fetch(juUrl,{cache:'no-store'});if(r.ok){const d=await r.json();const m=d&&d.moi||{};JU={...d,moi:{acces:'ferme',autorises:[],...m,notes:Array.isArray(m.notes)?m.notes:[]},liste:Array.isArray(d&&d.liste)?d.liste:[]}}}catch(e){}}
 async function juSave(n){const av=JU.moi;JU={...JU,moi:n};if(!HUB.demo){const r=await fetch(juUrl,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(n)}).catch(()=>null);if(!r||!r.ok){JU={...JU,moi:av};toast('Pas enregistré : réessayez avec du réseau');return false}}if(view==='jumeau')renderJumeau();return true}
 APPS.splice(1,0,{id:'jumeau',l:'Mon jumeau',plan:'free',bg:'linear-gradient(135deg,#0ea5e9,#7c3aed)',g:G('<circle cx="8.5" cy="8" r="3.2"/><circle cx="16" cy="9" r="2.6" stroke-dasharray="2 1.6"/><path d="M2.5 20a6 6 0 0 1 12 0"/><path d="M15.5 14.4A5.2 5.2 0 0 1 21.5 20" stroke-dasharray="2.2 1.8"/>'),go:'jumeau',d:'Entraînez votre double IA à voix haute, et discutez avec celui d\'un collègue absent.'});
 {const sec=h('section',{id:'v-jumeau',class:'wrap hide'});$('v-chat').after(sec)}
@@ -5475,7 +5475,9 @@ const pcPrix=(m,an)=>m?(an?(Math.round(m*12*0.9*100)/100).toLocaleString('fr-FR'
 function parcours(depart){
   document.querySelector('.pc')?.remove();
   const mobile=matchMedia('(max-width:820px)').matches||/iPhone|Android/i.test(navigator.userAgent);
-  const st={type:'',prenom:A.prenom||'',org:'',faits:new Set(),i:0,h:2,taux:35,plan:A.planVoulu||'',an:false};
+  const fs=(()=>{try{return JSON.parse(localStorage.getItem('hu.formule')||'null')}catch(e){return null}})();
+  const st={type:'',prenom:A.prenom||'',org:'',faits:new Set(),i:0,h:2,taux:35,plan:A.planVoulu||(fs&&fs.k)||'',an:!!(fs&&fs.an)};
+  if(fs&&!A.planVoulu&&!HUB.demo)saveAcct({...A,planVoulu:fs.k,planAnnuel:!!fs.an});
   const w=h('div',{class:'pc',role:'dialog','aria-modal':'true','aria-label':'Parcours d\'inscription'});
   const top=h('div',{class:'pctop'}),prog=h('div',{class:'pcprog'}),body=h('div',{class:'pcb'});
   const close=()=>{w.remove();try{localStorage.setItem('hub.pc.'+HUB.org,'1')}catch(e){}};
@@ -5592,7 +5594,7 @@ function supprimerCompte(){
     h('button',{type:'button',class:'pcout',onclick:deconnexion},h('span',{text:'Se déconnecter'}),h('small',{text:fullName(A)})),
     h('button',{type:'button',class:'pcdel',onclick:supprimerCompte},h('span',{text:'Supprimer mon compte'}),h('small',{text:'Efface votre compte et vos données'}))))}}
 /* maquette : le parcours remplace l'ancienne fenêtre « Connectez vos outils » au premier passage */
-onboardConn=function(force){if(force)parcours(HUB.demo?undefined:'offres');else{try{if(localStorage.getItem('hub.pc.'+HUB.org)||localStorage.getItem('hub.onb.'+HUB.org))return}catch(e){}if(HUB.plan==='beta')return;parcours('offres')}};
+onboardConn=function(force){if(force)parcours(HUB.demo?undefined:'offres');else{try{if(localStorage.getItem('hub.pc.'+HUB.org)||localStorage.getItem('hub.onb.'+HUB.org))return}catch(e){}if(HUB.plan==='beta')return;let fk=null;try{fk=JSON.parse(localStorage.getItem('hu.formule')||'null')}catch(e){}parcours(fk?'profil':'offres')}};
 if(HUB.demo){try{if(!sessionStorage.getItem('pc.demo')){sessionStorage.setItem('pc.demo','1');setTimeout(()=>{document.querySelector('.onb')?.remove();parcours()},1600)}}catch(e){}}
 document.head.append(h('style',{text:`
 .pc{position:fixed;inset:0;z-index:9100;background:var(--bg);color:var(--ink);overflow:auto;display:flex;flex-direction:column}

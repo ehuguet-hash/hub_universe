@@ -1105,7 +1105,7 @@ for old_f in outdir.glob("app.*"):
     old_f.unlink()
 (outdir / f"app.{hc}.css").write_text(css, encoding="utf-8")
 (outdir / f"app.{hj}.js").write_text(js, encoding="utf-8")
-s2 = s2.replace("<!--HUB_CSS-->", f'<link rel="stylesheet" href="/hub-app/app.{hc}.css">', 1)
+s2 = s2.replace("<!--HUB_CSS-->", f'<link rel="preload" as="script" href="/hub-app/app.{hj}.js"><link rel="stylesheet" href="/hub-app/app.{hc}.css">', 1)
 s2 = s2.replace("<!--HUB_JS-->", f'<script src="/hub-app/app.{hj}.js"></script>', 1)
 (root / "lib/hubAssets.json").write_text(json.dumps({"css": f"/hub-app/app.{hc}.css", "js": f"/hub-app/app.{hj}.js"}), encoding="utf-8")
 s = s2

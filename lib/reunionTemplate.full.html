@@ -7026,25 +7026,38 @@ const PC_OUTILS=[
   {k:'equipe',ic:'👥',t:'Votre équipe',c:'#1f9d63',pq:'Pour partager les salles, les tâches et les comptes rendus.',
     plus:['Invitez vos collègues : chacun reçoit ses tâches et ses rappels.','Les salles publiques sont visibles de toute l\'équipe, les privées non.','Le management voit l\'avancement de chacun.'],
     jamais:'Personne ne voit vos réunions privées ni votre jumeau sans votre accord.'}];
-function parcours(){
+const PC_PLANS=[
+  {k:'gratuit',t:'Gratuit',m:0,c:'#1f9d63',acc:'Pour essayer',
+    L:['Votre agenda connecté','3 réunions dictées par mois, avec synthèse et tâches','Partager vos comptes rendus avec vos collègues'],
+    non:['Pas d\'invitation dans un hub','Pas de boîte mail, de Drive ni d\'IA connectés']},
+  {k:'pro',t:'Pro',m:7.99,c:'#2563eb',acc:'Pour travailler en équipe',
+    L:['Réunions illimitées','Boîte mail, Drive et votre IA connectés','Équipe, salles partagées, management','Messages, visio, fichiers'],non:['Sans jumeau digital']},
+  {k:'jumeau',t:'Pro + Jumeau digital',m:14.90,c:'#7c3aed',acc:'La vraie différence',star:true,
+    L:['Tout Pro','Votre jumeau digital, qui répond à votre place','Qui parle ? (reconnaissance des voix)','Synthèse de vos appels'],non:[]}];
+const pcPrix=(m,an)=>m?(an?(Math.round(m*12*0.9*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2})+' € / an':m.toLocaleString('fr-FR',{minimumFractionDigits:2})+' € / mois'):'0 €';
+function parcours(depart){
   document.querySelector('.pc')?.remove();
   const mobile=matchMedia('(max-width:820px)').matches||/iPhone|Android/i.test(navigator.userAgent);
-  const st={type:'',prenom:A.prenom||'',org:'',faits:new Set(),i:0,h:2,taux:35};
+  const st={type:'',prenom:A.prenom||'',org:'',faits:new Set(),i:0,h:2,taux:35,plan:A.planVoulu||'',an:false};
   const w=h('div',{class:'pc',role:'dialog','aria-modal':'true','aria-label':'Parcours d\'inscription'});
   const top=h('div',{class:'pctop'}),prog=h('div',{class:'pcprog'}),body=h('div',{class:'pcb'});
   const close=()=>{w.remove();try{localStorage.setItem('hub.pc.'+HUB.org,'1')}catch(e){}};
   top.append(h('strong',{class:'pclogo',text:'Hub Universe'}),h('button',{type:'button',class:'pcx','aria-label':'Fermer',text:'×',onclick:close}));
   w.append(top,prog,body);document.body.append(w);
-  const etapes=()=>st.type==='pro'?['site','inscr','profil','structure','outils','jumeau','offres']:['site','inscr','profil','perso','jumeau','offres'];
-  let cur='site';
+  const etapes=()=>{const E=HUB.demo?['site','offres','inscr','profil']:['offres','profil'];
+    if(st.type==='pro')E.push(...(HUB.demo?['structure']:[]),'outils');else if(st.type==='perso')E.push('perso');
+    if(st.plan!=='jumeau')E.push('jumeau');E.push('fin');return E};
+  let cur=depart||etapes()[0];
   const go2=e=>{cur=e;draw();w.scrollTop=0};
   const next=()=>{const E=etapes();go2(E[Math.min(E.length-1,E.indexOf(cur)+1)])};
   const back=()=>{const E=etapes();if(cur==='outils'&&st.i>0){st.i--;draw();return}go2(E[Math.max(0,E.indexOf(cur)-1)])};
-  const btns=(...b)=>h('div',{class:'pcbtns'},...b);
+  const btns=(...b)=>h('div',{class:'pcbtns'},...b.filter(Boolean));
   const B=(t,fn,solid)=>h('button',{type:'button',class:'btn'+(solid?' solid':''),text:t,onclick:fn});
   const conseil=()=>mobile?h('div',{class:'pcadv'},h('span',{text:'💻'}),h('div',{},h('strong',{text:'Conseil : inscrivez-vous plutôt sur un ordinateur'}),h('small',{text:'Connecter votre agenda, votre boîte mail et votre Drive est plus confortable sur un grand écran. Vous retrouverez tout ensuite sur votre téléphone.'}),
-    h('div',{class:'pcbtns',style:'margin-top:8px'},h('button',{type:'button',class:'btn sm',text:'M\'envoyer le lien par mail',onclick:()=>toast('Lien envoyé (démo) : ouvrez-le sur votre ordinateur')})))):null;
+    h('div',{class:'pcbtns',style:'margin-top:8px'},h('button',{type:'button',class:'btn sm',text:'M\'envoyer le lien par mail',onclick:()=>toast(HUB.demo?'Lien envoyé (démo) : ouvrez-le sur votre ordinateur':'Ouvrez www.hub-universe.fr sur votre ordinateur')})))):null;
   const ap=(...x)=>body.append(...x.filter(Boolean));
+  const planDe=k=>PC_PLANS.find(p=>p.k===k)||PC_PLANS[0];
+  const okPlan=k=>({agenda:'gratuit',equipe:'gratuit'})[k]||'pro';
   function draw(){
     const E=etapes();prog.textContent='';E.forEach((e,j)=>prog.append(h('i',{class:j<E.indexOf(cur)?'ok':j===E.indexOf(cur)?'cur':''})));
     body.textContent='';
@@ -7053,25 +7066,38 @@ function parcours(){
         h('h1',{text:'Votre travail, enfin rangé tout seul.'}),
         h('p',{class:'sub',text:'Enregistrez une réunion : la synthèse et la to-do list arrivent toutes seules. Connectez vos outils : tout se range dans le bon projet. Et créez votre jumeau digital, qui répond pour vous quand vous n\'êtes pas là.'}),
         h('div',{class:'pcfeat'},...[['🎙','Enregistrer','Une réunion, un appel, une idée'],['📝','Synthèse','Décisions, chiffres, tâches'],['🪐','Ranger','Par salle et par projet'],['🪞','Jumeau','Il répond à votre place']].map(([i,t,s])=>h('div',{},h('span',{text:i}),h('strong',{text:t}),h('small',{text:s})))),
-        btns(B('Créer mon compte',next,true),B('J\'ai déjà un compte',close))));
+        btns(B('Voir les formules',next,true),B('J\'ai déjà un compte',close))));
+    }
+    if(cur==='offres'){
+      const sw=h('div',{class:'pcsw',role:'group','aria-label':'Paiement'},...[['Au mois',false],['À l\'année · −10 %',true]].map(([l,v])=>h('button',{type:'button',class:st.an===v?'on':'','aria-pressed':String(st.an===v),text:l,onclick:()=>{st.an=v;draw()}})));
+      ap(h('small',{class:'pckick',text:HUB.demo?'Étape 1 · Choisissez votre formule':'Bienvenue · Votre formule'}),h('h2',{class:'pcq',text:'Commencez gratuitement, passez à la suite quand vous en avez besoin.'}),sw,
+        h('div',{class:'pcoff'},...PC_PLANS.map(P=>h('button',{type:'button',class:'pco'+(P.star?' star':'')+(st.plan===P.k?' on':''),style:'--pc:'+P.c,onclick:()=>{st.plan=P.k;saveAcct({...A,planVoulu:P.k,planAnnuel:st.an});next()}},
+          P.star?h('span',{class:'pctag',text:'La plus utile'}):null,h('small',{class:'pcacc',text:P.acc}),h('strong',{text:P.t}),h('b',{text:pcPrix(P.m,st.an)}),
+          st.an&&P.m?h('small',{class:'pcmois',text:'soit '+(Math.round(P.m*0.9*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2})+' € par mois'}):null,
+          h('ul',{},...P.L.map(x=>h('li',{text:x})),...P.non.map(x=>h('li',{class:'no',text:x}))),
+          h('span',{class:'btn'+(P.star?' solid':''),text:P.m?'Choisir '+P.t:'Commencer gratuitement'})))),
+        h('p',{class:'sub',text:'Sans engagement. Vous changez de formule quand vous voulez, dans Paramètres › Forfait.'}),
+        HUB.demo?btns(B('‹ Retour',back)):null);
     }
     if(cur==='inscr'){
-      ap(h('h2',{class:'pcq',text:'Créer votre compte'}),h('p',{class:'sub',text:'Aucun mot de passe à retenir.'}),conseil(),
+      const P=planDe(st.plan);
+      ap(h('div',{class:'pcplan',style:'--pc:'+P.c},h('span',{text:'Formule choisie'}),h('strong',{text:P.t+' · '+pcPrix(P.m,st.an)}),h('button',{type:'button',class:'lnk',text:'Changer',onclick:back})),
+        h('h2',{class:'pcq',text:'Créer votre compte'}),h('p',{class:'sub',text:'Aucun mot de passe à retenir.'+(P.m?' Le paiement se fait après, une fois votre hub créé.':'')}),conseil(),
         h('div',{class:'pcauth'},B('Continuer avec Google',next),B('Continuer avec Apple',next),h('div',{class:'pcor',text:'ou'}),h('input',{type:'email',placeholder:'votre@adresse.fr','aria-label':'Adresse mail'}),B('Recevoir un code par mail',next,true)),
         h('small',{class:'sub',text:'En continuant, vous acceptez les conditions d\'utilisation et la politique de confidentialité.'}));
     }
     if(cur==='profil'){
       const inp=h('input',{type:'text',value:st.prenom,placeholder:'Votre prénom','aria-label':'Prénom',oninput:e=>st.prenom=e.target.value});
-      const ch=(k,ic,t,s)=>h('button',{type:'button',class:'pcch'+(st.type===k?' on':''),onclick:()=>{st.type=k;next()}},h('span',{class:'pcchi',text:ic}),h('strong',{text:t}),h('small',{text:s}));
-      ap(h('h2',{class:'pcq',text:'Bienvenue ! Comment vous appelez-vous ?'}),inp,h('h3',{class:'pcsub',text:'Vous utilisez Hub Universe…'}),
+      const ch=(k,ic,t,s)=>h('button',{type:'button',class:'pcch'+(st.type===k?' on':''),onclick:()=>{st.type=k;st.i=0;next()}},h('span',{class:'pcchi',text:ic}),h('strong',{text:t}),h('small',{text:s}));
+      ap(h('h2',{class:'pcq',text:'Comment vous appelez-vous ?'}),inp,h('h3',{class:'pcsub',text:'Vous utilisez Hub Universe…'}),
         h('div',{class:'pcchs'},ch('perso','🙂','Pour moi','Enregistrer mes réunions, appels et idées, et retrouver mes tâches.'),ch('pro','🏢','Pour mon entreprise ou mon association','Mon équipe, mes projets, mes outils connectés.')),
         btns(B('‹ Retour',back)));
     }
     if(cur==='perso'){
       ap(h('h2',{class:'pcq',text:'C\'est simple : vous enregistrez, on s\'occupe du reste.'}),
-        h('div',{class:'pcsteps'},...[['1','Touchez « Enregistrer »','Pendant une réunion, un appel ou une idée qui passe.'],['2','La synthèse arrive','Les décisions, les chiffres et ce qu\'il faut retenir.'],['3','Les tâches sont prêtes','Avec les échéances et des rappels.']].map(([n,t,s])=>h('div',{class:'pcstep'},h('b',{text:n}),h('div',{},h('strong',{text:t}),h('small',{text:s}))))),
-        h('p',{class:'sub',text:'Pas besoin de connecter quoi que ce soit. Vous pourrez le faire plus tard dans Paramètres › Connexions.'}),
-        btns(B('‹ Retour',back),B('Continuer',next,true)));
+        h('div',{class:'pcsteps'},...[['1','Touchez « Enregistrer »','Pendant une réunion, un appel ou une idée qui passe. Le texte s\'écrit en direct.'],['2','La synthèse arrive','Les décisions, les chiffres et ce qu\'il faut retenir.'],['3','Les tâches sont prêtes','Avec les échéances et des rappels.']].map(([n,t,s])=>h('div',{class:'pcstep'},h('b',{text:n}),h('div',{},h('strong',{text:t}),h('small',{text:s}))))),
+        st.plan==='gratuit'||!st.plan?h('div',{class:'pcnev'},h('span',{text:'ℹ️'}),h('small',{text:'Avec la formule gratuite : 3 réunions par mois. Connectez votre agenda pour qu\'elles se préparent toutes seules.'})):null,
+        btns(B('‹ Retour',back),B('Connecter mon agenda',()=>{st.faits.add('agenda');toast(HUB.demo?'Agenda connecté (démo)':'On connecte votre agenda depuis l\'appli Agenda');next()}),B('Continuer',next,true)));
     }
     if(cur==='structure'){
       ap(h('h2',{class:'pcq',text:'Votre structure'}),h('p',{class:'sub',text:'Recherchez par nom ou par SIRET : la fiche se remplit toute seule.'}),
@@ -7079,13 +7105,14 @@ function parcours(){
         conseil(),btns(B('‹ Retour',back),B('Créer mon hub',()=>{st.i=0;next()},true)));
     }
     if(cur==='outils'){
-      const O=PC_OUTILS[st.i],ok=st.faits.has(O.k);
+      const O=PC_OUTILS[st.i],ok=st.faits.has(O.k),gratuit=(st.plan||'gratuit')==='gratuit',bloque=gratuit&&okPlan(O.k)!=='gratuit';
+      const plus=O.k==='equipe'&&gratuit?['Partagez vos comptes rendus avec vos collègues, par lien.','Avec Pro : invitez-les dans votre hub, chacun reçoit ses tâches et ses rappels.','Avec Pro : salles partagées et suivi de l\'avancement.']:O.plus;
       ap(h('small',{class:'pckick',text:'Tutoriel · '+(st.i+1)+' sur '+PC_OUTILS.length+' · tout est facultatif'}),
-        h('div',{class:'pctool',style:'--pc:'+O.c},h('span',{class:'pcti',text:O.ic}),h('h2',{class:'pcq',text:'Pourquoi connecter '+O.t.toLowerCase()+' ?'}),h('p',{class:'pcpq',text:O.pq}),
-          h('h3',{class:'pcsub',text:'Ce que ça change pour vous'}),h('ul',{class:'pcul'},...O.plus.map(x=>h('li',{text:x}))),
+        h('div',{class:'pctool',style:'--pc:'+O.c},h('div',{class:'pcth'},h('span',{class:'pcti',text:O.ic}),bloque?h('span',{class:'pclock',text:'Formule Pro'}):null),h('h2',{class:'pcq',text:'Pourquoi connecter '+O.t.toLowerCase()+' ?'}),h('p',{class:'pcpq',text:O.pq}),
+          h('h3',{class:'pcsub',text:'Ce que ça change pour vous'}),h('ul',{class:'pcul'},...plus.map(x=>h('li',{text:x}))),
           h('div',{class:'pcnev'},h('span',{text:'🔒'}),h('small',{text:O.jamais}))),
-        mobile&&O.k!=='equipe'?h('p',{class:'pcmob',text:'💻 Plus simple sur ordinateur : vous pouvez passer et le faire plus tard depuis Paramètres › Connexions.'}):null,
-        btns(B('‹ Retour',back),ok?h('span',{class:'cst on',text:'✓ Connecté'}):B(O.k==='equipe'?'Inviter des collègues':'Connecter',()=>{st.faits.add(O.k);toast(O.t+' : connecté (démo)');draw()},true),
+        mobile&&O.k!=='equipe'&&!bloque?h('p',{class:'pcmob',text:'💻 Plus simple sur ordinateur : vous pouvez passer et le faire plus tard depuis Paramètres › Connexions.'}):null,
+        btns(B('‹ Retour',back),ok?h('span',{class:'cst on',text:'✓ Connecté'}):bloque?B('Passer à Pro',()=>{st.plan='pro';saveAcct({...A,planVoulu:'pro'});toast('Formule Pro choisie');draw()},true):B(O.k==='equipe'?(gratuit?'Partager un compte rendu':'Inviter des collègues'):'Connecter',()=>{st.faits.add(O.k);toast(O.t+' : c\'est noté'+(HUB.demo?' (démo)':''));draw()},true),
           B(st.i<PC_OUTILS.length-1?(ok?'Suivant ›':'Plus tard ›'):'Terminer le tutoriel ›',()=>{if(st.i<PC_OUTILS.length-1){st.i++;draw()}else next()})),
         h('div',{class:'pcdots'},...PC_OUTILS.map((x,j)=>h('i',{class:(j===st.i?'cur ':'')+(st.faits.has(x.k)?'ok':''),style:'--pc:'+x.c}))));
     }
@@ -7097,17 +7124,16 @@ function parcours(){
         h('p',{class:'sub',text:'Il apprend votre façon de travailler : vos projets, vos méthodes, vos décisions. Vos collègues lui posent leurs questions, il répond comme vous le feriez, et vous gardez la main sur ce qu\'il partage.'}),
         h('div',{class:'pcjb'},...[['🗣','Il répond à votre place','« Erwan, on part sur quel prestataire ? » : il donne votre réponse probable, marquée comme telle.'],['📋','Il prépare vos réunions','L\'ordre du jour, les points en suspens, ce qui a été décidé la dernière fois.'],['🧠','Il garde la mémoire','Vos méthodes et vos choix ne partent pas en vacances avec vous.'],['📄','Il fait votre CV et votre présentation','Toujours à jour, à partir de ce qu\'il sait de vous.']].map(([i,t,s])=>h('div',{},h('span',{text:i}),h('strong',{text:t}),h('small',{text:s})))),
         h('div',{class:'pcval'},h('h3',{class:'pcsub',text:'Ce qu\'il vous fait gagner'}),sl('Temps gagné par semaine',1,10,1,'h','h'),sl('Valeur de votre heure',15,150,5,'taux','€'),val,eco),
-        h('div',{class:'pcprice'},h('div',{},h('strong',{text:'14,90 € / mois'}),h('small',{text:'Sans engagement · 14 jours d\'essai gratuit'})),B('Essayer mon jumeau',()=>{saveAcct({...A,juEssai:new Date().toISOString()});toast('Essai de 14 jours activé (démo)');next()},true)),
+        h('div',{class:'pcprice'},h('div',{},h('strong',{text:pcPrix(14.90,st.an)}),h('small',{text:'Pro + Jumeau digital · sans engagement · 14 jours d\'essai'})),B('Essayer mon jumeau',()=>{st.plan='jumeau';saveAcct({...A,planVoulu:'jumeau',juEssai:new Date().toISOString()});toast('Essai de 14 jours : c\'est noté');next()},true)),
         btns(B('‹ Retour',back),B('Plus tard',next))));
       calc();
     }
-    if(cur==='offres'){
-      const F=[['Gratuit','0 €','#1f9d63',['Enregistrer réunions et appels','Synthèse et to-do list','Agenda et tâches','Messages : 20 groupes']],
-        ['Étape 1 · Pro','Prix à définir','#2563eb',['Tout le gratuit','Boîte mail, agenda et Drive connectés','Équipe, salles partagées, management','Visio et fichiers']],
-        ['Étape 2 · Jumeau digital','14,90 € / mois','#7c3aed',['Tout l\'étape 1','Votre jumeau digital','Qui parle ? (reconnaissance des voix)','Synthèse des appels']]];
-      ap(h('h2',{class:'pcq',text:(st.prenom?st.prenom+', v':'V')+'oici les formules'}),h('p',{class:'sub',text:'Commencez gratuitement. Vous passez à l\'étape suivante quand vous en avez besoin.'}),
-        h('div',{class:'pcoff'},...F.map(([t,p,c,L],j)=>h('div',{class:'pco'+(j===2?' star':''),style:'--pc:'+c},j===2?h('span',{class:'pctag',text:'La plus utile'}):null,h('strong',{text:t}),h('b',{text:p}),h('ul',{},...L.map(x=>h('li',{text:x})))))),
-        btns(B('‹ Retour',back),B('Entrer dans mon hub',()=>{if(st.prenom&&!A.prenom)saveAcct({...A,prenom:st.prenom});close();go('univ');toast('Bienvenue'+(st.prenom?' '+st.prenom:'')+' !')},true)));
+    if(cur==='fin'){
+      const P=planDe(st.plan);
+      ap(h('div',{class:'pcfin'},h('span',{class:'pcfi',text:'🎉'}),h('h2',{class:'pcq',text:(st.prenom?st.prenom+', v':'V')+'otre hub est prêt.'}),
+        h('div',{class:'pcplan',style:'--pc:'+P.c},h('span',{text:'Votre formule'}),h('strong',{text:P.t+' · '+pcPrix(P.m,st.an)})),
+        P.m?h('p',{class:'sub',text:HUB.demo?'Le paiement se ferait ici (démo).':'Le paiement en ligne arrive très bientôt. En attendant, profitez de tout gratuitement.'}):h('p',{class:'sub',text:'3 réunions par mois, votre agenda, et le partage de vos comptes rendus. Vous passez à Pro quand vous voulez.'}),
+        btns(B('Entrer dans mon hub',()=>{if(st.prenom&&!A.prenom)saveAcct({...A,prenom:st.prenom});close();go('univ');toast('Bienvenue'+(st.prenom?' '+st.prenom:'')+' !')},true))));
     }
   }
   draw();
@@ -7124,12 +7150,13 @@ function supprimerCompte(){
 {const _rp=renderParams;renderParams=function(){_rp();const v=$('v-params'),ps=v.querySelector('.pset');if(!ps)return;
   [...ps.querySelectorAll('.prw')].forEach(r=>{if(/Supprimer mon compte/.test(r.textContent))r.remove()});
   const ass=[...ps.querySelectorAll('.prw')].find(r=>/Assistant de connexion/.test(r.textContent));
-  if(ass){const nb=h('button',{type:'button',class:'prw',onclick:()=>parcours()},h('span',{class:'pi',text:'🧭'}),h('span',{class:'t'},h('span',{text:'Revoir le parcours d\'inscription'}),h('small',{text:'Pourquoi connecter chaque outil, le jumeau digital, les formules'})),h('span',{class:'ch',text:'›'}));ass.after(nb)}
+  if(ass){const nb=h('button',{type:'button',class:'prw',onclick:()=>parcours()},h('span',{class:'pi',text:'🧭'}),h('span',{class:'t'},h('span',{text:'Revoir le parcours d\'inscription'}),h('small',{text:'Les formules, pourquoi connecter chaque outil, le jumeau digital'})),h('span',{class:'ch',text:'›'}));nb.onclick=()=>parcours(HUB.demo?undefined:'offres');ass.after(nb)}
   ps.append(h('div',{class:'pgrp pcsess'},h('h3',{text:'Session'}),
     h('button',{type:'button',class:'pcout',onclick:deconnexion},h('span',{text:'Se déconnecter'}),h('small',{text:fullName(A)})),
     h('button',{type:'button',class:'pcdel',onclick:supprimerCompte},h('span',{text:'Supprimer mon compte'}),h('small',{text:'Efface votre compte et vos données'}))))}}
 /* maquette : le parcours remplace l'ancienne fenêtre « Connectez vos outils » au premier passage */
-if(HUB.demo){onboardConn=function(force){if(force)parcours()};try{if(!sessionStorage.getItem('pc.demo')){sessionStorage.setItem('pc.demo','1');setTimeout(()=>{document.querySelector('.onb')?.remove();parcours()},1600)}}catch(e){}}
+onboardConn=function(force){if(force)parcours(HUB.demo?undefined:'offres');else{try{if(localStorage.getItem('hub.pc.'+HUB.org)||localStorage.getItem('hub.onb.'+HUB.org))return}catch(e){}if(HUB.plan==='beta')return;parcours('offres')}};
+if(HUB.demo){try{if(!sessionStorage.getItem('pc.demo')){sessionStorage.setItem('pc.demo','1');setTimeout(()=>{document.querySelector('.onb')?.remove();parcours()},1600)}}catch(e){}}
 document.head.append(h('style',{text:`
 .pc{position:fixed;inset:0;z-index:9100;background:var(--bg);color:var(--ink);overflow:auto;display:flex;flex-direction:column}
 .pctop{display:flex;align-items:center;justify-content:space-between;padding:14px max(18px,env(safe-area-inset-left))}.pclogo{font:700 18px "Space Grotesk",Inter,sans-serif}
@@ -7154,11 +7181,48 @@ document.head.append(h('style',{text:`
 .pcval{display:grid;gap:10px;padding:18px;border-radius:18px;border:1px solid var(--line)}.pcval>b{font:700 26px "Space Grotesk",Inter,sans-serif;color:#7c3aed}.pcval>small{color:var(--mute)}
 .pcsl{display:grid;grid-template-columns:170px 1fr 56px;gap:10px;align-items:center;font-size:14px}.pcsl input{accent-color:#7c3aed}.pcsl output{text-align:right;font-weight:700}
 .pcprice{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px;border-radius:18px;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff}.pcprice div{display:grid}.pcprice strong{font-size:22px}.pcprice small{opacity:.85}.pcprice .btn{background:#fff;color:#111;border-color:#fff}
-.pcoff{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.pco{position:relative;display:grid;gap:8px;align-content:start;padding:20px;border-radius:20px;border:1.5px solid var(--line);border-top:6px solid var(--pc)}.pco.star{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 7%,var(--bg))}.pco b{font:700 22px "Space Grotesk",Inter,sans-serif;color:var(--pc)}.pco ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:14px}
+.pcoff{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.pco{position:relative;display:grid;gap:8px;align-content:start;padding:20px;border-radius:20px;border:1.5px solid var(--line);border-top:6px solid var(--pc)}.pco.star{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 7%,var(--bg))}
+.pcsw{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--line);justify-self:start}.pcsw button{border:0;background:none;color:var(--ink);font:600 14px Inter,sans-serif;padding:9px 16px;border-radius:999px;cursor:pointer}.pcsw button.on{background:var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.pco{font:inherit;color:var(--ink);text-align:left;cursor:pointer;background:var(--bg)}.pco:hover{border-color:var(--pc)}.pco.on{outline:2px solid var(--pc)}.pco .btn{margin-top:6px;justify-content:center}.pco li.no{color:var(--mute);list-style:'– '}.pcacc{color:var(--mute);font-size:12px;font-weight:600}.pcmois{color:var(--mute);font-size:12px;margin-top:-4px}
+.pcplan{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--pc) 10%,var(--bg));border-left:5px solid var(--pc)}.pcplan span{color:var(--mute);font-size:13px}
+.pcth{display:flex;align-items:center;justify-content:space-between}.pclock{background:#2563eb;color:#fff;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px}
+.pcfin{display:grid;gap:14px;justify-items:start;padding-top:4vh}.pcfi{font-size:44px}
+.pco b{font:700 22px "Space Grotesk",Inter,sans-serif;color:var(--pc)}.pco ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:14px}
 .pctag{position:absolute;top:-12px;right:14px;background:var(--pc);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
 .pcsess{display:grid;gap:10px}.pcout,.pcdel{display:grid;gap:2px;text-align:left;width:100%;padding:14px 16px;border-radius:14px;font:inherit;cursor:pointer;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}.pcout span,.pcdel span{font-weight:700}.pcout small,.pcdel small{color:var(--mute)}.pcdel{border-color:#f08c00}.pcdel span{color:#c2410c}
 @media(max-width:560px){.pcsl{grid-template-columns:1fr 56px}.pcsl span{grid-column:1/-1}}
 `}));
+
+/* =====================================================================================
+   FORMULES : bêta-testeurs (accès complet) et limite de la formule gratuite
+   HUB.plan vient du serveur ('beta' si l'adresse est dans BETA_EMAILS) ;
+   la limite de 3 réunions par mois ne s'applique que si LIMITES_ACTIVES=1 dans Vercel.
+   ===================================================================================== */
+const PLAN_FREE_MAX=3;
+if(HUB.plan==='beta'){
+  try{localStorage.setItem('hub.unlocked.'+HUB.org,JSON.stringify(APPS.filter(a=>a.plan!=='soon'&&a.plan!=='free').map(a=>a.id)))}catch(e){}
+  if(!A.planVoulu||A.planVoulu!=='beta')setTimeout(()=>{saveAcct({...A,planVoulu:'beta'});toast('Accès bêta-testeur : toutes les fonctions sont ouvertes')},2500);
+}
+const reunionsDuMois=()=>{const d=new Date(),k=d.getFullYear()+'-'+d.getMonth();return S.meetings.filter(m=>!m.hs&&m.status==='synthese'&&(()=>{const x=new Date(m.date);return x.getFullYear()+'-'+x.getMonth()===k})()).length};
+function offresSheet(motif){
+  const an={v:false};const box=h('div',{class:'pcoff',style:'margin-top:4px'});
+  const draw=()=>{box.textContent='';PC_PLANS.filter(p=>p.m).forEach(P=>box.append(h('div',{class:'pco'+(P.star?' star':''),style:'--pc:'+P.c},P.star?h('span',{class:'pctag',text:'La plus utile'}):null,h('strong',{text:P.t}),h('b',{text:pcPrix(P.m,an.v)}),h('ul',{},...P.L.map(x=>h('li',{text:x}))))))};
+  const sw=h('div',{class:'pcsw'},...[['Au mois',false],['À l\'année · −10 %',true]].map(([l,v])=>h('button',{type:'button',class:v===an.v?'on':'',text:l,onclick:e=>{an.v=v;sw.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e.target));draw()}})));
+  draw();
+  popup('Passez à la formule Pro',h('div',{style:'display:grid;gap:12px'},h('p',{class:'sub',style:'margin:0',text:motif}),sw,box,
+    h('p',{class:'sub',style:'margin:0',text:'Le paiement en ligne arrive très bientôt. Pour un accès dès maintenant, écrivez-nous : nous ouvrons des places de bêta-testeur.'})),
+    ()=>{location.href='mailto:contact@hub-universe.fr?subject='+encodeURIComponent('Accès Pro / bêta-testeur Hub Universe')},'Demander l\'accès');
+}
+{const _rs=recStart;recStart=async function(){
+  if(!HUB.demo&&HUB.limites&&HUB.plan!=='beta'&&(A.planVoulu||'gratuit')==='gratuit'&&reunionsDuMois()>=PLAN_FREE_MAX){offresSheet('La formule gratuite comprend '+PLAN_FREE_MAX+' réunions par mois, et vous les avez utilisées. Avec Pro, les réunions sont illimitées.');return}
+  return _rs()};startRec=recStart;drawRP()}
+/* Paramètres › Forfait : la formule actuelle */
+{const _rp=renderParams;renderParams=function(){_rp();const ps=$('v-params').querySelector('.pset');if(!ps)return;
+  const r=[...ps.querySelectorAll('.prw')].find(x=>/Formule actuelle/.test(x.textContent));if(!r)return;
+  const k=HUB.plan==='beta'?'beta':(A.planVoulu||'gratuit'),P=PC_PLANS.find(p=>p.k===k);
+  const lab=k==='beta'?'Bêta-testeur · accès complet':P?P.t+(P.m?' · '+pcPrix(P.m,A.planAnnuel):''):'Gratuit';
+  const sm=r.querySelector('small');if(sm)sm.textContent=lab+(k==='gratuit'?' · '+reunionsDuMois()+' / '+PLAN_FREE_MAX+' réunions ce mois-ci':'');
+  const n=r.cloneNode(true);r.replaceWith(n);n.onclick=()=>{if(k==='beta')toast('Vous avez accès à toutes les fonctions');else offresSheet('Changez de formule quand vous voulez.')}}}
 
 $('mTeamLink').href='/app/hub/'+HUB.org+'/equipe';
 
